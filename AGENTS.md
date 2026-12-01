@@ -1,6 +1,6 @@
 # Paper Reading Lab：接手说明（给 Codex / 其他代理）
 
-最后更新：2026-12-01（含 diffusion-flow 补 DDPM/DDIM、训练过程、U-Net 三维图、gpt6-astra-embodied、pf-flip、real2worlds2real、fabricbench、real2sim-eval、phystwin、rgbench、mundo、openwam、molmoact2、libero）。写给接手维护这个仓库的代理。先读完这一页再动手。
+最后更新：2026-12-01（含 diffusion-flow 补 DDPM/DDIM、马尔可夫、训练过程、U-Net 三维图、gpt6-astra-embodied、pf-flip、real2worlds2real、fabricbench、real2sim-eval、phystwin、rgbench、mundo、openwam、molmoact2、libero）。写给接手维护这个仓库的代理。先读完这一页再动手。
 
 ## 1. 这是什么
 
