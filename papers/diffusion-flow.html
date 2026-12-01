@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-models{min-width:860px}.t-conv{min-width:620px}.t-links{min-width:640px}.t-toy{min-width:520px}
-.t-models td:first-child{white-space:nowrap;font-weight:600}
+.t-models td:first-child,.t-dp td:first-child{white-space:nowrap;font-weight:600}
 .viz{--viz-surface:#121a2b;--p1:#5aa2f0;--p2:#f08a4b;--p3:#3cc48e;--p4:#d8a520;--p5:#b48cf0;--p6:#e06aa8;--bad:#ff6b6b;border:1px solid var(--line);border-radius:10px;background:var(--viz-surface);padding:10px 12px;margin:16px 0}
 @media (prefers-color-scheme: light){ :root:not([data-theme="dark"]) .viz{--viz-surface:#ffffff;--p1:#1f6fc9;--p2:#d2571c;--p3:#12875c;--p4:#a87900;--p5:#7a4fd0;--p6:#c2407f;--bad:#c62828} }
 :root[data-theme="light"] .viz{--viz-surface:#ffffff;--p1:#1f6fc9;--p2:#d2571c;--p3:#12875c;--p4:#a87900;--p5:#7a4fd0;--p6:#c2407f;--bad:#c62828}
@@ -36,6 +36,7 @@
 @media (max-width:640px){.cmp{grid-template-columns:1fr}}
 .notes li{max-width:74ch}
 .u-t{font-size:13px;fill:var(--fg);font-weight:600}.u-s{font-size:11.5px;fill:var(--muted)}
+.u3-l{position:absolute;transform:translate(-50%,-50%);font-size:12px;font-family:var(--font-mono);color:var(--muted);white-space:nowrap}.u3-l.lv{transform:translate(-100%,-50%);color:var(--fg)}.u3-l.io{color:var(--p4);font-weight:600}.u3-l.tb{color:var(--p3);font-weight:600}
 </style>
 </head>
 <body>
@@ -55,7 +56,7 @@
 </div>
 
 <nav class="toc" id="toc" aria-label="目录">
-<a href="#tldr">一句话回答</a><a href="#why">为什么不直接回归</a><a href="#diff">扩散</a><a href="#sym">扩散符号</a><a href="#mean">取平均</a><a href="#ddim">DDPM 与 DDIM</a><a href="#flow">流匹配</a><a href="#sym-flow">流匹配符号</a><a href="#same">两者的关系</a><a href="#train">怎么训练</a><a href="#ddpm-net">DDPM 的网络</a><a href="#chunk">生成一整段动作</a><a href="#exec">动作块怎么执行</a><a href="#models">四个模型怎么做</a><a href="#notes" class="rn">读者注</a><a href="#links">链接表</a>
+<a href="#tldr">一句话回答</a><a href="#why">为什么不直接回归</a><a href="#diff">扩散</a><a href="#sym">扩散符号</a><a href="#mean">取平均</a><a href="#ddim">DDPM 与 DDIM</a><a href="#flow">流匹配</a><a href="#sym-flow">流匹配符号</a><a href="#same">两者的关系</a><a href="#train">怎么训练</a><a href="#ddpm-net">DDPM 的网络</a><a href="#dp-rel">DP 与 DDPM/DDIM</a><a href="#chunk">生成一整段动作</a><a href="#exec">动作块怎么执行</a><a href="#models">四个模型怎么做</a><a href="#notes" class="rn">读者注</a><a href="#links">链接表</a>
 </nav>
 
 <h2 id="tldr">一句话回答</h2>
@@ -370,8 +371,21 @@
 
 <h3 id="ddpm-net">DDPM 原文的网络长什么样</h3>
 <p>原文正文只用一段话交代网络（§4 和附录 B）：一个 U-Net，主干沿用 PixelCNN++（基于 Wide ResNet 的残差块），把 weight norm 换成 group norm；32×32 的模型有 4 个分辨率层级，256×256 的有 6 个；每层 2 个残差块，16×16 处加自注意力；噪声级 \(t\) 用正弦编码加进每个残差块。具体的通道数要看官方代码（<a href="https://github.com/hojonathanho/diffusion">hojonathanho/diffusion</a>，commit <code>1e0dceb</code>）。CIFAR10 的配置是 <code>ch=128, ch_mult=(1,2,2,2), num_res_blocks=2, attn_resolutions=(16,), dropout=0.1</code>（<code>scripts/run_cifar.py</code> 第 38～40 行）。我按 <code>diffusion_tf/models/unet.py</code> 的结构逐层数了参数，合计 35,746,307 个，和附录 B 的“3570 万”一致。</p>
-<div class="viz">
-<p class="cap">图 · DDPM 的 CIFAR10 U-Net（按官方代码画）</p>
+<div class="viz" id="w-unet">
+<p class="cap">图 · U-Net 三维结构（DDPM 按官方代码，Diffusion Policy 按官方代码的真机配置）</p>
+<p>每个方块是一层的输出特征。DDPM 是二维特征图：方块正面是空间分辨率（32×32 到 4×4），厚度是通道数（3 到 256）。Diffusion Policy 是一维特征：长度是动作块的时间步数（16 到 4），厚度是通道数（2 到 1024）。蓝色是残差块，橙色是自注意力，灰色是下采样/上采样，紫色是首尾卷积，绿色长条是噪声级编码。虚线是跳连，从下行拱到后面再连到上行；细绿线是噪声级送进每个残差块。</p>
+<div class="ctl"><span class="seg" id="u3-m" role="group" aria-label="网络"><button data-v="ddpm" aria-pressed="true">DDPM · CIFAR10</button><button data-v="dp" aria-pressed="false">Diffusion Policy · 1D</button></span>
+<button class="btn" id="u3-play" type="button">▶ 前向一遍</button><button class="btn" id="u3-skip" type="button" aria-pressed="true">跳连</button><button class="btn" id="u3-temb" type="button" aria-pressed="true">噪声级注入</button></div>
+<div id="u3-wrap" style="position:relative;width:100%;height:440px;margin:6px 0;touch-action:none">
+<canvas id="u3-cv" role="img" aria-label="可旋转的 U-Net 三维结构图" style="display:block;width:100%;height:100%;cursor:grab;margin:0"></canvas>
+<div id="u3-lab" aria-hidden="true" style="position:absolute;inset:0;pointer-events:none;overflow:hidden"></div>
+<div id="u3-tip" hidden style="position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:3px 8px;font-size:12.5px;font-family:var(--font-mono);color:var(--fg);max-width:300px;z-index:2"></div>
+</div>
+<p id="u3-nogl" hidden>这个浏览器不能用 WebGL，三维图显示不了，下面展开的是平面版。</p>
+<div class="ctl"><button class="btn" id="u3-rs" type="button">重置视角</button><button class="btn" id="u3-front" type="button">正面</button><button class="btn" id="u3-top" type="button">俯视</button><button class="btn" id="u3-zi" type="button" aria-label="放大">＋</button><button class="btn" id="u3-zo" type="button" aria-label="缩小">－</button><span class="readout" style="margin:0">拖动旋转 · Shift 或右键拖动平移 · Ctrl + 滚轮缩放 · 悬停或点击看这一层</span></div>
+<p class="readout" id="u3-out"></p>
+<details><summary id="u3-sum">逐层清单</summary><div class="tablewrap"><table class="t-toy" id="u3-tbl" style="min-width:640px;font-size:13px"></table></div></details>
+<details id="u3-2d"><summary>平面示意图（DDPM）</summary>
 <svg viewBox="0 0 680 434" role="img" aria-label="DDPM CIFAR10 U-Net 结构图" style="width:100%;height:auto;display:block">
 <defs><marker id="u-ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L8,4L0,8z" fill="var(--muted)"/></marker></defs>
 <rect x="40" y="112" width="170" height="42" rx="6" fill="var(--p1)" fill-opacity="0.16" stroke="var(--p1)"/><text x="125.0" y="129" text-anchor="middle" class="u-t">32×32 · 128 通道</text><text x="125.0" y="145" text-anchor="middle" class="u-s">残差块 ×2</text>
@@ -415,6 +429,7 @@
 <text x="340" y="72" text-anchor="middle" class="u-s" style="fill:var(--p3)">↓ 送进全部 22 个残差块</text>
 </svg>
 <p>左边一路往下：分辨率减半，通道变多，提取越来越粗的特征。右边一路往上：分辨率翻倍，还原到原尺寸。同一层级左右之间有<b>跳连</b>：左边每个块的输出都存下来（共 12 个），右边每个残差块先把其中一个拼接到自己的输入通道上，所以右边每层比左边多一个块。橙色是带自注意力的层级。</p>
+</details>
 </div>
 <p><b>残差块</b>是这个网络里重复最多的单元。左边 8 个、中间 2 个、右边 12 个，共 22 个。内部顺序是：</p>
 <ol>
@@ -429,6 +444,24 @@
 <li><b>中间 4×4 也有自注意力。</b>附录 B 只说“16×16 处加自注意力”，代码的中间部分（<code>mid</code>）在 4×4 也加了一个。参数数量是按代码数出来的，所以以代码为准。</li>
 <li><b>这个结构和“扩散”没有绑定。</b>它就是一个输入输出同尺寸的图像到图像网络，换成预测 \(x_0\) 或速度 \(v\) 也能用。Diffusion Policy 的 CNN 版是同一个思路：把 2D 卷积换成沿时间轴的 1D 卷积，图像换成 16 步的动作块，再用 FiLM 读观测。</li>
 </ul>
+
+<h3 id="dp-rel">Diffusion Policy 和 DDPM、DDIM 是什么关系</h3>
+<p>三者不在同一个层面上。<b>Diffusion Policy 是一个机器人策略</b>，是一个具体的模型：观测编码器 + 去噪网络 + 动作块 + 滚动执行。DDPM 和 DDIM 是它借来的工具：<b>训练用 DDPM 的目标，推理时用 DDPM 或 DDIM 的采样器</b>。它自己没有实现这两个采样器，而是直接调用 HuggingFace <code>diffusers</code> 库里的 <code>DDPMScheduler</code> 和 <code>DDIMScheduler</code>。下面的对照按官方代码（<a href="https://github.com/real-stanford/diffusion_policy">real-stanford/diffusion_policy</a>，commit <code>5ba07ac</code>）的配置文件核对过：</p>
+<div class="tablewrap"><table class="t-toy t-dp" style="min-width:640px"><thead><tr><th></th><th>DDPM 原文</th><th>Diffusion Policy（CNN 版）</th></tr></thead><tbody>
+<tr><td>生成什么</td><td>32×32 图像</td><td>动作块：16 步 × 动作维数（Push-T 是 2）</td></tr>
+<tr><td>条件</td><td>无</td><td>最近 2 帧观测：图像过 ResNet-18（BatchNorm 换成 GroupNorm），拼上低维状态，再用 FiLM 送进每个残差块</td></tr>
+<tr><td>去噪网络</td><td>2D U-Net，有自注意力，3570 万参数</td><td>1D 时间卷积 U-Net，无注意力，卷积核 5；通道 256/512/1024（真机配置）或 512/1024/2048（仿真配置）</td></tr>
+<tr><td>训练目标</td><td>预测 \(\varepsilon\)，均方误差</td><td>同左：<code>prediction_type: epsilon</code>，损失是 \(\hat\varepsilon\) 和 \(\varepsilon\) 的均方误差</td></tr>
+<tr><td>噪声级</td><td>\(T=1000\)，线性 \(\beta\)</td><td>\(T=100\)，余弦调度（<code>squaredcos_cap_v2</code>，来自 Improved DDPM）</td></tr>
+<tr><td>采样器</td><td>DDPM 祖先采样，1000 步</td><td>仿真配置：<code>DDPMScheduler</code>，100 步；真机配置：<code>DDIMScheduler</code>，8 步</td></tr>
+</tbody></table></div>
+<p>有三点值得注意：</p>
+<ul>
+<li><b>换采样器不用重训。</b>配置里虽然写的是 <code>DDPMScheduler</code> 或 <code>DDIMScheduler</code>，但训练只调用它的 <code>add_noise</code>，也就是式 (1) 的 \(x_t=\sqrt{\bar\alpha_t}\,x_0+\sqrt{1-\bar\alpha_t}\,\varepsilon\)。两个类在 \(\beta\) 相同时 \(\bar\alpha_t\) 一样，所以训练过程完全相同。两者只在推理时的 <code>step</code> 不同，这正是 <a href="#ddim">DDIM 定理 1</a> 说的事。</li>
+<li><b>真机步数有三个说法。</b>正文 §3.4 写 DDIM 10 步，附录表 7 写 16，代码真机配置 <code>num_inference_steps: 8</code>（<a href="#n1">读者注 1</a>）。确定的是真机用 DDIM 少步数，仿真用 DDPM 100 步。真机对延迟敏感，所以换成 DDIM。</li>
+<li><b>动作先归一化到 \([-1,1]\)，而且每一步都裁剪。</b>配置里 <code>clip_sample: True</code>，每一步估出的 \(\hat x_0\) 都会被裁到 \([-1,1]\)，之后再按式 (4) 或 (5) 往下走。</li>
+</ul>
+<p>上面三维图切到“Diffusion Policy · 1D”可以看它的网络。和 DDPM 的 U-Net 比，它有三处不同。第一，卷积沿时间轴做。第二，条件靠 FiLM 读入：时间步编码（128 维）和观测特征拼在一起，每个残差块用它算出按通道的缩放和偏移。第三，没有注意力。代码里还有一处小毛病：下行存了 3 份跳连，上行只有 2 层，只取走了后 2 份，第一层的输出（图里红色虚线框）实际没被用上。网络参数约 6670 万（按真机配置；观测特征按每台相机 64 维估算，这个数取决于图像编码器的设置），不含图像编码器。</p>
 
 <h3>t 怎么进网络</h3>
 <p>\(t\) 是一个标量，直接喂进去网络不好用。通常先做<b>正弦编码</b>：把 \(t\) 变成一个向量 \([\sin(\omega_1 t),\cos(\omega_1 t),\sin(\omega_2 t),\cos(\omega_2 t),\dots]\)，频率 \(\omega_k\) 从高到低排开，和 Transformer 的位置编码是同一个公式。之后各家接法不同：</p>
@@ -531,7 +564,7 @@
 
 <h2 id="notes">读者注</h2>
 
-<div class="note" id="n1"><span class="lab">读者注 1 · Diffusion Policy 的推理步数：正文 10，表 7 写 16</span><p>§3.4 写“真机实验里用 DDIM，训练 100 级、推理 10 步，在 RTX 3080 上推理延迟 0.1 秒”。但附录表 7 里四个真机任务（Real Push-T、Pour、Spread、Mug Flip）的 D-Iters Eval 一栏都是 16，仿真任务都是 100。两处对不上，我没法从论文判断真机实际跑的是 10 还是 16。动画 7 的预设按正文取 10。</p></div>
+<div class="note" id="n1"><span class="lab">读者注 1 · Diffusion Policy 的推理步数：正文 10，表 7 写 16</span><p>§3.4 写“真机实验里用 DDIM，训练 100 级、推理 10 步，在 RTX 3080 上推理延迟 0.1 秒”。但附录表 7 里四个真机任务（Real Push-T、Pour、Spread、Mug Flip）的 D-Iters Eval 一栏都是 16，仿真任务都是 100。两处对不上，我没法从论文判断真机实际跑的是 10 还是 16。官方代码（commit <code>5ba07ac</code>）的真机配置 <code>train_diffusion_unet_real_hybrid_workspace.yaml</code> 写的又是 <code>num_inference_steps: 8</code>，仿真配置是 DDPM 100 步。动画 7 的预设按正文取 10。</p></div>
 
 <div class="note" id="n2"><span class="lab">读者注 2 · Diffusion Policy 式 (1)、(3) 是简写，Octo 照搬了</span><p>Diffusion Policy 式 (1) 写 \(x^{k-1}=\alpha\big(x^k-\gamma\varepsilon_\theta(x^k,k)+\mathcal N(0,\sigma^2I)\big)\)，噪声项写在乘 \(\alpha\) 的括号里面。标准 DDPM（式 4）的随机项在括号外。两种写法只差 \(\sigma\) 的定义，不影响结论。式 (3) 写 \(\mathcal L=\mathrm{MSE}(\varepsilon^k,\varepsilon_\theta(x^0+\varepsilon^k,k))\)，省略了式 (1) 里 \(x^0\) 前的缩放系数 \(\sqrt{\bar\alpha_k}\)，正文只说 \(\varepsilon^k\) 取“该级相应的方差”。Octo 的式 (1) 和 Diffusion Policy 一字不差，也注明训练细节参照 Chi 等人。读代码时以调度器的实现为准；我没有逐行对照 Diffusion Policy 的代码。</p></div>
 
@@ -556,7 +589,7 @@
 <div class="note" id="n12"><span class="lab">读者注 12 · 余弦调度下，DDPM 第一步就把起点换掉了</span><p>余弦调度在 \(t=1\) 处 \(\bar\alpha=0\)，即 \(a_t=0\)。代入式 (5a)：\(\sigma=\eta\,b_s\)，沿用 \(\hat\varepsilon\) 的系数 \(\sqrt{b_s^2-\sigma^2}=b_s\sqrt{1-\eta^2}\)。η = 1 时这个系数是 0，第一步之后的 \(x_s=a_s\,\mathbb E[x_0]+b_s z\) 和起点无关。所以动画 2 里 DDPM 的“终点和起点同侧”是 50%。DDIM 在同一处的 \(\hat x_0\) 也是 \(\mathbb E[x_0]\)，但起点整个存进了 \(\hat\varepsilon=x_T\)，信息没丢。DDPM 原文的线性调度 \(\bar\alpha_T\approx4\times10^{-5}\)（按 \(\beta\) 从 \(10^{-4}\) 线性增到 0.02、T = 1000 算），不是严格的 0，结论几乎相同。</p></div>
 
 <ul class="notes">
-<li><a href="#n1">注 1</a>：Diffusion Policy 推理步数，正文 10，表 7 真机 16。</li>
+<li><a href="#n1">注 1</a>：Diffusion Policy 推理步数，正文 10，表 7 真机 16，代码真机配置 8。</li>
 <li><a href="#n2">注 2</a>：Diffusion Policy、Octo 的式 (1) 和式 (3) 是简写。</li>
 <li><a href="#n3">注 3</a>：π0 论文和 openpi 代码的时间方向相反，两者等价。</li>
 <li><a href="#n4">注 4</a>：π0 的 τ 采样，E[τ] = 0.3996，65% 落在噪声较大的一半。</li>
@@ -598,5 +631,7 @@ window.MathJax = {
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
 <script src="diffusion-flow/widgets.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+<script src="diffusion-flow/unet3d.js" defer></script>
 </body>
 </html>
