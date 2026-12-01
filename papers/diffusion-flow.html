@@ -35,6 +35,7 @@
 .cmp p,.cmp li{font-size:14.5px;max-width:none}
 @media (max-width:640px){.cmp{grid-template-columns:1fr}}
 .notes li{max-width:74ch}
+.u-t{font-size:13px;fill:var(--fg);font-weight:600}.u-s{font-size:11.5px;fill:var(--muted)}
 </style>
 </head>
 <body>
@@ -54,7 +55,7 @@
 </div>
 
 <nav class="toc" id="toc" aria-label="目录">
-<a href="#tldr">一句话回答</a><a href="#why">为什么不直接回归</a><a href="#diff">扩散</a><a href="#sym">扩散符号</a><a href="#mean">取平均</a><a href="#ddim">DDPM 与 DDIM</a><a href="#flow">流匹配</a><a href="#sym-flow">流匹配符号</a><a href="#same">两者的关系</a><a href="#train">怎么训练</a><a href="#chunk">生成一整段动作</a><a href="#exec">动作块怎么执行</a><a href="#models">四个模型怎么做</a><a href="#notes" class="rn">读者注</a><a href="#links">链接表</a>
+<a href="#tldr">一句话回答</a><a href="#why">为什么不直接回归</a><a href="#diff">扩散</a><a href="#sym">扩散符号</a><a href="#mean">取平均</a><a href="#ddim">DDPM 与 DDIM</a><a href="#flow">流匹配</a><a href="#sym-flow">流匹配符号</a><a href="#same">两者的关系</a><a href="#train">怎么训练</a><a href="#ddpm-net">DDPM 的网络</a><a href="#chunk">生成一整段动作</a><a href="#exec">动作块怎么执行</a><a href="#models">四个模型怎么做</a><a href="#notes" class="rn">读者注</a><a href="#links">链接表</a>
 </nav>
 
 <h2 id="tldr">一句话回答</h2>
@@ -365,6 +366,68 @@
 <ul>
 <li><b>生成图像时，对。</b>但输入的是<b>加了噪的图像</b> \(x_t\)，不是干净图像。输出是和图像一样大的噪声估计。DDPM 原文（附录 B）的网络是 U-Net：沿用 PixelCNN++ 的主干，残差块之间夹 group norm，16 × 16 分辨率处加自注意力；CIFAR10 模型 3570 万参数。</li>
 <li><b>机器人策略里，加噪的是动作块，不是图像。</b>图像是条件 \(c\)，干净地进编码器（Diffusion Policy 用 ResNet-18 和去噪网络一起端到端训练，π0 用预训练的 VLM）。去噪网络的输入是（带噪动作块 \(x_t\)，\(t\)，观测特征），输出是和动作块同形状的 \(\hat\varepsilon\) 或 \(\hat v\)。</li>
+</ul>
+
+<h3 id="ddpm-net">DDPM 原文的网络长什么样</h3>
+<p>原文正文只用一段话交代网络（§4 和附录 B）：一个 U-Net，主干沿用 PixelCNN++（基于 Wide ResNet 的残差块），把 weight norm 换成 group norm；32×32 的模型有 4 个分辨率层级，256×256 的有 6 个；每层 2 个残差块，16×16 处加自注意力；噪声级 \(t\) 用正弦编码加进每个残差块。具体的通道数要看官方代码（<a href="https://github.com/hojonathanho/diffusion">hojonathanho/diffusion</a>，commit <code>1e0dceb</code>）。CIFAR10 的配置是 <code>ch=128, ch_mult=(1,2,2,2), num_res_blocks=2, attn_resolutions=(16,), dropout=0.1</code>（<code>scripts/run_cifar.py</code> 第 38～40 行）。我按 <code>diffusion_tf/models/unet.py</code> 的结构逐层数了参数，合计 35,746,307 个，和附录 B 的“3570 万”一致。</p>
+<div class="viz">
+<p class="cap">图 · DDPM 的 CIFAR10 U-Net（按官方代码画）</p>
+<svg viewBox="0 0 680 434" role="img" aria-label="DDPM CIFAR10 U-Net 结构图" style="width:100%;height:auto;display:block">
+<defs><marker id="u-ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L8,4L0,8z" fill="var(--muted)"/></marker></defs>
+<rect x="40" y="112" width="170" height="42" rx="6" fill="var(--p1)" fill-opacity="0.16" stroke="var(--p1)"/><text x="125.0" y="129" text-anchor="middle" class="u-t">32×32 · 128 通道</text><text x="125.0" y="145" text-anchor="middle" class="u-s">残差块 ×2</text>
+<rect x="470" y="112" width="170" height="42" rx="6" fill="var(--p1)" fill-opacity="0.16" stroke="var(--p1)"/><text x="555.0" y="129" text-anchor="middle" class="u-t">32×32 · 128 通道</text><text x="555.0" y="145" text-anchor="middle" class="u-s">残差块 ×3</text>
+<line x1="214" y1="133.0" x2="464" y2="133.0" stroke="var(--muted)" stroke-dasharray="5 4" marker-end="url(#u-ar)"/>
+<text x="340.0" y="127.0" text-anchor="middle" class="u-s">跳连：拼接到通道上</text>
+<line x1="125.0" y1="154" x2="125.0" y2="176" stroke="var(--muted)" marker-end="url(#u-ar)"/>
+<text x="131.0" y="170" class="u-s">下采样（步长 2 卷积）</text>
+<line x1="555.0" y1="178" x2="555.0" y2="156" stroke="var(--muted)" marker-end="url(#u-ar)"/>
+<text x="549.0" y="170" text-anchor="end" class="u-s">上采样（最近邻 + 卷积）</text>
+<rect x="40" y="178" width="170" height="42" rx="6" fill="var(--p2)" fill-opacity="0.16" stroke="var(--p2)"/><text x="125.0" y="195" text-anchor="middle" class="u-t">16×16 · 256 通道</text><text x="125.0" y="211" text-anchor="middle" class="u-s">残差块 ×2 + 自注意力</text>
+<rect x="470" y="178" width="170" height="42" rx="6" fill="var(--p2)" fill-opacity="0.16" stroke="var(--p2)"/><text x="555.0" y="195" text-anchor="middle" class="u-t">16×16 · 256 通道</text><text x="555.0" y="211" text-anchor="middle" class="u-s">残差块 ×3 + 自注意力</text>
+<line x1="214" y1="199.0" x2="464" y2="199.0" stroke="var(--muted)" stroke-dasharray="5 4" marker-end="url(#u-ar)"/>
+<text x="340.0" y="193.0" text-anchor="middle" class="u-s">跳连：拼接到通道上</text>
+<line x1="125.0" y1="220" x2="125.0" y2="242" stroke="var(--muted)" marker-end="url(#u-ar)"/>
+<text x="131.0" y="236" class="u-s">下采样（步长 2 卷积）</text>
+<line x1="555.0" y1="244" x2="555.0" y2="222" stroke="var(--muted)" marker-end="url(#u-ar)"/>
+<text x="549.0" y="236" text-anchor="end" class="u-s">上采样（最近邻 + 卷积）</text>
+<rect x="40" y="244" width="170" height="42" rx="6" fill="var(--p1)" fill-opacity="0.16" stroke="var(--p1)"/><text x="125.0" y="261" text-anchor="middle" class="u-t">8×8 · 256 通道</text><text x="125.0" y="277" text-anchor="middle" class="u-s">残差块 ×2</text>
+<rect x="470" y="244" width="170" height="42" rx="6" fill="var(--p1)" fill-opacity="0.16" stroke="var(--p1)"/><text x="555.0" y="261" text-anchor="middle" class="u-t">8×8 · 256 通道</text><text x="555.0" y="277" text-anchor="middle" class="u-s">残差块 ×3</text>
+<line x1="214" y1="265.0" x2="464" y2="265.0" stroke="var(--muted)" stroke-dasharray="5 4" marker-end="url(#u-ar)"/>
+<text x="340.0" y="259.0" text-anchor="middle" class="u-s">跳连：拼接到通道上</text>
+<line x1="125.0" y1="286" x2="125.0" y2="308" stroke="var(--muted)" marker-end="url(#u-ar)"/>
+<text x="131.0" y="302" class="u-s">下采样（步长 2 卷积）</text>
+<line x1="555.0" y1="310" x2="555.0" y2="288" stroke="var(--muted)" marker-end="url(#u-ar)"/>
+<text x="549.0" y="302" text-anchor="end" class="u-s">上采样（最近邻 + 卷积）</text>
+<rect x="40" y="310" width="170" height="42" rx="6" fill="var(--p1)" fill-opacity="0.16" stroke="var(--p1)"/><text x="125.0" y="327" text-anchor="middle" class="u-t">4×4 · 256 通道</text><text x="125.0" y="343" text-anchor="middle" class="u-s">残差块 ×2</text>
+<rect x="470" y="310" width="170" height="42" rx="6" fill="var(--p1)" fill-opacity="0.16" stroke="var(--p1)"/><text x="555.0" y="327" text-anchor="middle" class="u-t">4×4 · 256 通道</text><text x="555.0" y="343" text-anchor="middle" class="u-s">残差块 ×3</text>
+<line x1="214" y1="331.0" x2="464" y2="331.0" stroke="var(--muted)" stroke-dasharray="5 4" marker-end="url(#u-ar)"/>
+<text x="340.0" y="325.0" text-anchor="middle" class="u-s">跳连：拼接到通道上</text>
+<rect x="255" y="380" width="170" height="42" rx="6" fill="var(--p2)" fill-opacity="0.16" stroke="var(--p2)"/><text x="340.0" y="397" text-anchor="middle" class="u-t">中间 4×4 · 256</text><text x="340.0" y="413" text-anchor="middle" class="u-s">残差块 → 自注意力 → 残差块</text>
+<path d="M125.0,352 L125.0,401.0 L253,401.0" fill="none" stroke="var(--muted)" marker-end="url(#u-ar)"/>
+<path d="M427,401.0 L555.0,401.0 L555.0,354" fill="none" stroke="var(--muted)" marker-end="url(#u-ar)"/>
+<rect x="40" y="10" width="170" height="42" rx="6" fill="var(--p4)" fill-opacity="0.16" stroke="var(--p4)"/><text x="125.0" y="27" text-anchor="middle" class="u-t">输入：带噪图像 xₜ</text><text x="125.0" y="43" text-anchor="middle" class="u-s">32×32×3</text>
+<line x1="125.0" y1="52" x2="125.0" y2="110" stroke="var(--muted)" marker-end="url(#u-ar)"/>
+<text x="131.0" y="90" class="u-s">3×3 卷积 → 128 通道</text>
+<rect x="470" y="10" width="170" height="42" rx="6" fill="var(--p4)" fill-opacity="0.16" stroke="var(--p4)"/><text x="555.0" y="27" text-anchor="middle" class="u-t">输出：预测的噪声 ε̂</text><text x="555.0" y="43" text-anchor="middle" class="u-s">32×32×3</text>
+<line x1="555.0" y1="112" x2="555.0" y2="54" stroke="var(--muted)" marker-end="url(#u-ar)"/>
+<text x="549.0" y="90" text-anchor="end" class="u-s">GN → swish → 3×3 卷积</text>
+<rect x="240" y="10" width="200" height="42" rx="6" fill="var(--p3)" fill-opacity="0.16" stroke="var(--p3)"/><text x="340.0" y="27" text-anchor="middle" class="u-t">噪声级 t（一个整数）</text><text x="340.0" y="43" text-anchor="middle" class="u-s">正弦 128 维 → 全连接 512 ×2</text>
+<text x="340" y="72" text-anchor="middle" class="u-s" style="fill:var(--p3)">↓ 送进全部 22 个残差块</text>
+</svg>
+<p>左边一路往下：分辨率减半，通道变多，提取越来越粗的特征。右边一路往上：分辨率翻倍，还原到原尺寸。同一层级左右之间有<b>跳连</b>：左边每个块的输出都存下来（共 12 个），右边每个残差块先把其中一个拼接到自己的输入通道上，所以右边每层比左边多一个块。橙色是带自注意力的层级。</p>
+</div>
+<p><b>残差块</b>是这个网络里重复最多的单元。左边 8 个、中间 2 个、右边 12 个，共 22 个。内部顺序是：</p>
+<ol>
+<li>group norm → swish → 3×3 卷积；</li>
+<li><b>加上噪声级</b>：把 512 维的时间向量过 swish 和一层全连接，变成和通道数一样长的向量，每个通道加一个数（整张特征图同一个值）；</li>
+<li>group norm → swish → dropout → 3×3 卷积（这层初始化为 0）；</li>
+<li>和块的输入相加（通道数不同时先用 1×1 变换输入）。</li>
+</ol>
+<p>注意三点：</p>
+<ul>
+<li><b>没有任何条件输入。</b>DDPM 原文做的是无条件生成，网络只读 \(x_t\) 和 \(t\)，代码里 <code>num_classes</code> 只允许为 1。文字、类别、机器人观测这些条件是后来的工作加的。</li>
+<li><b>中间 4×4 也有自注意力。</b>附录 B 只说“16×16 处加自注意力”，代码的中间部分（<code>mid</code>）在 4×4 也加了一个。参数数量是按代码数出来的，所以以代码为准。</li>
+<li><b>这个结构和“扩散”没有绑定。</b>它就是一个输入输出同尺寸的图像到图像网络，换成预测 \(x_0\) 或速度 \(v\) 也能用。Diffusion Policy 的 CNN 版是同一个思路：把 2D 卷积换成沿时间轴的 1D 卷积，图像换成 16 步的动作块，再用 FiLM 读观测。</li>
 </ul>
 
 <h3>t 怎么进网络</h3>
