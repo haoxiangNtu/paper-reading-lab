@@ -1,4 +1,4 @@
-// 扩散与流匹配专题页的六个动画。
+// 扩散与流匹配专题页的七个动画。
 // 数据分布都取高斯混合，最优去噪器 E[x1 | x_t] 有解析式，动画直接用它代替训练好的网络。
 // 所以动画里的差别只来自采样方法和步数，不来自网络误差。
 (function () {
@@ -358,7 +358,7 @@
   })();
 
   // ======================================================================
-  // 动画 5：从噪声生成一整段动作（16 步 × 2 维 = 32 维）
+  // 动画 6：从噪声生成一整段动作（16 步 × 2 维 = 32 维）
   // ======================================================================
   var CHUNK = (function () {
     var Hc = 16, S0 = [0, -0.85], GOAL = [0, 0.85], OB = [0, 0], OR = 0.28;
@@ -467,7 +467,7 @@
   })();
 
   // ======================================================================
-  // 动画 6：动作块怎么执行（滚动时域）
+  // 动画 7：动作块怎么执行（滚动时域）
   // ======================================================================
   (function () {
     var C = mkCanvas('a4-cv', 680, 250); if (!C) return;
@@ -699,6 +699,123 @@
     var rr = $('a6-rerun'); if (rr) rr.addEventListener('click', function () { PREV = CUR; st.run++; CUR = runAll(); stats(); pl.restart(); });
     var rs = $('a6-re'); if (rs) rs.addEventListener('click', function () { st.seed++; starts(); fresh(); pl.restart(); });
     starts(); fresh(); pl.render();
+    if (!REDUCED) pl.play();
+    var mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)');
+    if (mq && mq.addEventListener) mq.addEventListener('change', function () { pl.render(); });
+  })();
+
+  // ======================================================================
+  // 动画 5：训练时的一个 batch。数据是动画 6 的 16 步 × 2 维动作块。
+  // “网络”用解析最优解代替（相当于已经训练好的网络），所以损失降不到 0 的部分是不可约误差。
+  // ======================================================================
+  (function () {
+    var C = mkCanvas('a7-cv', 680, 470); if (!C) return;
+    var ctx = C.ctx, W = C.W, H = C.H, D = CHUNK, B = 6, NDIM = 2 * D.Hc, RH = 58, TOP = 44;
+    var st = { mode: 'diff', seed: 21 }, ROWS = [];
+    function pick(r) { var u = r(), k = 0, acc = 0; for (k = 0; k < D.G.K; k++) { acc += D.G.w[k]; if (u < acc) break; } return Math.min(k, D.G.K - 1); }
+    function build() {
+      var r = rng(st.seed), m = new Array(NDIM); ROWS = [];
+      for (var n = 0; n < B; n++) {
+        var k = pick(r), x0 = [], e = [], i;
+        for (i = 0; i < NDIM; i++) x0.push(D.G.mu[k][i] + D.SIG * gauss(r));
+        for (i = 0; i < NDIM; i++) e.push(gauss(r));
+        var row = { k: k, x0: x0, e: e }, a, b;
+        if (st.mode === 'diff') {
+          row.t = 1 + Math.floor(r() * 100);              // t ~ Uniform{1..100}
+          var cf = coef('cos', row.t / 100); a = cf[0]; b = cf[1];
+          row.lab = 't = ' + row.t;
+          row.lvl = row.t / 100;
+        } else {
+          var u = Math.pow(r(), 1 / 1.5);                  // u ~ Beta(1.5, 1)
+          row.tau = 0.999 * (1 - u);                        // π0 附录 B
+          a = row.tau; b = 1 - row.tau;
+          row.lab = 'τ = ' + row.tau.toFixed(2);
+          row.lvl = 1 - row.tau;
+        }
+        row.xt = x0.map(function (v, i2) { return a * v + b * e[i2]; });
+        post(D.G, row.xt, a, b, m);
+        if (st.mode === 'diff') { row.tgt = e; row.pred = row.xt.map(function (v, i2) { return (v - a * m[i2]) / b; }); }
+        else { row.tgt = x0.map(function (v, i2) { return v - e[i2]; }); row.pred = row.xt.map(function (v, i2) { return (m[i2] - v) / b; }); }
+        var se = 0; for (i = 0; i < NDIM; i++) se += Math.pow(row.pred[i] - row.tgt[i], 2);
+        row.loss = se / NDIM;
+        ROWS.push(row);
+      }
+    }
+    function thumb(v, x, y, w, h, col, alpha, c) {
+      ctx.save(); ctx.globalAlpha = alpha;
+      ctx.strokeStyle = rgba(c.line, 1); ctx.lineWidth = 1; ctx.strokeRect(x, y, w, h);
+      ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+      var sx = function (px) { return x + w / 2 + px * w / 2.4; }, sy = function (py) { return y + h / 2 - py * h / 2.1; };
+      ctx.fillStyle = rgba(c.muted, 0.35); ctx.beginPath(); ctx.arc(sx(0), sy(0), D.OR * w / 2.4, 0, 7); ctx.fill();
+      ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(sx(D.S0[0]), sy(D.S0[1]));
+      for (var j = 0; j < D.Hc; j++) ctx.lineTo(sx(v[2 * j]), sy(v[2 * j + 1]));
+      ctx.stroke(); ctx.restore();
+    }
+    function strip(v, x, y, w, h, c, alpha) {
+      var cw = w / NDIM;
+      ctx.save(); ctx.globalAlpha = alpha;
+      for (var i = 0; i < NDIM; i++) {
+        var q = Math.max(-1, Math.min(1, v[i] / 2.5));
+        ctx.fillStyle = rgba(q >= 0 ? c.p[0] : c.p[1], 0.1 + 0.9 * Math.abs(q));
+        ctx.fillRect(x + i * cw, y, cw - 0.6, h);
+      }
+      ctx.restore();
+    }
+    function ph(p, s) { return Math.max(0, Math.min(1, (p - s) / 0.06)); }
+    function draw(p) {
+      var c = pal(C.cv), diff = st.mode === 'diff', n;
+      ctx.fillStyle = c.bg; ctx.fillRect(0, 0, W, H);
+      var A1 = ph(p, 0), A2 = ph(p, 0.14), A3 = ph(p, 0.28), A4 = ph(p, 0.44), A5 = ph(p, 0.58), A6 = ph(p, 0.72), A7 = ph(p, 0.86);
+      // 表头
+      var hd = [[28, '① 干净动作 x₀', A1], [128, diff ? '② 抽 t' : '② 抽 τ', A2], [212, '③ 混合', A3], [318, '④ 网络', A4], [412, diff ? '⑤ 目标 ε（上）/ 预测 ε̂（下）' : '⑤ 目标 v（上）/ 预测 v̂（下）', A5], [622, '⑥ 误差²', A6]];
+      hd.forEach(function (h) { ctx.globalAlpha = 0.25 + 0.75 * h[2]; txt(ctx, h[1], h[0], 18, c.fg, 12.5); ctx.globalAlpha = 1; });
+      txt(ctx, diff ? 'xₜ = √ᾱₜ·x₀ + √(1−ᾱₜ)·ε' : 'x_τ = τ·数据 + (1−τ)·噪声', 212, 34, c.muted, 11, 'left');
+      // 同一个网络，所有样本并行通过
+      var nx = 318, nw = 78, ny = TOP, nh = B * RH - 8;
+      ctx.globalAlpha = 0.25 + 0.75 * A4;
+      ctx.fillStyle = rgba(c.accent, 0.12 + 0.18 * A4 * (A5 < 1 ? 1 : 0.4)); ctx.strokeStyle = c.accent; ctx.lineWidth = 1.5;
+      ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(nx, ny, nw, nh, 8); else ctx.rect(nx, ny, nw, nh); ctx.fill(); ctx.stroke();
+      txt(ctx, '同一个', nx + nw / 2, ny + nh / 2 - 26, c.fg, 13, 'center');
+      txt(ctx, '网络', nx + nw / 2, ny + nh / 2 - 8, c.fg, 13, 'center');
+      txt(ctx, diff ? 'f(xₜ, t, c)' : 'v(x_τ, τ, c)', nx + nw / 2, ny + nh / 2 + 14, c.muted, 11.5, 'center', MONO);
+      txt(ctx, '6 条并行', nx + nw / 2, ny + nh / 2 + 32, c.muted, 11.5, 'center');
+      ctx.globalAlpha = 1;
+      for (n = 0; n < B; n++) {
+        var R = ROWS[n], y = TOP + n * RH, col = R.k < 2 ? c.p[1] : c.p[0];
+        txt(ctx, String(n + 1), 10, y + 28, c.muted, 12, 'left', MONO);
+        thumb(R.x0, 28, y, 90, 46, col, A1, c);
+        // 噪声级
+        ctx.globalAlpha = A2;
+        txt(ctx, R.lab, 128, y + 18, c.fg, 12, 'left', MONO);
+        ctx.fillStyle = rgba(c.line, 1); ctx.fillRect(128, y + 26, 72, 6);
+        ctx.fillStyle = c.p[3]; ctx.fillRect(128, y + 26, 72 * R.lvl, 6);
+        txt(ctx, '噪声占比', 128, y + 45, c.muted, 10.5, 'left');
+        ctx.globalAlpha = 1;
+        thumb(R.xt, 212, y, 90, 46, c.muted, A3, c);
+        // 箭头进出网络
+        ctx.globalAlpha = A4; ctx.strokeStyle = rgba(c.fg, 0.5); ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(303, y + 23); ctx.lineTo(nx - 2, y + 23); ctx.moveTo(nx + nw + 2, y + 23); ctx.lineTo(408, y + 23); ctx.stroke();
+        ctx.globalAlpha = 1;
+        strip(R.tgt, 412, y + 6, 200, 14, c, A3);
+        strip(R.pred, 412, y + 24, 200, 14, c, A5);
+        ctx.globalAlpha = A6; txt(ctx, R.loss.toFixed(3), 622, y + 28, c.fg, 13, 'left', MONO); ctx.globalAlpha = 1;
+      }
+      // 底部：batch 损失与形状
+      var by = TOP + B * RH + 6, mean = ROWS.reduce(function (s, R) { return s + R.loss; }, 0) / B;
+      ctx.globalAlpha = A7;
+      txt(ctx, '⑦ batch 损失 = 6 条的平均 = ' + mean.toFixed(3) + ' → 反向传播，更新一次网络参数 θ，然后换下一批重新抽', 10, by + 16, c.fg, 12.5);
+      ctx.globalAlpha = 1;
+      txt(ctx, '形状：x₀ (6, 16, 2)　' + (diff ? 't' : 'τ') + ' (6,)　' + 'ε (6, 16, 2)　' + (diff ? 'xₜ' : 'x_τ') + ' (6, 16, 2)　网络输出 (6, 16, 2)　损失：一个数', 10, by + 38, c.muted, 11.5, 'left', MONO);
+    }
+    var pl = new Player({ dur: 9000, draw: draw, btn: 'a7-play', range: 'a7-p', watch: 'a7-cv', p0: 0 });
+    function out() {
+      var o = $('a7-out'); if (!o) return;
+      var lo = ROWS.slice().sort(function (x, y) { return x.lvl - y.lvl; });
+      o.textContent = '这一批里噪声最少的是第 ' + (ROWS.indexOf(lo[0]) + 1) + ' 条（' + lo[0].lab + '，误差² ' + lo[0].loss.toFixed(3) + '），最多的是第 ' + (ROWS.indexOf(lo[B - 1]) + 1) + ' 条（' + lo[B - 1].lab + '，误差² ' + lo[B - 1].loss.toFixed(3) + '）。网络已是最优解，误差也不为 0。';
+    }
+    seg('a7-m', function (v) { st.mode = v; build(); out(); pl.restart(); });
+    var rs = $('a7-re'); if (rs) rs.addEventListener('click', function () { st.seed++; build(); out(); pl.restart(); });
+    build(); out(); pl.render();
     if (!REDUCED) pl.play();
     var mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)');
     if (mq && mq.addEventListener) mq.addEventListener('change', function () { pl.render(); });

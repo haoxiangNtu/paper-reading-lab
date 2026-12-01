@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>扩散与流匹配 · Paper Reading Lab</title>
-<meta name="description" content="概念专题：扩散（DDPM、DDIM）和流匹配（Flow Matching、Rectified Flow）的原理，以及 Diffusion Policy、Octo、π0、GR00T N1 怎样用它们从噪声生成一整段动作（动作块）。六个动画：一维两峰的条件均值、DDPM 与 DDIM 对比、二维加噪去噪、流匹配的条件路径和边际路径、动作块去噪、动作块的滚动执行。机器人部分的数字对照原文和 openpi 代码核对。">
+<meta name="description" content="概念专题：扩散（DDPM、DDIM）和流匹配（Flow Matching、Rectified Flow）的原理，以及 Diffusion Policy、Octo、π0、GR00T N1 怎样用它们从噪声生成一整段动作（动作块）。七个动画：一维两峰的条件均值、DDPM 与 DDIM 对比、二维加噪去噪、训练时的一个 batch、流匹配的条件路径和边际路径、动作块去噪、动作块的滚动执行。机器人部分的数字对照原文和 openpi 代码核对。">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
@@ -50,11 +50,11 @@
 <div class="callout">
 <p><b>这一页是什么。</b><a href="vla-design-space.html#s-cont">VLA 设计空间</a>第 3 类改动写了一句：“用扩散或流匹配从噪声生成一整段动作（动作块）”。这一页把这句话拆开讲：扩散和流匹配各自在学什么、推理时怎么一步步从噪声走到动作、两者是什么关系、为什么一次出一整段，以及 Diffusion Policy、Octo、π0、GR00T N1 具体怎么用。</p>
 <p><b>依据。</b>公式按 DDPM、DDIM、Flow Matching、Rectified Flow 原文整理，符号统一成本页的记号。机器人部分的数字逐个对照了原文：Diffusion Policy（arXiv 2303.04137 v5）、Octo（2405.12213 v2）、π0（2410.24164 v4），以及 openpi 代码（commit <code>215abfb</code>，2026-11-27 读）。GR00T N1 的数字取自本站 <a href="gr00t.html">GR00T 精读页</a>，那一页对照过代码。</p>
-<p><b>动画怎么做的。</b>六个动画都<b>没有训练网络</b>。数据分布取高斯混合，这时最优去噪器 \(\mathbb E[x_1\mid x_t]\) 有解析式，动画直接用解析式代替网络。所以动画里看到的差别只来自采样方法和步数，不来自网络误差（<a href="#n9">读者注 9</a>）。都是玩具设定，只演示机制。</p>
+<p><b>动画怎么做的。</b>七个动画都<b>没有训练网络</b>。数据分布取高斯混合，这时最优去噪器 \(\mathbb E[x_1\mid x_t]\) 有解析式，动画直接用解析式代替网络。所以动画里看到的差别只来自采样方法和步数，不来自网络误差（<a href="#n9">读者注 9</a>）。都是玩具设定，只演示机制。</p>
 </div>
 
 <nav class="toc" id="toc" aria-label="目录">
-<a href="#tldr">一句话回答</a><a href="#why">为什么不直接回归</a><a href="#diff">扩散</a><a href="#sym">扩散符号</a><a href="#mean">取平均</a><a href="#ddim">DDPM 与 DDIM</a><a href="#flow">流匹配</a><a href="#sym-flow">流匹配符号</a><a href="#same">两者的关系</a><a href="#chunk">生成一整段动作</a><a href="#exec">动作块怎么执行</a><a href="#models">四个模型怎么做</a><a href="#notes" class="rn">读者注</a><a href="#links">链接表</a>
+<a href="#tldr">一句话回答</a><a href="#why">为什么不直接回归</a><a href="#diff">扩散</a><a href="#sym">扩散符号</a><a href="#mean">取平均</a><a href="#ddim">DDPM 与 DDIM</a><a href="#flow">流匹配</a><a href="#sym-flow">流匹配符号</a><a href="#same">两者的关系</a><a href="#train">怎么训练</a><a href="#chunk">生成一整段动作</a><a href="#exec">动作块怎么执行</a><a href="#models">四个模型怎么做</a><a href="#notes" class="rn">读者注</a><a href="#links">链接表</a>
 </nav>
 
 <h2 id="tldr">一句话回答</h2>
@@ -70,13 +70,13 @@
 <p><b>最关键的一点。</b>网络无论预测 \(\varepsilon\) 还是速度，用的都是均方误差，学到的都是<b>条件均值</b>。回归也是条件均值，为什么扩散就不会“平均成一种错的”？</p>
 <p>区别在<b>以什么为条件取平均</b>。回归只以观测为条件，几种做法被直接混在一起，平均就是最终输出。扩散的网络还以“当前这个带噪的点”为条件，而这个点是从某一条示范混出来的，带着“它来自哪边”的信息。噪声大时看不出来，网络输出确实是错的平均，但它只被用来挪一小步；走近以后只剩一种做法相容，平均就等于这一种。详见<a href="#mean">取平均为什么不会平均成错的</a>和动画 1。</p>
 <p><b>DDPM 和 DDIM</b> 用同一个训练好的网络，只是采样器不同：每一步都先估出干净数据和噪声，再按下一级的比例重新混合。DDIM 沿用原来的噪声，过程是确定的；DDPM 把一部分噪声换成新抽的，过程是随机的。少步数时 DDIM 好得多（<a href="#ddim">DDPM 和 DDIM 到底差在哪</a>、动画 2）。</p>
-<p>反过来，只走一步（K = 1）就回到了回归：所有样本都落在均值上。动画 3 和动画 5 把步数拖到 1 都能看到（<a href="#n6">读者注 6</a>）。</p>
+<p>反过来，只走一步（K = 1）就回到了回归：所有样本都落在均值上。动画 3 和动画 6 把步数拖到 1 都能看到（<a href="#n6">读者注 6</a>）。</p>
 </div>
 
 <h2 id="why">为什么不直接回归</h2>
 <p>一个常见的例子：机械臂要绕过桌上的障碍去拿东西。示范里有人从左边绕，有人从右边绕。用均方误差直接回归动作，网络学到的是两种做法的平均，也就是从正中间穿过去，正好撞上障碍。</p>
 <p>这类“同一观测、多种做法”在操作任务里很常见：先抓哪个、从哪个方向接近、什么时候松手。Diffusion Policy 论文把它叫作动作分布的多峰性，这是它相对显式回归策略的主要论据之一。除了扩散，也有别的办法处理多峰：把动作离散成 token 再采样（RT-2、π0-FAST，见 <a href="vla-design-space.html">VLA 设计空间</a>第 2 类），或者用混合高斯输出头、隐式能量模型（IBC）。扩散和流匹配的好处是直接生成连续值，而且能一次生成高维的整段动作。</p>
-<p>动画 5 里点“显示回归结果”能看到这条撞上障碍的平均轨迹。</p>
+<p>动画 6 里点“显示回归结果”能看到这条撞上障碍的平均轨迹。</p>
 
 <h2 id="diff">扩散：加噪、学去噪、逐步还原</h2>
 <p><b>记号。</b>这一节沿用 DDPM 的写法：\(x_0\) 是数据（一段干净动作），\(t\) 越大越接近纯噪声。下一节的流匹配沿用 π0 的写法，方向正好相反，\(\tau=1\) 才是数据。两篇原文就是这么写的，本页不强行统一，但每处都会写明。</p>
@@ -299,6 +299,20 @@
 <h2 id="same">两者的关系</h2>
 <p>把式 (1) 和式 (6) 放在一起看，都是“数据乘一个系数，加上噪声乘一个系数”：</p>
 \[x=a\cdot(\text{数据})+b\cdot\varepsilon\qquad\begin{cases}\text{扩散（VP）：}&a=\sqrt{\bar\alpha_t},\;b=\sqrt{1-\bar\alpha_t}\\[2pt]\text{流匹配（直线）：}&a=\tau,\;b=1-\tau\end{cases}\tag{10}\]
+<div class="key" id="sym-same">
+<p><b>符号表。</b>这一节把扩散和流匹配写成同一个式子，所以换了一套统一的记号。</p>
+<div class="tablewrap"><table class="t-toy"><thead><tr><th>符号</th><th>意思</th><th>对应前两节的</th></tr></thead><tbody>
+<tr><td>\(x\)</td><td>任意一个带噪样本，也就是“当前走到的位置”</td><td>扩散的 \(x_t\)，流匹配的 \(x_\tau\)</td></tr>
+<tr><td>数据</td><td>干净的动作块</td><td>扩散的 \(x_0\)，流匹配的 \(x_1\)</td></tr>
+<tr><td>\(\varepsilon\)</td><td>混进去的标准高斯噪声</td><td>扩散的 \(\varepsilon\)，流匹配的 \(x_0\)</td></tr>
+<tr><td>\(a\)、\(b\)</td><td>数据和噪声各自的系数，随噪声水平变</td><td>扩散 \(\sqrt{\bar\alpha_t}\)、\(\sqrt{1-\bar\alpha_t}\)；流匹配 \(\tau\)、\(1-\tau\)</td></tr>
+<tr><td>调度</td><td>\(a\)、\(b\) 随时间怎么变的规则</td><td>余弦、线性、直线</td></tr>
+<tr><td>VP</td><td>variance preserving，方差保持：\(a^2+b^2=1\)。数据方差为 1 时，\(x\) 的方差在每一级都是 1</td><td>DDPM 的调度是 VP；直线调度不是（\(\tau=0.5\) 时 \(a^2+b^2=0.5\)）</td></tr>
+<tr><td>\(\hat x\)、\(\hat\varepsilon\)、\(\hat v\)</td><td>帽子表示估计值：网络直接输出的那个，或由它换算出来的</td><td>\(\hat x_0\)、\(\varepsilon_\theta\)、\(v_\theta\)</td></tr>
+<tr><td>\(\dot a\)、\(\dot b\)</td><td>头上一点表示对 \(\tau\) 求导，即 \(a\)、\(b\) 的变化率。直线调度 \(\dot a=1,\ \dot b=-1\)，所以 \(\hat v=\hat x-\hat\varepsilon\)</td><td>式 (7) 的目标 \(x_1-x_0\)</td></tr>
+<tr><td>\(\nabla\log p\)</td><td>分数（score）：带噪数据分布的对数密度对 \(x\) 的梯度，指向“附近数据更密”的方向</td><td>式 (3) 下面那句的 \(\nabla_x\log p_t\)</td></tr>
+</tbody></table></div>
+</div>
 <p>只要 \(a,b\) 已知，网络预测下面任何一个量，都能换算出其余几个：</p>
 <div class="tablewrap"><table class="t-conv"><thead><tr><th>网络预测</th><th>换算成干净数据 \(\hat x\)</th><th>谁用</th></tr></thead><tbody>
 <tr><td>噪声 \(\hat\varepsilon\)</td><td>\(\hat x=(x-b\,\hat\varepsilon)/a\)</td><td>DDPM、Diffusion Policy、Octo</td></tr>
@@ -313,9 +327,93 @@
 <li><b>采样器</b>：DDPM 每步加新噪声；DDIM 和流匹配的 Euler 都不加，是在解一个常微分方程。直线调度下，Euler 一步和 DDIM 一步是同一个公式（<a href="#n5">读者注 5</a>）。</li>
 </ol>
 
+<h3 id="ddim-fm">DDIM 和流匹配是什么关系</h3>
+<p><b>先分清类别。</b>DDIM 是<b>采样器</b>：拿一个训练好的网络，规定推理时每一步怎么走。流匹配是<b>训练方法</b>：规定训练时怎么混噪声、网络学什么目标。两者不在同一层，不是二选一。同层的对照是这样：</p>
+<div class="tablewrap"><table class="t-toy"><thead><tr><th>层次</th><th>扩散这一家</th><th>流匹配这一家</th></tr></thead><tbody>
+<tr><td>训练：怎么混、学什么</td><td>DDPM 的目标：VP 调度，网络预测 \(\varepsilon\)（式 1、2）</td><td>直线路径，网络预测速度 \(v\)（式 6、7）</td></tr>
+<tr><td>采样：推理时怎么走</td><td>DDPM 祖先采样（随机），或 DDIM（确定）</td><td>Euler 等常微分方程解法（确定）</td></tr>
+</tbody></table></div>
+<p>采样器可以跨着用。预测量能互相换算（上表），所以预测 \(\varepsilon\) 的网络可以换算成 \(v\) 用 Euler 走，预测 \(v\) 的网络也可以换算出 \(\hat x\)、\(\hat\varepsilon\) 用 DDIM 公式走。Diffusion Policy 就是“DDPM 的训练 + DDIM 的采样”。</p>
+<p><b>DDIM 和 Euler 的关系。</b>两者都不加新噪声，解的是同一类常微分方程（DDIM 论文 §4.3 式 14）。由式 (3) 有 \(x_t/a_t=\hat x_0+(b_t/a_t)\,\hat\varepsilon\)，由式 (5) 有 \(x_s/a_s=\hat x_0+(b_s/a_s)\,\hat\varepsilon\)，两式相减：</p>
+\[\frac{x_s}{a_s}=\frac{x_t}{a_t}+\Big(\frac{b_s}{a_s}-\frac{b_t}{a_t}\Big)\,\hat\varepsilon\tag{11}\]
+<p>也就是说，DDIM 是在换过的坐标上走一步 Euler：位置用 \(x/a\)（把数据的系数归一），时间用噪声与数据之比 \(b/a\)，方向是 \(\hat\varepsilon\)。流匹配的 Euler（式 8）直接在 \(x\) 和 \(\tau\) 上走，方向是 \(\hat v\)。如果一步之内网络的输出不变，两种走法都是精确的；变得越厉害，误差越大，而“变化”在不同坐标里看起来不一样。直线调度下两者恰好是同一个公式（<a href="#n5">读者注 5</a>）；其他调度下，每一步用到的网络输出相同，只是离散化的坐标不同，少步数时误差不同。</p>
+<p>一句话：<b>DDIM 和流匹配的 Euler 都是“问一次网络，沿它给的方向走一段”，区别在坐标。扩散和流匹配真正的区别在训练时的调度和预测目标，不在采样公式。</b></p>
+
 <div class="cmp">
 <div><h4>扩散（DDPM / DDIM）</h4><ul><li>网络预测噪声 \(\varepsilon\)</li><li>离散噪声级，常见 100 或 1000 级</li><li>DDPM 随机采样；DDIM 确定性，可以跳级</li><li>机器人里：Diffusion Policy、Octo</li></ul></div>
 <div><h4>流匹配</h4><ul><li>网络预测速度 \(x_1-x_0\)</li><li>\(\tau\) 连续取值</li><li>Euler 积分，确定性</li><li>机器人里：π0 / π0.5、GR00T N1 系列，OpenWAM 等世界-动作模型的动作头</li></ul></div>
+</div>
+
+<h2 id="train">训练到底怎么做</h2>
+<p>先说最容易混的一点：<b>DDPM 和流匹配都不是网络结构，而是训练方法（各自配一套采样方法）。</b>它们只规定三件事：训练样本怎么加噪、网络要输出什么、损失怎么算。网络本身可以是 U-Net、Transformer、MLP，换哪种都能套用。</p>
+
+<h3>四样东西，分清楚</h3>
+<div class="tablewrap"><table class="t-toy"><thead><tr><th>层次</th><th>它决定什么</th><th>例子</th></tr></thead><tbody>
+<tr><td>网络结构</td><td>输入怎么一层层变成输出</td><td>U-Net、1D 时序 U-Net、Transformer / DiT、MLP</td></tr>
+<tr><td>训练方法</td><td>怎么加噪、学什么目标、损失怎么算</td><td>DDPM（预测 \(\varepsilon\)）、流匹配（预测 \(v\)）</td></tr>
+<tr><td>采样器</td><td>推理时从噪声怎么一步步走到数据</td><td>DDPM 祖先采样、DDIM、Euler</td></tr>
+<tr><td>条件编码器</td><td>观测 \(c\) 怎么变成特征</td><td>ResNet、ViT，或一整个 VLM</td></tr>
+</tbody></table></div>
+<p>扩散和流匹配对网络只有三条硬要求：</p>
+<ol>
+<li><b>输出和带噪输入同形状。</b>网络要对每一个数说出“这里混了多少噪声”或“这里该往哪走”。动作块是 16 × 7，输出也是 16 × 7。</li>
+<li><b>输入里必须有噪声级 \(t\)。</b>同一个网络要处理所有噪声级，不告诉它现在噪声有多大，它没法判断该减掉多少。</li>
+<li><b>机器人里还要读观测 \(c\)。</b>否则学到的是“所有场景混在一起”的动作分布。</li>
+</ol>
+
+<h3>“输入图像和时间 t，输出噪声”对吗</h3>
+<ul>
+<li><b>生成图像时，对。</b>但输入的是<b>加了噪的图像</b> \(x_t\)，不是干净图像。输出是和图像一样大的噪声估计。DDPM 原文（附录 B）的网络是 U-Net：沿用 PixelCNN++ 的主干，残差块之间夹 group norm，16 × 16 分辨率处加自注意力；CIFAR10 模型 3570 万参数。</li>
+<li><b>机器人策略里，加噪的是动作块，不是图像。</b>图像是条件 \(c\)，干净地进编码器（Diffusion Policy 用 ResNet-18 和去噪网络一起端到端训练，π0 用预训练的 VLM）。去噪网络的输入是（带噪动作块 \(x_t\)，\(t\)，观测特征），输出是和动作块同形状的 \(\hat\varepsilon\) 或 \(\hat v\)。</li>
+</ul>
+
+<h3>t 怎么进网络</h3>
+<p>\(t\) 是一个标量，直接喂进去网络不好用。通常先做<b>正弦编码</b>：把 \(t\) 变成一个向量 \([\sin(\omega_1 t),\cos(\omega_1 t),\sin(\omega_2 t),\cos(\omega_2 t),\dots]\)，频率 \(\omega_k\) 从高到低排开，和 Transformer 的位置编码是同一个公式。之后各家接法不同：</p>
+<ul>
+<li><b>DDPM</b>：把这个向量加进每个残差块（附录 B）。</li>
+<li><b>Diffusion Policy（CNN 版）</b>：观测特征用 FiLM 调制每一层，即按通道乘一个缩放、加一个偏移；去噪步号也作为条件一起进网络。</li>
+<li><b>Octo</b>：动作头是 3 层 MLP，隐藏维 256，带残差连接和 layer norm（附录 D）。输入是 Transformer readout 嵌入、带噪动作和去噪步号。</li>
+<li><b>π0</b>：每个带噪动作先线性投影，和 \(\phi(\tau)\) 拼接，再过两层 MLP：\(W_3\cdot\mathrm{swish}\big(W_2\cdot\mathrm{concat}(W_1 a,\ \phi(\tau))\big)\)（附录 B）。openpi 里的 π0.5 改成用 \(\tau\) 的编码去调制归一化层（adaRMS，<code>pi0.py</code> 第 161～169 行）。</li>
+</ul>
+
+<h3>一个 batch 怎么走</h3>
+<p>下面是 DDPM 原文算法 1 展开成张量形状的样子。\(B\) 是 batch 大小，动作块是 \(H\times D\)：</p>
+<ol>
+<li>从数据集抽 \(B\) 条（观测, 动作块）。\(x_0\) 的形状是 \((B,H,D)\)。</li>
+<li><b>每条样本各自</b>抽一个噪声级 \(t\sim\mathrm{Uniform}\{1,\dots,T\}\)，形状 \((B,)\)。同一批里各条的噪声级不一样。</li>
+<li>抽噪声 \(\varepsilon\sim\mathcal N(0,I)\)，形状 \((B,H,D)\)。</li>
+<li>按式 (1) 混合：\(x_t=\sqrt{\bar\alpha_t}\,x_0+\sqrt{1-\bar\alpha_t}\,\varepsilon\)，系数按每条自己的 \(t\) 取。</li>
+<li>网络前向<b>一次</b>：\(\hat\varepsilon=\varepsilon_\theta(x_t,t,c)\)，形状 \((B,H,D)\)。</li>
+<li>损失 = 所有数上 \((\hat\varepsilon-\varepsilon)^2\) 的平均，一个数。反向传播，优化器更新一步。</li>
+<li>回到第 1 步，换下一批。</li>
+</ol>
+<p><b>训练时不跑去噪链。</b>每条样本只在一个随机噪声级上做一次前向、一次反向，和普通的监督学习一样便宜。\(T=1000\) 只是抽 \(t\) 的范围，“走 K 步”只发生在推理时。训练足够多批之后，每个噪声级都被抽到过很多次。</p>
+<p><b>流匹配只改三处：</b>第 2 步改成抽 \(\tau\)（π0 用偏向噪声端的 Beta 分布，<a href="#n4">读者注 4</a>）；第 4 步改成直线混合 \(x_\tau=\tau\cdot\text{数据}+(1-\tau)\cdot\text{噪声}\)；第 5、6 步的目标改成 \(v=\text{数据}-\text{噪声}\)。openpi 的 <code>compute_loss</code>（<code>pi0.py</code> 第 189～214 行）就是这几步，只是时间方向相反（<a href="#n3">读者注 3</a>）。</p>
+
+<p>原文里写到的训练设置（只列核对过的）：</p>
+<div class="tablewrap"><table class="t-toy"><thead><tr><th></th><th>DDPM（CIFAR10）</th><th>Octo</th><th>π0</th></tr></thead><tbody>
+<tr><td>去噪网络</td><td>U-Net，3570 万参数</td><td>3 层 MLP 动作头，隐藏维 256；前面是 Transformer 主干</td><td>动作专家（Transformer），宽 1024，MLP 4096，约 3 亿参数</td></tr>
+<tr><td>batch 大小</td><td class="num">128</td><td class="num">2048</td><td>—</td></tr>
+<tr><td>训练步数</td><td>80 万</td><td>30 万</td><td>—</td></tr>
+<tr><td>噪声级</td><td>T = 1000，β 从 10⁻⁴ 线性增到 0.02</td><td>20 级，余弦调度</td><td>τ 连续，Beta 分布</td></tr>
+<tr><td>其他</td><td>Adam，学习率 2×10⁻⁴；参数 EMA 0.9999；dropout 0.1</td><td>TPU v4-128</td><td>动作专家从头训练，VLM 从 PaliGemma 初始化</td></tr>
+<tr><td>出处</td><td>2006.11239 v2 附录 B、算法 1</td><td>2405.12213 v2 §III、附录 D</td><td>2410.24164 v4 附录 B</td></tr>
+</tbody></table></div>
+<p>batch 大小、学习率这些就是普通的训练超参数，没有扩散特有的设置。扩散和流匹配唯一特殊的地方，是每条样本都要额外抽一个噪声级和一份噪声。</p>
+
+<div class="viz" id="w-a7">
+<p class="cap">动画 5 · 训练时的一个 batch</p>
+<p>数据是动画 6 那种 16 步 × 2 维的动作块（俯视图，中间灰圈是障碍）。一批 6 条，从左到右是一次训练迭代的顺序。⑤ 里每一格是一个数，共 32 个，蓝正橙负，颜色越深绝对值越大：上排是要学的目标，下排是网络的输出。这里的“网络”用解析最优解代替，相当于已经训练好。</p>
+<div class="ctl"><span class="seg" id="a7-m" role="group" aria-label="训练方法"><button data-v="diff" aria-pressed="true">扩散（DDPM 目标）</button><button data-v="flow" aria-pressed="false">流匹配</button></span></div>
+<canvas id="a7-cv" role="img" aria-label="一个训练 batch 的数据流动画"></canvas>
+<div class="ctl"><button class="btn" id="a7-play" type="button">▶ 播放</button><input class="tl" type="range" id="a7-p" min="0" max="1000" value="0" aria-label="时间轴"><button class="btn" id="a7-re" type="button">换一个 batch</button></div>
+<p class="readout" id="a7-out"></p>
+<p>可以注意三点：</p>
+<ul>
+<li><b>中间只有一个网络。</b>6 条样本带着各自不同的噪声级一起并行通过它，没有“每个噪声级一个网络”。</li>
+<li><b>切到流匹配，只有 ②、③、⑤ 变了。</b>噪声级的抽法、混合公式、目标变了，数据和网络都没变。</li>
+<li><b>误差降不到 0，两种目标难在不同的噪声级。</b>即使网络已经最优，只看带噪样本也没法完全猜出目标。用同一段代码每个噪声级各算 400 条取平均：扩散的 \(\varepsilon\) 误差² 在噪声占 2% 时是 0.34，占 50% 时 0.014，占 99% 时几乎为 0（样本几乎全是噪声，猜 \(\varepsilon\) 很容易）。流匹配的 \(v\) 误差² 在 \(\tau=0.98\) 时是 0.70，\(\tau=0.5\) 时 0.055，\(\tau\) 接近 0 时又回升到 0.1 左右（这时还看不出要去哪种做法，速度方向不确定）。同一份数据、同一个网络，换一个目标，各噪声级在损失里占的分量就不一样，这就是<a href="#same">两者的关系</a>里说的“损失权重不同”。所以训练损失有下限，不会降到 0。</li>
+</ul>
 </div>
 
 <h2 id="chunk">生成一整段动作</h2>
@@ -329,7 +427,7 @@
 <p>观测 \(c\) 怎么进网络，各家不同：Diffusion Policy 的 CNN 版用 FiLM 调制每层特征，Transformer 版用交叉注意力；GR00T N1 的 DiT 用交叉注意力读 VLM 的输出；π0 的动作专家和 VLM 共用注意力，VLM 前缀的键值算一次后缓存，10 步去噪只重算动作部分。</p>
 
 <div class="viz" id="w-a3">
-<p class="cap">动画 5 · 从噪声生成一段 16 步的动作</p>
+<p class="cap">动画 6 · 从噪声生成一段 16 步的动作</p>
 <p>俯视图。机械臂末端在下方，要绕过中间的障碍到上方目标。示范有四种做法（淡灰色粗线）：左绕或右绕，各分贴近和宽两种，权重 0.3 / 0.2 / 0.3 / 0.2。每个样本是 16 个路点 × 2 维 = 32 维的一个向量，一开始是纯噪声（很多点在画面外），K 步后变成一条完整路径。右边是每个样本“像哪种示范”的后验概率，可以看到它在哪一步做出了选择。</p>
 <div class="ctl"><span class="seg" id="a3-m" role="group" aria-label="采样方法"><button data-v="ddpm" aria-pressed="false">扩散 · DDPM</button><button data-v="ddim" aria-pressed="false">扩散 · DDIM</button><button data-v="flow" aria-pressed="true">流匹配 · Euler</button></span>
 <label>步数 K <input type="range" id="a3-k" min="1" max="50" value="10"><output id="a3-k-o">10</output></label>
@@ -345,7 +443,7 @@
 <p>另一种做法是<b>时间集成</b>（temporal ensembling，ACT 提出）：每一步都推理，把多次推理对同一时刻给出的动作加权平均。π0 论文说早期试过，发现性能变差，改为开环执行动作块；Octo 也说在它们的评测里，时间集成没有比滚动时域更好。</p>
 
 <div class="viz" id="w-a4">
-<p class="cap">动画 6 · 滚动时域：生成 H 步，执行 Tₐ 步，再重新生成</p>
+<p class="cap">动画 7 · 滚动时域：生成 H 步，执行 Tₐ 步，再重新生成</p>
 <p>浅色条是每次推理生成的整块，深色是实际执行的部分，虚线框是被下一次推理替换掉的部分。每行左边的小竖格是这次推理的 K 次去噪。下方算出每秒要跑几次去噪网络，以及每次推理的时间预算。</p>
 <div class="ctl"><span class="seg" id="a4-pre" role="group" aria-label="预设"><button data-v="dp" aria-pressed="true">Diffusion Policy 真机</button><button data-v="pi20" aria-pressed="false">π0 · 20 Hz</button><button data-v="pi50" aria-pressed="false">π0 · 50 Hz</button><button data-v="octo" aria-pressed="false">Octo · ALOHA</button></span></div>
 <div class="ctl"><label>H <input type="range" id="a4-H" min="4" max="64" value="16"><output id="a4-H-o">16</output></label><label>Tₐ <input type="range" id="a4-Ta" min="1" max="64" value="8"><output id="a4-Ta-o">8</output></label><label>K <input type="range" id="a4-K" min="1" max="20" value="10"><output id="a4-K-o">10</output></label><label>控制频率 Hz <input type="range" id="a4-Hz" min="5" max="100" value="10"><output id="a4-Hz-o">10</output></label></div>
@@ -370,7 +468,7 @@
 
 <h2 id="notes">读者注</h2>
 
-<div class="note" id="n1"><span class="lab">读者注 1 · Diffusion Policy 的推理步数：正文 10，表 7 写 16</span><p>§3.4 写“真机实验里用 DDIM，训练 100 级、推理 10 步，在 RTX 3080 上推理延迟 0.1 秒”。但附录表 7 里四个真机任务（Real Push-T、Pour、Spread、Mug Flip）的 D-Iters Eval 一栏都是 16，仿真任务都是 100。两处对不上，我没法从论文判断真机实际跑的是 10 还是 16。动画 6 的预设按正文取 10。</p></div>
+<div class="note" id="n1"><span class="lab">读者注 1 · Diffusion Policy 的推理步数：正文 10，表 7 写 16</span><p>§3.4 写“真机实验里用 DDIM，训练 100 级、推理 10 步，在 RTX 3080 上推理延迟 0.1 秒”。但附录表 7 里四个真机任务（Real Push-T、Pour、Spread、Mug Flip）的 D-Iters Eval 一栏都是 16，仿真任务都是 100。两处对不上，我没法从论文判断真机实际跑的是 10 还是 16。动画 7 的预设按正文取 10。</p></div>
 
 <div class="note" id="n2"><span class="lab">读者注 2 · Diffusion Policy 式 (1)、(3) 是简写，Octo 照搬了</span><p>Diffusion Policy 式 (1) 写 \(x^{k-1}=\alpha\big(x^k-\gamma\varepsilon_\theta(x^k,k)+\mathcal N(0,\sigma^2I)\big)\)，噪声项写在乘 \(\alpha\) 的括号里面。标准 DDPM（式 4）的随机项在括号外。两种写法只差 \(\sigma\) 的定义，不影响结论。式 (3) 写 \(\mathcal L=\mathrm{MSE}(\varepsilon^k,\varepsilon_\theta(x^0+\varepsilon^k,k))\)，省略了式 (1) 里 \(x^0\) 前的缩放系数 \(\sqrt{\bar\alpha_k}\)，正文只说 \(\varepsilon^k\) 取“该级相应的方差”。Octo 的式 (1) 和 Diffusion Policy 一字不差，也注明训练细节参照 Chi 等人。读代码时以调度器的实现为准；我没有逐行对照 Diffusion Policy 的代码。</p></div>
 
@@ -378,9 +476,9 @@
 
 <div class="note" id="n4"><span class="lab">读者注 4 · π0 训练时 65% 的样本落在噪声较大的一半</span><p>π0 附录 B：\(p(\tau)=\mathrm{Beta}\big(\tfrac{s-\tau}{s};1.5,1\big)\)，\(s=0.999\)。令 \(u=(s-\tau)/s\sim\mathrm{Beta}(1.5,1)\)，它的累积分布是 \(u^{1.5}\)，均值 0.6。于是 \(\mathbb E[\tau]=s(1-0.6)=0.3996\)，和 GR00T 精读页算的 0.399 一致。\(\tau\lt 0.5\) 等价于 \(u>0.5\)，概率是 \(1-0.5^{1.5}=0.646\)。\(\tau\) 最大只到 0.999，不会采到几乎干净的样本。openpi 代码（第 197 行）写成 <code>beta(1.5, 1) * 0.999 + 0.001</code>，在它的反向时间里就是同一个分布。</p></div>
 
-<div class="note" id="n5"><span class="lab">读者注 5 · 直线调度下，Euler 一步就是 DDIM 一步</span><p>取 \(x=(1-t)\hat x+t\hat\varepsilon\)（\(t\) 为噪声水平），速度 \(\hat v=\hat x-\hat\varepsilon\)。Euler 走 \(\Delta\)：\(x+\Delta(\hat x-\hat\varepsilon)=(1-t+\Delta)\hat x+(t-\Delta)\hat\varepsilon\)。这正是式 (5) 在 \(a=1-t,\,b=t\) 时的 DDIM 更新。动画 3、5 里“流匹配 · Euler”的代码按速度写，“扩散 · DDIM”按式 (5) 写，差别只来自调度。所以“流匹配步数少”主要归功于直线调度，以及模型训练得是否够直，不是 Euler 法本身有什么特别。</p></div>
+<div class="note" id="n5"><span class="lab">读者注 5 · 直线调度下，Euler 一步就是 DDIM 一步</span><p>取 \(x=(1-t)\hat x+t\hat\varepsilon\)（\(t\) 为噪声水平），速度 \(\hat v=\hat x-\hat\varepsilon\)。Euler 走 \(\Delta\)：\(x+\Delta(\hat x-\hat\varepsilon)=(1-t+\Delta)\hat x+(t-\Delta)\hat\varepsilon\)。这正是式 (5) 在 \(a=1-t,\,b=t\) 时的 DDIM 更新。动画 3、6 里“流匹配 · Euler”的代码按速度写，“扩散 · DDIM”按式 (5) 写，差别只来自调度。所以“流匹配步数少”主要归功于直线调度，以及模型训练得是否够直，不是 Euler 法本身有什么特别。</p></div>
 
-<div class="note" id="n6"><span class="lab">读者注 6 · 只走一步就是回归</span><p>从纯噪声出发，第一步网络看到的 \(x\) 不含任何数据信息，最优输出只能是 \(\mathbb E[x_1\mid c]\)，也就是给定观测时数据的平均。DDIM 和 Euler 一步到底，结果就是这个平均：和均方误差回归完全一样。DDPM 的最后一步方差为 0，结论相同。动画 3 的 K = 1 落到两块月牙中间，动画 5 的 K = 1 撞上障碍，都是这个原因。想要一步出结果，需要另外的训练办法，例如蒸馏或一致性模型，本页不展开。</p></div>
+<div class="note" id="n6"><span class="lab">读者注 6 · 只走一步就是回归</span><p>从纯噪声出发，第一步网络看到的 \(x\) 不含任何数据信息，最优输出只能是 \(\mathbb E[x_1\mid c]\)，也就是给定观测时数据的平均。DDIM 和 Euler 一步到底，结果就是这个平均：和均方误差回归完全一样。DDPM 的最后一步方差为 0，结论相同。动画 3 的 K = 1 落到两块月牙中间，动画 6 的 K = 1 撞上障碍，都是这个原因。想要一步出结果，需要另外的训练办法，例如蒸馏或一致性模型，本页不展开。</p></div>
 
 <div class="note" id="n7"><span class="lab">读者注 7 · “直线”说的是训练时的条件路径</span><p>动画 4 里 36 对随机配对的条件直线两两相交两百多次（默认样本是 231 次，换样本会变，看动画下方的读数），推理时的边际路径相交 0 次。如果推理时也是直线，一步 Euler 就够了；实际上边际路径在两峰分叉的地方是弯的，所以仍要多步。Rectified Flow 的“重流”（reflow）用模型自己生成的（噪声, 数据）对重新训练，让配对不再交叉、路径更直，这是它和普通流匹配的区别之一。</p></div>
 
@@ -425,7 +523,7 @@
 <tr><td>IBC（隐式能量策略）</td><td><a href="https://arxiv.org/abs/2109.00137">arXiv 2109.00137</a></td><td>—</td></tr>
 </tbody></table></div>
 
-<footer><p>这一页是概念整理，不是任何一篇论文的精读。公式按 DDPM、DDIM、Flow Matching、Rectified Flow 原文整理，符号按本页说明。Diffusion Policy（2303.04137 v5）、Octo（2405.12213 v2）、π0（2410.24164 v4）的数字我对照了原文，openpi 代码读的是 commit 215abfb；GR00T N1 的数字取自本站 GR00T 精读页。六个动画是我们自己写的玩具，用解析最优去噪器代替网络，只演示机制。</p></footer>
+<footer><p>这一页是概念整理，不是任何一篇论文的精读。公式按 DDPM、DDIM、Flow Matching、Rectified Flow 原文整理，符号按本页说明。Diffusion Policy（2303.04137 v5）、Octo（2405.12213 v2）、π0（2410.24164 v4）的数字我对照了原文，openpi 代码读的是 commit 215abfb；GR00T N1 的数字取自本站 GR00T 精读页。七个动画是我们自己写的玩具，用解析最优去噪器代替网络，只演示机制。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script>
