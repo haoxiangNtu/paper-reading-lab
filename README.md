@@ -90,6 +90,7 @@
 
 | 专题 | 页面 | 交互 | 要点 |
 |---|---|---|---|
+| GAN 对抗生成网络（2026-12-01） | [gan](https://haoxiangntu.github.io/paper-reading-lab/papers/gan.html) | 四个交互图：最优判别器与 JSD/W1、两种生成器损失、浏览器里真实训练一维 GAN（手写 MLP 和 Adam）、双线性博弈绕圈 | 原文核对：GAN 式 1、命题 1、定理 1、算法 1（k=1）、§6 Helvetica；DCGAN/WGAN/WGAN-GP 默认超参数；GAIL 的判别器方向相反；AMP 用 LSGAN、风格奖励 max(0,1−0.25(D−1)²)、w_gp=10 |
 | 扩散与流匹配（2026-11-27） | [diffusion-flow](https://haoxiangntu.github.io/paper-reading-lab/papers/diffusion-flow.html) | 七个动画 + U-Net 三维图（DDPM / Diffusion Policy，逐层参数）+ Diffusion Policy 与 DDPM/DDIM 的关系（按官方代码配置）；七个动画：一维两峰条件均值、DDPM 与 DDIM 轨迹、训练 batch、二维加噪去噪、条件直线与边际路径、动作块去噪、滚动时域 | 扩散预测噪声、流匹配预测速度，高斯噪声下可互相换算；多步局部取平均能落在某一个峰上，K = 1 等于回归。Diffusion Policy、Octo、π0、GR00T N1 的步数和块长对照原文核对 |
 | 六个操作策略对照（2026-11-25） | [six-policies](https://haoxiangntu.github.io/paper-reading-lab/papers/six-policies.html) | 改动谱系 + 任选两个对比、六张结构图（训练 / 推理切换）、FabricBench 点图 | FabricBench 评测的 ACT、DP、π0.5、GR00T N1、LingBot-VA、Fast-WAM 按 8 个部件逐格对照；外观泛化按“有没有机器人预训练”分两组，构型泛化六个都差。表和交互共用页内 `#six-data`。 |
 | VLA 设计空间（2026-11-24） | [vla-design-space](https://haoxiangntu.github.io/paper-reading-lab/papers/vla-design-space.html) | 部件图（按改动 / 按模型 / 按部件高亮）、6 种接法示意图 | VLA 拆成 8 个部件；15 类常见改动各改哪块；22 个模型总对照表（读表驱动交互）；从 Wall-OSS-0.5 §6 展开；非本站精读的模型只按摘要整理 |
@@ -448,6 +449,7 @@ papers/simpler.html SIMPLER 精读
 papers/simpler/     SIMPLER 的原文插图，按 CC BY 4.0 使用，只做了裁切
 papers/real2sim-eval.html  Real-to-Sim 评测精读（裁切原图在 papers/real2sim-eval/，11 幕动画在 interactives/real2sim-eval/）
 papers/phystwin.html       PhysTwin 精读（无原图；11 幕动画在 interactives/phystwin/）
+papers/gan.html            概念专题：GAN（交互脚本在 papers/gan/widgets.js，图 3 真实训练一维 GAN）
 papers/diffusion-flow.html 概念专题：扩散与流匹配（动画在 papers/diffusion-flow/widgets.js，解析最优去噪器，没有网络；U-Net 三维图在 papers/diffusion-flow/unet3d.js，用 three.js r128）
 papers/six-policies.html   六个操作策略对照（概念专题；交互在 papers/six-policies/widgets.js，数据在页内 #six-data）
 papers/fabricbench.html    FabricBench 精读（原图 1–6 和 widgets.js 在 papers/fabricbench/；没有 3D 动画）

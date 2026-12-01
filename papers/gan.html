@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GAN 对抗生成网络 · Paper Reading Lab</title>
+<meta name="description" content="概念专题：GAN（生成对抗网络）的原理。生成器和判别器的最小最大博弈、最优判别器、Jensen–Shannon 散度、非饱和损失、模式崩溃和震荡，DCGAN、WGAN、WGAN-GP、LSGAN，和扩散的对比，以及 GAIL、AMP 把判别器当奖励。四个交互图，其中一个在浏览器里真实训练一维 GAN。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+.t-models{min-width:860px}.t-conv{min-width:620px}.t-links{min-width:640px}.t-toy{min-width:520px}
+.t-models td:first-child,.t-dp td:first-child{white-space:nowrap;font-weight:600}
+.viz{--viz-surface:#121a2b;--p1:#5aa2f0;--p2:#f08a4b;--p3:#3cc48e;--p4:#d8a520;--p5:#b48cf0;--p6:#e06aa8;--bad:#ff6b6b;border:1px solid var(--line);border-radius:10px;background:var(--viz-surface);padding:10px 12px;margin:16px 0}
+@media (prefers-color-scheme: light){ :root:not([data-theme="dark"]) .viz{--viz-surface:#ffffff;--p1:#1f6fc9;--p2:#d2571c;--p3:#12875c;--p4:#a87900;--p5:#7a4fd0;--p6:#c2407f;--bad:#c62828} }
+:root[data-theme="light"] .viz{--viz-surface:#ffffff;--p1:#1f6fc9;--p2:#d2571c;--p3:#12875c;--p4:#a87900;--p5:#7a4fd0;--p6:#c2407f;--bad:#c62828}
+.viz .cap{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 6px;max-width:none}
+.viz p{max-width:none;font-size:14.5px}
+.viz canvas{display:block;width:100%;height:auto;border-radius:6px;margin:6px 0}
+.ctl{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:13.5px;margin:6px 0}
+.ctl label{display:inline-flex;align-items:center;gap:8px}
+.ctl input[type=range]{width:140px;accent-color:var(--accent)}
+.ctl input.tl{flex:1 1 220px;width:auto}
+.ctl output{font-family:var(--font-mono);font-size:12.5px;min-width:2.2em}
+.btn{background:var(--panel);border:1px solid var(--line);color:var(--fg);font:inherit;font-size:13.5px;border-radius:999px;padding:3px 13px;cursor:pointer}
+.btn[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
+.readout{font-family:var(--font-mono);font-size:12.5px;color:var(--muted);margin:4px 0 0;max-width:none}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{background:none;border:0;color:var(--fg);font:inherit;font-size:13.5px;padding:3px 12px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--panel);color:var(--accent);font-weight:600}
+.key{border-left:3px solid var(--accent);background:var(--bg2);padding:8px 14px;margin:14px 0;border-radius:0 8px 8px 0}
+.key p{margin:6px 0}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.cmp > div{border:1px solid var(--line);border-radius:10px;padding:8px 14px;background:var(--bg2)}
+.cmp h4{margin:4px 0;font-size:15.5px}
+.cmp p,.cmp li{font-size:14.5px;max-width:none}
+@media (max-width:640px){.cmp{grid-template-columns:1fr}}
+.notes li{max-width:74ch}
+.u-t{font-size:13px;fill:var(--fg);font-weight:600}.u-s{font-size:11.5px;fill:var(--muted)}
+.u3-l{position:absolute;transform:translate(-50%,-50%);font-size:12px;font-family:var(--font-mono);color:var(--muted);white-space:nowrap}.u3-l.lv{transform:translate(-100%,-50%);color:var(--fg)}.u3-l.io{color:var(--p4);font-weight:600}.u3-l.tb{color:var(--p3);font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><a class="brand" href="../index.html">Paper Reading Lab</a>
+<nav><a href="../index.html#list">论文列表</a><a href="../index.html#architecture">专题</a><a href="diffusion-flow.html">扩散与流匹配</a><a href="https://github.com/haoxiangNtu/paper-reading-lab">GitHub</a></nav></header>
+
+<p class="eyebrow">概念专题 · 生成模型 · 2026-12-01 · 中文整理</p>
+<h1>GAN：生成器和判别器的对抗博弈</h1>
+<p class="orig">Generative Adversarial Nets（Goodfellow 等，2014）｜ DCGAN · WGAN · WGAN-GP · LSGAN ｜ GAIL · AMP</p>
+<div class="meta"><span>不是单篇论文精读</span><a href="#links">各方法原文</a><a href="diffusion-flow.html">扩散与流匹配</a><a href="rl-families.html">强化学习算法谱系</a></div>
+
+<div class="callout">
+<p><b>这一页是什么。</b>GAN（生成对抗网络）是扩散模型流行之前最主要的生成模型，现在在机器人和角色动画里也常见：AMP、GAIL 用判别器当奖励。这一页讲它的原理：两个网络各自在学什么、目标函数到底在优化什么、为什么难训，以及和<a href="diffusion-flow.html">扩散、流匹配</a>的区别。</p>
+<p><b>依据。</b>公式和结论按原文整理：GAN（arXiv 1406.2661 v1）、DCGAN（1511.06434）、WGAN（1701.07875）、Arjovsky &amp; Bottou（1701.04862）、WGAN-GP（1704.00028）、GAIL（1606.03476）、AMP（2104.02180）。引用的超参数都对照过原文。</p>
+<p><b>交互图怎么做的。</b>图 1、2 是解析计算。图 3 在浏览器里<b>真的训练</b>一个一维 GAN：两个小 MLP，手写的反向传播和 Adam，没有调用任何库（<a href="#n1">读者注 1</a>）。图 4 是一个两变量的博弈。都是玩具设定，只演示机制。</p>
+</div>
+
+<nav class="toc" id="toc" aria-label="目录">
+<a href="#tldr">一句话回答</a><a href="#setup">两个网络</a><a href="#obj">目标函数</a><a href="#sym">符号表</a><a href="#dstar">最优判别器</a><a href="#jsd">生成器在最小化什么</a><a href="#train">怎么训练</a><a href="#nsat">损失饱和</a><a href="#toy">训练一个 GAN</a><a href="#problems">为什么难训</a><a href="#fixes">后来的改进</a><a href="#vs">和扩散比</a><a href="#robot">机器人里的对抗</a><a href="#notes" class="rn">读者注</a><a href="#links">链接表</a>
+</nav>
+
+<h2 id="tldr">一句话回答</h2>
+<div class="key">
+<p><b>GAN 用两个网络互相较劲来学一个分布。</b>生成器 \(G\) 把随机噪声 \(z\) 变成样本，判别器 \(D\) 判断一个样本是真数据还是 \(G\) 造的。\(D\) 想分得准，\(G\) 想骗过 \(D\)。</p>
+<p><b>它没有“正确答案”可以回归。</b>\(G\) 从来不看具体哪条数据，只通过 \(D\) 的梯度知道“往哪边挪更像真的”。数据分布的信息全部经过 \(D\) 传给 \(G\)。</p>
+<p><b>理论上的终点</b>：如果 \(D\) 每次都训到最优，\(G\) 就是在最小化生成分布和数据分布之间的 Jensen–Shannon 散度，最优解是两者完全相同，此时 \(D\) 处处输出 1/2（<a href="#jsd">原文定理 1</a>、图 1）。</p>
+<p><b>实际训练很难</b>：这是一个博弈，不是一个损失往下降。常见毛病是模式崩溃（生成器只会产出少数几种样本）、来回震荡不收敛、判别器太强时生成器拿不到梯度（图 2～4）。</p>
+<p><b>和扩散比</b>：GAN 生成只要一次前向，快；扩散要走很多步，但训练是普通回归，稳定，覆盖数据更全（<a href="#vs">对照表</a>）。</p>
+</div>
+
+<h2 id="setup">两个网络在干什么</h2>
+<p>常用的比喻是造假币和验钞。造假币的人（生成器）一开始造得很差，验钞员（判别器）一眼就能看出来。验钞员告诉他“哪里不像”，他就改；验钞员也在不断学习新的破绽。两边一起进步，直到假币和真币分不出来。</p>
+<ul>
+<li><b>生成器 \(G(z;\theta_g)\)</b>：输入一个随机噪声 \(z\)（比如 100 维标准高斯），输出一个样本 \(x=G(z)\)，形状和数据一样。\(z\) 每次重新抽，所以每次出来的样本不同。所有可能的 \(G(z)\) 构成了生成分布 \(p_g\)。注意 \(G\) 只定义了怎么<b>抽样</b>，没有给出 \(p_g(x)\) 的密度公式。</li>
+<li><b>判别器 \(D(x;\theta_d)\)</b>：输入一个样本，输出一个 0 到 1 之间的数，表示“它来自真数据的概率”。它就是一个普通的二分类器。</li>
+</ul>
+<p>原文的两个网络都是多层感知机。生成器用 ReLU 和 sigmoid，判别器用 maxout 并加 dropout；噪声只从生成器最底层输入（原文 §5）。后来做图像通常改成卷积网络（<a href="#fixes">DCGAN</a>）。</p>
+
+<h2 id="obj">目标函数</h2>
+<p>两个网络玩一个“最小最大”博弈，价值函数是（原文式 1）：</p>
+\[\min_G\max_D\;V(D,G)=\mathbb E_{x\sim p_{\text{data}}}\big[\log D(x)\big]+\mathbb E_{z\sim p_z}\big[\log\big(1-D(G(z))\big)\big]\tag{1}\]
+<p>拆开看：</p>
+<ul>
+<li><b>判别器要让 \(V\) 变大</b>：对真数据让 \(D(x)\to 1\)，于是 \(\log D(x)\to 0\)（最大值）；对假样本让 \(D(G(z))\to 0\)，于是 \(\log(1-D)\to 0\)。这正好是标签为 1（真）和 0（假）的二元交叉熵取负号，所以<b>训练判别器就是训一个普通的真假分类器</b>。</li>
+<li><b>生成器要让 \(V\) 变小</b>：第一项和 \(G\) 无关，它只能影响第二项，让 \(D(G(z))\) 变大，也就是让判别器把假样本当成真的。</li>
+</ul>
+
+<div class="key" id="sym">
+<p><b>符号表</b></p>
+<div class="tablewrap"><table class="t-toy"><thead><tr><th>符号</th><th>含义</th><th>例子</th></tr></thead><tbody>
+<tr><td>\(x\)</td><td>一个样本（真数据或生成的）</td><td>一张 28×28 的图，或图 3 里一个实数</td></tr>
+<tr><td>\(p_{\text{data}}\)</td><td>真数据的分布。我们只有它的样本，没有公式</td><td>图 3 的两个峰</td></tr>
+<tr><td>\(z,\ p_z\)</td><td>输入噪声和它的分布，人为指定</td><td>\(z\sim\mathcal N(0,1)\)</td></tr>
+<tr><td>\(G(z)\)</td><td>生成器：噪声 → 样本</td><td>\(z=0.3\mapsto x=1.9\)</td></tr>
+<tr><td>\(p_g\)</td><td>\(G(z)\) 的分布，由 \(G\) 和 \(p_z\) 隐式决定</td><td>图 3 的橙色直方图</td></tr>
+<tr><td>\(D(x)\)</td><td>判别器：样本来自真数据的概率，0 到 1</td><td>\(D(1.9)=0.62\)</td></tr>
+<tr><td>\(\theta_g,\ \theta_d\)</td><td>两个网络的参数</td><td>—</td></tr>
+<tr><td>\(V(D,G)\)</td><td>价值函数，\(D\) 想最大化，\(G\) 想最小化</td><td>平衡时等于 \(-\log 4\approx-1.386\)</td></tr>
+<tr><td>\(k\)</td><td>每更新 1 次 \(G\)，先更新几次 \(D\)</td><td>原文实验取 1</td></tr>
+<tr><td>\(m\)</td><td>一个 batch 的样本数</td><td>DCGAN 取 128</td></tr>
+</tbody></table></div>
+</div>
+
+<h2 id="dstar">判别器的最优解</h2>
+<p>先固定 \(G\)，问最好的 \(D\) 是什么。把式 (1) 两项都写成对 \(x\) 的积分：</p>
+\[V=\int\Big[p_{\text{data}}(x)\log D(x)+p_g(x)\log\big(1-D(x)\big)\Big]\,dx\]
+<p>每个 \(x\) 可以单独优化。函数 \(a\log y+b\log(1-y)\) 在 \(y=a/(a+b)\) 处取最大，所以（原文命题 1）：</p>
+\[D^*(x)=\frac{p_{\text{data}}(x)}{p_{\text{data}}(x)+p_g(x)}\tag{2}\]
+<p>意思很直接：在 \(x\) 附近真样本和假样本各有多少，\(D^*\) 就按比例给概率。只有真数据的地方 \(D^*=1\)，只有假样本的地方 \(D^*=0\)，两者一样多的地方 \(D^*=1/2\)。</p>
+
+<div class="viz" id="w-g1">
+<p class="cap">图 1 · 最优判别器和 JSD</p>
+<p>数据是两个峰（蓝色，\(\pm2\)，标准差 0.4）。生成器假设只能产出一个高斯（橙色），拖两个滑块改它的均值 \(\mu\) 和标准差 \(\sigma\)。绿色虚线是按式 (2) 算出的最优判别器。下面一栏是固定 \(\sigma\)、把 \(\mu\) 从 −6 扫到 6 时 JSD 和 W1 距离的变化，竖虚线是当前的 \(\mu\)。</p>
+<div class="ctl"><span class="seg" id="g1-pre" role="group" aria-label="预设"><button data-v="one" aria-pressed="true">盖住一个峰</button><button data-v="both" aria-pressed="false">盖住两个峰</button><button data-v="far" aria-pressed="false">离得很远</button></span>
+<label>μ <input type="range" id="g1-m" min="-6" max="6" step="0.1" value="2"><output id="g1-m-o">2.0</output></label>
+<label>σ <input type="range" id="g1-s" min="0.1" max="3" step="0.01" value="0.4"><output id="g1-s-o">0.40</output></label></div>
+<canvas id="g1-cv" role="img" aria-label="两峰数据、单个高斯生成器、最优判别器，以及 JSD 和 W1 随均值的变化"></canvas>
+<p class="readout" id="g1-out"></p>
+<p>可以看三件事：</p>
+<ul>
+<li><b>点“盖住一个峰”</b>：右边的峰被完全盖住，那里 \(D^*=1/2\)；左边的峰没人管，\(D^*=1\)。</li>
+<li><b>点“离得很远”</b>：两个分布不重叠，数据处处 \(D^*=1\)，生成器处处 \(D^*=0\)。JSD 顶到 \(\log 2\)，下面那条 JSD 曲线在两边都是平的：往哪边挪一点，JSD 都不变，<b>生成器拿不到梯度</b>。W1 距离却一直是斜的，越近越小。这是 WGAN 的出发点（<a href="#fixes">后来的改进</a>）。</li>
+<li><b>比较前两个预设的 JSD</b>：盖住一个峰是 0.2158，盖住两个峰（\(\mu=0,\sigma=2.04\)）是 0.2554。<b>只盖一个峰的 JSD 反而更小</b>（<a href="#n2">读者注 2</a>）。</li>
+</ul>
+</div>
+
+<h2 id="jsd">生成器在最小化什么</h2>
+<p>把 \(D^*\) 代回式 (1)，得到只和 \(G\) 有关的量 \(C(G)=\max_D V(D,G)\)。整理后（原文式 5、6）：</p>
+\[C(G)=-\log 4+2\cdot\mathrm{JSD}\big(p_{\text{data}}\,\|\,p_g\big)\tag{3}\]
+<p>其中 Jensen–Shannon 散度 \(\mathrm{JSD}(p\|q)=\tfrac12\mathrm{KL}(p\|m)+\tfrac12\mathrm{KL}(q\|m)\)，\(m=\tfrac12(p+q)\) 是两者的平均。JSD 总是非负，只有两个分布相同时才为 0，最大是 \(\log 2\)（两者完全不重叠时）。所以（原文定理 1）：</p>
+<ul>
+<li><b>全局最优当且仅当 \(p_g=p_{\text{data}}\)</b>，此时 \(C(G)=-\log 4\)，\(D^*\) 处处等于 1/2：判别器只能瞎猜。</li>
+<li>原文命题 2 还说明：如果 \(G\)、\(D\) 容量足够，每一步 \(D\) 都能训到最优，且 \(p_g\) 每次只改一小步，那么 \(p_g\) 收敛到 \(p_{\text{data}}\)。</li>
+</ul>
+<p>这些都是“非参数”设定下的结论：假设可以直接在所有分布里挑 \(p_g\)。实际上调的是网络参数 \(\theta_g\)，而且 \(D\) 不会每步都训到最优，所以这个保证在实践中不成立。原文 §4.2 也说了，用多层感知机定义 \(G\) 会在参数空间里引入很多临界点，理论保证没有覆盖。</p>
+<p><b>JSD 和最大似然有什么不同。</b>最大似然等价于最小化 \(\mathrm{KL}(p_{\text{data}}\|p_g)\)：只要数据有、模型没有的地方，KL 就会很大，所以模型被迫盖住所有数据，宁可铺得宽一点。JSD 对“漏掉一个峰”的惩罚有上限，图 1 里只盖一个峰反而 JSD 更小。在这个两峰例子里，最大似然的最优高斯正是 \(\mu=0,\sigma=2.04\)，铺开盖住两个峰（<a href="#n2">读者注 2</a>）。这是 GAN 倾向于“只学会一部分模式”的原因之一，但不是全部：实际的生成器不受“只能是一个高斯”的限制，模式崩溃更多来自训练动态（<a href="#problems">为什么难训</a>）。</p>
+
+<h2 id="train">训练怎么交替</h2>
+<p>不能先把 \(D\) 训到最优再动 \(G\)：太慢，而且在有限数据上会过拟合。原文的做法是交替：<b>先更新 \(k\) 次 \(D\)，再更新 1 次 \(G\)</b>（原文算法 1，实验里 \(k=1\)，用带动量的 SGD）。只要 \(G\) 变得够慢，\(D\) 就能一直保持在最优附近。</p>
+<p>一个 batch 具体这样走（\(m\) 是 batch 大小）：</p>
+<ol>
+<li><b>更新判别器</b>：
+  <ul>
+  <li>从数据集取 \(m\) 个真样本 \(x^{(i)}\)，再抽 \(m\) 个噪声 \(z^{(i)}\)，过生成器得到 \(m\) 个假样本 \(G(z^{(i)})\)。</li>
+  <li>\(2m\) 个样本都过判别器。真样本标签 1，假样本标签 0，算二元交叉熵。</li>
+  <li>反向传播<b>只更新 \(\theta_d\)</b>。这一步生成器当作常数，梯度不往 \(G\) 里传。</li>
+  </ul></li>
+<li><b>更新生成器</b>：
+  <ul>
+  <li>重新抽 \(m\) 个噪声，过 \(G\) 再过 \(D\)，得到 \(D(G(z^{(i)}))\)。</li>
+  <li>损失只看这 \(m\) 个打分（下一节讲用哪种损失）。</li>
+  <li>梯度<b>穿过判别器</b>传到生成器：\(\nabla_{\theta_g}=\frac{\partial\,\text{损失}}{\partial D}\cdot\frac{\partial D}{\partial x}\cdot\frac{\partial G}{\partial\theta_g}\)。判别器的参数这一步不动，它只当一个“告诉 \(G\) 往哪边挪”的可微函数。</li>
+  </ul></li>
+</ol>
+<p>注意第 2 步里的 \(\partial D/\partial x\)：<b>生成器学到的全部信息就是判别器对输入的梯度</b>。\(G\) 从不直接看真数据，所以 \(D\) 的形状好不好（是否平滑、梯度是否有意义）直接决定 \(G\) 能学到什么。后面很多改进都在改这一点。</p>
+
+<h2 id="nsat">原始损失会饱和</h2>
+<p>按式 (1)，生成器应该最小化 \(\log(1-D(G(z)))\)。原文 §3 自己指出这在训练早期不好用：一开始 \(G\) 很差，\(D\) 能很有把握地拒绝假样本，\(D(G(z))\approx0\)，这时 \(\log(1-D)\) 是平的，梯度很小。原文的建议是<b>改成最大化 \(\log D(G(z))\)</b>。这个目标和原来有相同的不动点，但早期梯度大得多。这个版本叫“非饱和”损失，后来几乎都用它。</p>
+<p>原因在 sigmoid。判别器最后一层输出 logit \(a\)，\(D=\sigma(a)\)。对 \(a\) 求导：</p>
+\[\frac{\partial}{\partial a}\log\big(1-\sigma(a)\big)=-\sigma(a)=-D,\qquad \frac{\partial}{\partial a}\big(-\log\sigma(a)\big)=-\big(1-\sigma(a)\big)=-(1-D)\tag{4}\]
+<p>\(D\) 很小时，原始损失的梯度大小是 \(D\approx0\)，非饱和损失是 \(1-D\approx1\)。</p>
+
+<div class="viz" id="w-g2">
+<p class="cap">图 2 · 生成器的两种损失</p>
+<p>横轴是判别器给假样本的打分 \(D(G(z))\)。橙线是原始损失 \(\log(1-D)\)（生成器要让它变小），蓝线是非饱和损失的目标 \(\log D\)（生成器要让它变大）。拖滑块看两者在不同打分下的梯度。</p>
+<div class="ctl"><label>D(G(z)) <input type="range" id="g2-d" min="0.005" max="0.995" step="0.005" value="0.02"><output id="g2-d-o">0.020</output></label></div>
+<canvas id="g2-cv" role="img" aria-label="两种生成器损失随判别器打分的变化"></canvas>
+<p class="readout" id="g2-out"></p>
+<p>左端（训练初期）橙线几乎是平的，蓝线很陡。右端反过来，但那时生成器已经骗过判别器了，梯度小一点问题不大。</p>
+</div>
+<p>非饱和损失也不是没有代价。Arjovsky 和 Bottou（1701.04862）证明：判别器越接近最优，原始损失的梯度越趋于 0（定理 2.4）；换成 \(-\log D\) 不会消失，但梯度的方差可能很大，训练不稳（定理 2.5）。</p>
+
+<h2 id="toy">在浏览器里训练一个 GAN</h2>
+<div class="viz" id="w-g3">
+<p class="cap">图 3 · 一维 GAN，真的在训练</p>
+<p>生成器和判别器都是两层隐藏层的小 MLP（宽 24 和 32），一维噪声 \(z\sim\mathcal N(0,1)\)，batch 64，Adam，学习率都是 0.002（<a href="#n1">读者注 1</a>）。上栏：蓝色是数据密度，橙色是 1500 个生成样本的直方图，绿色虚线是判别器 \(D(x)\)。中栏：40 个等分位的 \(z\)（下）被 \(G\) 映射到哪里（上），和原文图 1 的画法一样。下栏：两个损失随训练的变化。</p>
+<div class="ctl"><span class="seg" id="g3-pre" role="group" aria-label="预设"><button data-v="std" aria-pressed="true">两个峰</button><button data-v="three" aria-pressed="false">三个峰</button><button data-v="helv" aria-pressed="false">生成器训得太多</button></span></div>
+<div class="ctl"><span class="seg" id="g3-data" role="group" aria-label="数据"><button data-v="one" aria-pressed="false">一个峰</button><button data-v="two" aria-pressed="true">两个峰</button><button data-v="three" aria-pressed="false">三个峰</button></span>
+<span class="seg" id="g3-loss" role="group" aria-label="生成器损失"><button data-v="ns" aria-pressed="true">非饱和</button><button data-v="mm" aria-pressed="false">原始</button></span>
+<label>D 步数 k <input type="range" id="g3-k" min="1" max="5" value="1"><output id="g3-k-o">1</output></label>
+<label>G 步数 <input type="range" id="g3-g" min="1" max="5" value="1"><output id="g3-g-o">1</output></label></div>
+<canvas id="g3-cv" role="img" aria-label="一维 GAN 训练过程：数据密度、生成样本直方图、判别器曲线、噪声到样本的映射和损失曲线"></canvas>
+<div class="ctl"><button class="btn" id="g3-play" type="button">▶ 训练</button><button class="btn" id="g3-reset" type="button">从头再来</button><button class="btn" id="g3-re" type="button">换一个随机种子</button></div>
+<p class="readout" id="g3-out"></p>
+<p>可以看几件事：</p>
+<ul>
+<li><b>判别器损失趋向 \(2\log 2\approx1.386\)。</b>这是两个交叉熵项各为 \(\log 2\) 的和，对应 \(D\) 处处输出 1/2。损失不再下降不代表训练完了，而是两边打成了平手。</li>
+<li><b>看中栏的映射线。</b>两个峰之间的空隙，对应映射线突然“跳”过去的地方：\(G\) 在那一小段 \(z\) 上斜率很大，把这段噪声快速拉过空隙。一维的连续函数没法真正断开，所以峰之间总会剩一点样本。这就是原文图 1 说的“\(G\) 在高密度处收缩、低密度处拉伸”。</li>
+<li><b>点“生成器训得太多”。</b>三个峰，每更新 1 次 \(D\) 更新 5 次 \(G\)。默认种子下，第 1500 轮左右右边的峰会掉到 0%，样本全挤到左边两个峰；之后判别器追上来，又把样本推回去。读数会记下某个峰的占比最低掉到多少、在第几轮。这就是原文 §6 说的“Helvetica 情形”（<a href="#problems">为什么难训</a>）。在这个玩具里它是暂时的，大模型里可能一直回不来。</li>
+<li><b>切到“原始”损失</b>：在这个玩具里差别不大，因为 Adam 按梯度大小做了归一化，掩盖了饱和（<a href="#n3">读者注 3</a>）。饱和的机制看图 2。</li>
+</ul>
+</div>
+
+<h2 id="problems">为什么难训</h2>
+<p><b>1. 模式崩溃。</b>原文 §6 列的主要缺点之一：\(D\) 和 \(G\) 必须保持同步，特别是不能在 \(D\) 不更新的情况下把 \(G\) 训太多，否则会出现“Helvetica 情形”：\(G\) 把太多的 \(z\) 映射到同一个 \(x\)，样本缺乏多样性。直观的原因：\(G\) 每一步只追当前的 \(D\)。如果 \(D\) 此刻在某个地方给分最高，把所有样本都挪过去是 \(G\) 眼下最划算的做法；等 \(D\) 学会拒绝那里，\(G\) 再整体挪到下一个地方。样本在几个模式之间来回跳，而不是同时盖住所有模式。</p>
+<p><b>2. 不收敛、来回震荡。</b>GAN 训练是两个玩家各自做梯度步，不是一个损失往下走。即使是最简单的博弈也可能绕圈。</p>
+
+<div class="viz" id="w-g4">
+<p class="cap">图 4 · 最简单的博弈：\(\min_x\max_y\,xy\)</p>
+<p>\(x\) 想让 \(xy\) 变小，\(y\) 想让它变大，唯一的平衡点是 \((0,0)\)。两人都用梯度步：\(x\leftarrow x-\eta y\)，\(y\leftarrow y+\eta x\)。“同时更新”是两人都用旧值算；“交替更新”是 \(y\) 用 \(x\) 的新值，和 GAN 先 \(D\) 后 \(G\) 的做法一样。</p>
+<div class="ctl"><span class="seg" id="g4-m" role="group" aria-label="更新方式"><button data-v="sim" aria-pressed="true">同时更新</button><button data-v="alt" aria-pressed="false">交替更新</button></span>
+<label>学习率 η <input type="range" id="g4-lr" min="0.02" max="0.6" step="0.01" value="0.2"><output id="g4-lr-o">0.20</output></label>
+<label>步数 <input type="range" id="g4-n" min="5" max="300" value="60"><output id="g4-n-o">60</output></label></div>
+<canvas id="g4-cv" role="img" aria-label="双线性博弈上的梯度下降上升轨迹"></canvas>
+<p class="readout" id="g4-out"></p>
+<p>同时更新时，每一步离原点的距离乘 \(\sqrt{1+\eta^2}\)，螺旋着越转越远。交替更新时，每一步的线性变换行列式恰好为 1，只要 \(\eta&lt;2\) 就一直绕着平衡点转，永远到不了。梯度只告诉每个玩家“对自己有利的方向”，合起来却是一个旋转。GAN 在平衡点附近也可能出现这种旋转分量，所以损失曲线一直在抖。</p>
+</div>
+
+<p><b>3. 判别器太强时没有梯度。</b>真实数据往往集中在高维空间里一个很薄的“流形”上，生成分布也是。两个薄片几乎不可能重叠，这时存在一个能完美分开两者的判别器，JSD 卡在 \(\log 2\)（图 1“离得很远”）。Arjovsky 和 Bottou 证明，判别器越接近完美，原始损失给生成器的梯度越接近 0。所以 \(D\) 训得太好反而坏事，需要刻意让两边能力平衡。</p>
+<p><b>4. 没有似然，评估难。</b>\(G\) 只能抽样，不给 \(p_g(x)\)，没法直接算测试集似然。原文只能用 Parzen 窗口（给生成样本套高斯核）粗略估计（原文表 1），后来大家改用 Inception Score、FID 这类基于特征统计的指标。</p>
+
+<h2 id="fixes">后来的改进</h2>
+<div class="tablewrap"><table class="t-toy" style="min-width:680px"><thead><tr><th>方法</th><th>改了什么</th><th>原文给的默认设置</th></tr></thead><tbody>
+<tr><td>DCGAN（2015）</td><td>网络结构：判别器用步长卷积、生成器用转置卷积代替池化；两边都用 batch norm；去掉全连接隐藏层；生成器用 ReLU、输出层 Tanh；判别器用 LeakyReLU</td><td>Adam，学习率 0.0002，\(\beta_1=0.5\)（0.9 会震荡），batch 128</td></tr>
+<tr><td>WGAN（2017）</td><td>把 JSD 换成 Wasserstein-1（推土机）距离。判别器改叫 critic，输出不过 sigmoid，是一个任意实数“分数”；用权重裁剪让它满足 1-Lipschitz</td><td>RMSProp，学习率 0.00005，裁剪 \(c=0.01\)，batch 64，每次 G 更新前训 5 次 critic</td></tr>
+<tr><td>WGAN-GP（2017）</td><td>权重裁剪换成梯度惩罚：在真假样本的随机插值点上，惩罚 \((\|\nabla D\|_2-1)^2\)</td><td>\(\lambda=10\)，每次 G 前训 5 次 critic，Adam 学习率 0.0001，\(\beta=(0,0.9)\)</td></tr>
+<tr><td>LSGAN（2016）</td><td>判别器的交叉熵换成最小二乘：真样本回归到一个目标值，假样本回归到另一个，避免 sigmoid 饱和</td><td>AMP 用的就是它（见下一节）</td></tr>
+</tbody></table></div>
+<p>WGAN 的论点就是图 1 下栏：两个分布不重叠时，JSD 是常数 \(\log 2\)，没有梯度；W1 距离仍然随距离线性变化，处处有梯度。WGAN 原文也自己说权重裁剪是“一种明显很糟糕的”加约束方法，WGAN-GP 就是来修这一点的。</p>
+
+<h2 id="vs">和扩散、流匹配比</h2>
+<div class="tablewrap"><table class="t-toy" style="min-width:640px"><thead><tr><th></th><th>GAN</th><th>扩散 / 流匹配</th></tr></thead><tbody>
+<tr><td>生成一个样本</td><td>\(G\) 前向 1 次</td><td>网络前向很多次（几步到上千步）</td></tr>
+<tr><td>训练</td><td>两个网络博弈，没有固定目标，容易震荡</td><td>普通回归：预测噪声或速度，目标固定，均方误差稳定下降</td></tr>
+<tr><td>网络学到的东西</td><td>一个从噪声到数据的映射</td><td>一个去噪方向场，要积分很多步</td></tr>
+<tr><td>多样性</td><td>容易模式崩溃</td><td>覆盖全，没有这个问题（<a href="diffusion-flow.html#mean">为什么不会平均成错的</a>）</td></tr>
+<tr><td>似然</td><td>没有</td><td>有下界（扩散）或可以精确算（流匹配，解常微分方程）</td></tr>
+</tbody></table></div>
+<p>2021 年 Dhariwal 和 Nichol 的论文标题就是“Diffusion Models Beat GANs on Image Synthesis”（2105.05233），之后图像生成的主流转向扩散。但对抗损失没有消失：把扩散模型蒸馏成几步生成时，常常加一个判别器损失来保证少步数下的质量，例如 Adversarial Diffusion Distillation（2311.17042）。</p>
+
+<h2 id="robot">机器人和角色动画里的对抗</h2>
+<p>这里“生成器”变成了<b>策略</b>，生成的不是图片，而是动作序列（经过仿真器变成状态轨迹）。最大的区别是：仿真器一般不可微，判别器的梯度没法穿过仿真器传给策略。所以做法是<b>把判别器的输出当成奖励，用强化学习训练策略</b>。</p>
+<ul>
+<li><b>GAIL（2016）</b>：判别器 \(D(s,a)\) 区分专家的（状态，动作）和策略的。策略用 TRPO 更新，代价函数是 \(\log D(s,a)\)（原文算法 1）。注意 GAIL 里 \(D\) 的方向和 GAN 原文相反，它给<b>策略</b>样本打高分（<a href="#n4">读者注 4</a>）。</li>
+<li><b>AMP（2021）</b>：判别器看的是状态转移 \((\Phi(s),\Phi(s'))\)，其中 \(\Phi\) 提取根节点速度、各关节局部旋转和速度。它用 LSGAN 的损失：数据里的转移回归到 1，策略的转移回归到 −1（原文式 6）。风格奖励是 \(r^S=\max\big(0,\,1-0.25\,(D-1)^2\big)\)，截到 [0,1]（式 7），再和任务奖励按 \(w^G=w^S=0.5\) 相加。判别器还加了梯度惩罚，只在数据样本上惩罚 \(\|\nabla D\|^2\)，系数 \(w_{gp}=10\)（式 8、表 4），论文说这对稳定训练“至关重要”。</li>
+</ul>
+<p>好处是不用给每段参考动作做逐帧跟踪：判别器只判断“像不像数据里的动作风格”，策略可以自由组合、完成任务。本站用到 AMP 的页面：<a href="diffmimic.html">DiffMimic</a>、<a href="phc.html">PHC</a>、<a href="php-parkour.html">PHP 人形跑酷</a>、<a href="latent.html">LATENT</a>；强化学习部分见<a href="rl-families.html">强化学习算法谱系</a>。</p>
+
+<h2 id="notes">读者注</h2>
+<div class="note" id="n1"><span class="lab">读者注 1 · 图 3 的设置</span><p>生成器 1→24→24→1，判别器 1→32→32→1，隐藏层都是 LeakyReLU（斜率 0.1），He 初始化。判别器输出 logit，损失用数值稳定的 softplus 写法：判别器最小化 \(\mathrm{softplus}(-a_{\text{真}})+\mathrm{softplus}(a_{\text{假}})\)；生成器非饱和损失是 \(\mathrm{softplus}(-a)\)，原始损失是 \(-\mathrm{softplus}(a)=\log(1-D)\)。两边都是 Adam，学习率 0.002，\(\beta_1=0.5\)（沿用 DCGAN 的建议），batch 64。直方图用固定的 1500 个 \(z\) 画，所以帧与帧之间的变化只来自网络。我在 Node 里用同一份代码跑过：两个峰、5 个种子、3000 轮，两个峰的占比都在 46%～53%，判别器损失 1.37～1.39。</p></div>
+<div class="note" id="n2"><span class="lab">读者注 2 · 图 1 的数是数值积分算的</span><p>在 [−10, 10] 上取 8001 个点数值积分（页面里用 [−8, 8] 上 1601 个点，结果一致到小数点后 3 位）。在 \(\mu\in[-4,4]\)、\(\sigma\in[0.1,3.5]\) 的网格上搜索：JSD 最小的单个高斯是 \(\mu=\pm2,\sigma=0.4\)，正好盖住一个峰，JSD = 0.2158；\(\mathrm{KL}(p_{\text{data}}\|p_g)\) 最小（即最大似然）的是 \(\mu=0,\sigma=2.04\)，铺开盖住两个峰，它的 JSD 是 0.2554。W1 距离偏好后者：盖住一个峰 W1 = 2.0，盖住两个峰 0.80。JSD 用自然对数，单位是 nat，上限 \(\log 2\approx0.693\)。</p></div>
+<div class="note" id="n3"><span class="lab">读者注 3 · 为什么图 3 里两种损失差别不大</span><p>Adam 用梯度的滑动均方根去除梯度，梯度整体变小 100 倍，步长基本不变。原始损失饱和时梯度小但方向仍然对，Adam 照样能迈出正常大小的步子，所以饱和的劣势被掩盖了很多。原文用的是带动量的 SGD，那时饱和的影响更直接。我也试过把生成器换成 SGD，但这个一维玩具的动态太嘈杂，没有得到一个干净、可复现的对比，所以没放进图里。</p></div>
+<div class="note" id="n4"><span class="lab">读者注 4 · GAIL 的判别器方向和 GAN 相反</span><p>GAIL 式 (14)、(17)：\(\max_D\ \mathbb E_\pi[\log D(s,a)]+\mathbb E_{\pi_E}[\log(1-D(s,a))]\)，即 \(D\) 对策略样本输出接近 1，对专家样本接近 0；策略最小化代价 \(\log D\)。只是标签对调，和 GAN 原文等价。读代码时要看清楚 \(D\) 的输出代表哪一方。</p></div>
+<ul class="notes">
+<li><a href="#n1">注 1</a>：图 3 的网络、损失和优化器设置，Node 复现结果。</li>
+<li><a href="#n2">注 2</a>：两峰数据下，JSD 最优的单个高斯只盖一个峰，最大似然的盖两个。</li>
+<li><a href="#n3">注 3</a>：Adam 掩盖了原始损失的饱和。</li>
+<li><a href="#n4">注 4</a>：GAIL 的判别器给策略样本打高分，方向和 GAN 相反。</li>
+</ul>
+
+<h2 id="links">链接表</h2>
+<div class="tablewrap"><table class="t-links"><thead><tr><th>方法</th><th>原文</th><th>本站相关页</th></tr></thead><tbody>
+<tr><td>GAN</td><td><a href="https://arxiv.org/abs/1406.2661">arXiv 1406.2661</a></td><td>—</td></tr>
+<tr><td>DCGAN</td><td><a href="https://arxiv.org/abs/1511.06434">arXiv 1511.06434</a></td><td>—</td></tr>
+<tr><td>Arjovsky &amp; Bottou（梯度消失分析）</td><td><a href="https://arxiv.org/abs/1701.04862">arXiv 1701.04862</a></td><td>—</td></tr>
+<tr><td>WGAN</td><td><a href="https://arxiv.org/abs/1701.07875">arXiv 1701.07875</a></td><td>—</td></tr>
+<tr><td>WGAN-GP</td><td><a href="https://arxiv.org/abs/1704.00028">arXiv 1704.00028</a></td><td>—</td></tr>
+<tr><td>LSGAN</td><td><a href="https://arxiv.org/abs/1611.04076">arXiv 1611.04076</a></td><td>—</td></tr>
+<tr><td>Diffusion Models Beat GANs</td><td><a href="https://arxiv.org/abs/2105.05233">arXiv 2105.05233</a></td><td><a href="diffusion-flow.html">扩散与流匹配</a></td></tr>
+<tr><td>Adversarial Diffusion Distillation</td><td><a href="https://arxiv.org/abs/2311.17042">arXiv 2311.17042</a></td><td>—</td></tr>
+<tr><td>GAIL</td><td><a href="https://arxiv.org/abs/1606.03476">arXiv 1606.03476</a></td><td><a href="rl-families.html">强化学习算法谱系</a></td></tr>
+<tr><td>AMP</td><td><a href="https://arxiv.org/abs/2104.02180">arXiv 2104.02180</a></td><td><a href="diffmimic.html">DiffMimic</a>、<a href="phc.html">PHC</a></td></tr>
+</tbody></table></div>
+
+<footer><p>这一页是概念整理，不是任何一篇论文的精读。公式和超参数按各方法原文整理。四个交互图是我们自己写的玩具：图 1、2 解析计算，图 3 在浏览器里真实训练两个小网络，图 4 是双线性博弈，只演示机制。</p></footer>
+
+</div>
+<a class="totop" href="#toc">目录</a>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']], tags: 'none' },
+  svg: { fontCache: 'global', mtextInheritFont: true },
+  options: { enableMenu: false }
+};
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="gan/widgets.js" defer></script>
+</body>
+</html>
