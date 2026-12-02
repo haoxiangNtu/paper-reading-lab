@@ -8,6 +8,7 @@
 
 | 论文 | 精读页 | 主题 | 读者注 |
 |---|---|---|---|
+| Sharing Structure, Not Decisions: Batched Incremental Potential Contact for Robot Rollouts（[arXiv 2611.39802](https://arxiv.org/abs/2611.39802)，2026-11） | [b-ipc 精读](https://haoxiangntu.github.io/paper-reading-lab/papers/b-ipc.html) | 一张 GPU 上批量跑几千个 IPC 仿真：结构只存一份、环境下标放最内层、接触用低秩因子、所有数值决策按环境、做完一步就补进下一步（refill）。对 CGQIPC 4.9–10.0×，对 libuipc 7.3–8.2×。arXiv 非独占，图用文字描述；图 7 按矢量读数重画，另有 refill 玩具模拟。代码未发布。 | 16 条 |
 | Has GPT-6-Astra Achieved Embodied Intelligence?（[arXiv 2610.22471](https://arxiv.org/abs/2610.22471)，2026-10） | [gpt6-astra-embodied 精读](https://haoxiangntu.github.io/paper-reading-lab/papers/gpt6-astra-embodied.html) | 通用大模型不训练、靠上下文学习和 10× 步数当机器人控制器：12 个仿真基准、RoboDojo 上的 harness 消融、8 台真机、下一代基准原则。arXiv 非独占，图用文字描述；表 2、表 13 重画成交互图，附显著性计算器。 | 14 条 |
 | Adaptive Phase-Field-FLIP for Very Large Scale Two-Phase Fluid Simulation（ACM TOG 44(4)，SIGGRAPH 2025，[预印本](https://ge.in.tum.de/download/Adaptive_Phase_Field_FLIP_preprint.pdf)） | [pf-flip 精读](https://haoxiangntu.github.io/paper-reading-lab/papers/pf-flip.html) | 两相 FLIP：密度直接压成相场、MSBG 多分辨率块网格、随机粒子粗化、自适应多重网格柔性 PCG，单台 CPU 工作站跑到 30 亿粒子。式 (12) 疑漏括号，式 (13) 黏性远大于真实值，图 17 按矢量读数重画。ACM 版权，图用文字描述；附 MSBG 代码对照和 Taichi 单相复现对照。 | 14 条 |
 | Real2Worlds2Real: Scaling Self-Improving Agentic Real2Sim2Real for Robot Manipulation（[arXiv 2611.31098](https://arxiv.org/abs/2611.31098)，2026-11） | [real2worlds2real 精读](https://haoxiangntu.github.io/paper-reading-lab/papers/real2worlds2real.html) | 编码代理（GPT-6 Astra）调度工具建数字孪生和表亲、按视频标定物理，再调度策略开发，技能跨任务复用。真机每格 30 次，和真机训练分不开；真机对比只用了孪生；表 3 比的是有无仿真闭环。非独占许可，经站点作者决定放原图 1–5，图 4、图 5 另按矢量路径读数重画。代码未发布。 | 13 条 |
@@ -95,6 +96,17 @@
 | 六个操作策略对照（2026-11-25） | [six-policies](https://haoxiangntu.github.io/paper-reading-lab/papers/six-policies.html) | 改动谱系 + 任选两个对比、六张结构图（训练 / 推理切换）、FabricBench 点图 | FabricBench 评测的 ACT、DP、π0.5、GR00T N1、LingBot-VA、Fast-WAM 按 8 个部件逐格对照；外观泛化按“有没有机器人预训练”分两组，构型泛化六个都差。表和交互共用页内 `#six-data`。 |
 | VLA 设计空间（2026-11-24） | [vla-design-space](https://haoxiangntu.github.io/paper-reading-lab/papers/vla-design-space.html) | 部件图（按改动 / 按模型 / 按部件高亮）、6 种接法示意图 | VLA 拆成 8 个部件；15 类常见改动各改哪块；22 个模型总对照表（读表驱动交互）；从 Wall-OSS-0.5 §6 展开；非本站精读的模型只按摘要整理 |
 | 强化学习算法谱系（2026-11-24） | [rl-families](https://haoxiangntu.github.io/paper-reading-lab/papers/rl-families.html) | 页内四个小图：谱系图、PPO 裁剪、Q 高估、三种梯度 | REINFORCE→A2C→TRPO→PPO 和 DQN→DDPG→TD3→SAC→PQL→FastTD3→FastSAC 是同一类可互换的算法；分界在数据复用、策略更新方式、价值学法；PQL、FastTD3 对照原文核对 |
+
+## B-IPC 读后要点
+
+- 原则“共享结构，不共享决策”：模板（网格连接、BSR 模式、BVH 结构、MAS 层级）只存一份；位置、海森数值、接触因子、牛顿/线搜索/PCG 标量、CCD 上限、时钟都归环境，地址 i·B + e。四条规则 R0–R3 保证精确算术下批不变（命题 4.1）。
+- 加速可以拆开相乘：牛顿少 1.55× / 1.9× / 1.65×，布料每次牛顿的 PCG 再少 1.34×，每次环境-PCG 迭代便宜 5.4× / 3.9× / 2.9×，乘起来 8.4 / 9.9 / 4.8，和报告的 8.4 / 10.0 / 4.9 对得上。大头是“变便宜”。
+- 只给 CGQIPC 加按环境停止只快 1.05–1.20×；平铺场景里 MAS 子域跨环境，本身就让环境轨迹依赖邻居。
+- 式 (4) 的 ρ 在 B★ 是 3.1–8.4，refill 实测只快 1.21–1.67×：lockstep 尾部轮次只花满轮的 1–5%。周期接触基准上随机相位时 refill 快 2.3–2.5×，同步时反而慢 2–8%。
+- 环境下标放最外层慢 1.29×，慢在组装、簇矩阵组装、碰撞粗检测（1.7–2.1×），PCG 不慢。
+- 批不变性在默认构建下是统计等价（末态差和重跑一次一样大），逐位相同的确定性模式吞吐 0.571×。
+- 不占优：单环境 49,152 自由度时 1.0×，LeHome 衣物 CGQIPC 快 1.05×，落布 1.8×；视觉 π0 策略渲染和推理占 75%，端到端只 1.8×。
+- 主基线 CGQIPC 是 Genesis AI 内部实现，B-IPC 和场景都未发布；独立锚点是 libuipc（8.2× / 7.3×）。图 7 重画的读数（B = 1 的 284 / 285、B★ 的 35,859 等）和正文、附录全部一致。
 
 ## GPT-6-Astra 具身评测 读后要点
 
@@ -453,6 +465,7 @@ papers/gan.html            概念专题：GAN（交互脚本在 papers/gan/widge
 papers/diffusion-flow.html 概念专题：扩散与流匹配（动画在 papers/diffusion-flow/widgets.js，解析最优去噪器，没有网络；U-Net 三维图在 papers/diffusion-flow/unet3d.js，用 three.js r128）
 papers/six-policies.html   六个操作策略对照（概念专题；交互在 papers/six-policies/widgets.js，数据在页内 #six-data）
 papers/fabricbench.html    FabricBench 精读（原图 1–6 和 widgets.js 在 papers/fabricbench/；没有 3D 动画）
+papers/b-ipc.html  B-IPC 精读（arXiv 非独占不放原图；图 7 重画和 refill 玩具在 papers/b-ipc/widgets.js；没有 3D 动画）
 papers/gpt6-astra-embodied.html  GPT-6-Astra 具身评测报告精读（arXiv 非独占不放原图；表 2、表 13 重画和显著性计算器在 papers/gpt6-astra-embodied/widgets.js；没有 3D 动画）
 papers/pf-flip.html  PF-FLIP 精读（ACM 版权不放原图；图 17 重画、相场和块开销交互图、复现截图在 papers/pf-flip/；没有 3D 动画）
 papers/real2worlds2real.html  Real2Worlds2Real 精读（原图 1–5 和重画图 widgets.js 在 papers/real2worlds2real/；没有 3D 动画）

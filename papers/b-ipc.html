@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>B-IPC 论文精读 · Paper Reading Lab</title>
+<meta name="description" content="arXiv 2611.39802 B-IPC 的中文精读：在一张 H100 上同时推进几千个 IPC（增量势接触）仿真，原则是“共享结构，不共享决策”——网格拓扑、稀疏模式、BVH、MAS 预条件层级只存一份，牛顿迭代、线搜索、PCG 收敛、CCD 步长、物理时钟都归各自环境；做完一步的环境下一轮牛顿就开始下一步（refill）。逐节覆盖正文和附录 A–K，表 1–4 照录，图 7 按矢量路径读数重画成交互图，另有 refill 与 lockstep 的玩具模拟，16 条读者注。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+.t-t1{min-width:560px}.t-t2{min-width:600px}.t-t3{min-width:760px}.t-t4{min-width:720px}.t-sm{min-width:460px}.t-links{min-width:640px}.t-dec{min-width:640px}
+.t-t3 td,.t-t3 th,.t-t4 td,.t-t4 th{font-size:13px}
+.viz{--viz-surface:#121a2b;--p1:#5aa2f0;--p1b:#2f5f96;--p2:#f08a4b;--p3:#3cc48e;--p4:#d8a520;--p4b:#8a6a14;--p5:#b48cf0;--wait:#2a3244;border:1px solid var(--line);border-radius:10px;background:var(--viz-surface);padding:10px 12px;margin:16px 0}
+@media (prefers-color-scheme: light){ :root:not([data-theme="dark"]) .viz{--viz-surface:#ffffff;--p1:#1f6fc9;--p1b:#8db8ea;--p2:#d2571c;--p3:#12875c;--p4:#a87900;--p4b:#e3c66f;--p5:#7a4fd0;--wait:#e3e6ec} }
+:root[data-theme="light"] .viz{--viz-surface:#ffffff;--p1:#1f6fc9;--p1b:#8db8ea;--p2:#d2571c;--p3:#12875c;--p4:#a87900;--p4b:#e3c66f;--p5:#7a4fd0;--wait:#e3e6ec}
+.viz .cap{font-family:var(--font-mono);font-size:12px;color:var(--muted);margin:0 0 6px;max-width:none}
+.viz p{max-width:none;font-size:14.5px}
+.viz svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.viz-grid{stroke:var(--line);stroke-width:1;opacity:.7}
+.viz-tick{fill:var(--muted);font:12px var(--font-mono)}
+.viz-lab{fill:var(--fg);font:13px var(--font-body)}
+.viz-legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin:4px 0}
+.viz-legend i{display:inline-block;width:16px;height:10px;border-radius:2px;vertical-align:-.05em;margin-right:6px}
+.ctl{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font-size:13.5px;margin:6px 0}
+.ctl label{display:inline-flex;align-items:center;gap:8px}
+.ctl input[type=range]{width:130px}
+.ctl output{font-family:var(--font-mono);font-size:12.5px;min-width:2.6em}
+.ctl button.btn{background:var(--panel);border:1px solid var(--line);color:var(--fg);border-radius:999px;padding:3px 13px;font:inherit;font-size:13.5px;cursor:pointer}
+.readout{font-family:var(--font-mono);font-size:12.5px;color:var(--muted);margin:4px 0 0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:4px 8px 4px 0}
+.seg button{background:none;border:0;color:var(--fg);font:inherit;font-size:13.5px;padding:3px 13px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--panel);color:var(--accent);font-weight:600}
+.dia{display:block;width:100%;height:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+.dia text{font:13px var(--font-body);fill:var(--fg)}
+.dia .mu{fill:var(--muted);font-size:12px}
+.dia .bx{fill:var(--panel);stroke:var(--line)}
+.dia .hl{fill:var(--panel);stroke:var(--accent)}
+.dia .ar{stroke:var(--muted);stroke-width:1.5;fill:none}
+.notes li{max-width:74ch}
+.algo{font-family:var(--font-mono);font-size:13px;line-height:1.7;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;overflow-x:auto;white-space:pre;max-width:100%}
+td.best{font-weight:700}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><a class="brand" href="../index.html">Paper Reading Lab</a>
+<nav><a href="../index.html#list">论文列表</a><a href="fabricbench.html">FabricBench</a><a href="pf-flip.html">PF-FLIP</a><a href="https://github.com/haoxiangNtu/paper-reading-lab">GitHub</a></nav></header>
+
+<p class="eyebrow">arXiv 2611.39802v1 · cs.RO · 2026-11-29 · 中文精读</p>
+<h1>B-IPC：一张 GPU 上同时跑几千个无穿透接触仿真，共享结构，不共享决策</h1>
+<p class="orig">Sharing Structure, Not Decisions: Batched Incremental Potential Contact for Robot Rollouts</p>
+<p>作者 Zhaofeng Luo（CMU）、Xinyu Lu（Genesis AI）、Lalit Jayanti（CMU）、Alexis Duburcq、Tsun-Hsuan Wang、Yi-Ling Qiao（Genesis AI）、Minchen Li（CMU、Genesis AI）。</p>
+<div class="meta"><a href="https://roushelfy.github.io/b-ipc/">项目页</a><a href="https://arxiv.org/abs/2611.39802">arXiv 摘要</a><a href="https://arxiv.org/pdf/2611.39802">PDF</a><a href="https://arxiv.org/html/2611.39802v1">arXiv HTML</a><span>正文 18 页 + 附录 A–K，共 28 页</span><span>代码：项目页写“Coming soon”</span></div>
+
+<div class="callout">
+<p><b>关于这份精读。</b>arXiv 摘要页登记的许可是“arXiv 非独占分发”（nonexclusive-distrib 1.0），按本站规则不放原图：18 张图都用文字描述，“看原图”打开 arXiv HTML 版对应的图。图 7 是矢量图，我从 PDF 第 10 页导出 SVG，用表 5 里 CGQIPC 单场景那一行（已知数值）标定对数刻度，再读出 B-IPC 两条曲线，重画成交互图，图注标“重画”。另有一张示意图和一个 refill / lockstep 玩具模拟是我画的，标“示意”“玩具”。正文不逐字翻译，表格数字照录原文。“读者注”是我核算或对照的结果，不属于论文内容，页尾有汇总。</p>
+<p><b>代码。</b>截至 2026-12-02 没有公开：项目页和 BibTeX 都写“code will be released soon”。基线 CGQIPC 是 Genesis AI 的内部实现，论文说“将开源”；B-IPC 写在 Quadrants 里，这是 Genesis 从 Taichi 派生的 GPU 核语言。所以本页没有代码对照。</p>
+<p><b>这篇是怎么来的。</b>用户给了项目页链接要求精读。站内 <a href="fabricbench.html">FabricBench</a> 附录 B.7 测过 Genesis 的 IPC 布料，结论是“准但慢一个数量级，跑不动策略规模的评测”；这篇正好是 Genesis 团队给出的回答。</p>
+</div>
+
+<nav class="toc" id="toc" aria-label="目录">
+<a href="#tldr">摘要与速览</a><a href="#rel">和站内页面的关系</a><a href="#s1">1 引言</a><a href="#s2">2 相关工作</a><a href="#s3">3 批量 IPC 的问题</a><a href="#s3-2">3.2 批契约 C1–C3</a><a href="#s4">4 B-IPC 设计</a><a href="#s4-2">4.2 混合算子</a><a href="#s4-4">4.4 refill</a><a href="#w-rf">refill 玩具</a><a href="#s4-5">4.5 决策局部批处理</a><a href="#s5">5 评测</a><a href="#s5-2">5.2 吞吐（图 7 重画）</a><a href="#s5-3">5.3 和其他仿真器</a><a href="#s5-4">5.4 批不变性</a><a href="#s5-5">5.5 加速从哪来</a><a href="#s5-7">5.7 适用范围</a><a href="#s6">6 应用</a><a href="#s7">7–8 局限与结论</a><a href="#app">附录 A–K</a><a href="#notes">读者注汇总</a><a href="#links">链接表</a>
+</nav>
+
+<h2 id="tldr">摘要与速览</h2>
+<p>机器人学习把物理仿真变成了吞吐量问题：评估一个叠毛巾策略要跑几千回合，一次强化学习要几百万回合，轨迹优化每一代要评估一整群候选动作。现有的 GPU 批量仿真器（Isaac Gym、MuJoCo Warp、ManiSkill3、Genesis、Newton）是为刚体和关节体设计的；布料、软体、线缆这类可变形体在它们里面多用 PBD、粒子、MPM 或罚函数接触，速度快但不保证无穿透。</p>
+<p>IPC（增量势接触）用对数障碍保证每个状态都没有相交，代价是每步都要嵌套求解：几次牛顿迭代，每次一个预条件共轭梯度（PCG）线性求解、一次连续碰撞检测（CCD）和一次基于能量的线搜索。更麻烦的是，这些工作量<b>每条轨迹都不一样</b>。图 1 里同一批 2,048 个叠布回合在同一时刻需要 2 到 6 次牛顿迭代；图 2 显示牛顿次数和 PCG 次数都是长尾分布。</p>
+<p>两种直观的批处理办法各有问题：每个环境一个独立求解器，结构数据重复存、核函数太小、GPU 吃不满；把所有环境拼成一个大场景，核函数够大，但收敛判断和线搜索变成全场景共用，最慢的环境决定所有人的迭代次数。B-IPC 的原则是<b>共享结构，不共享决策</b>：</p>
+<ul>
+<li><b>结构只存一份（4.1）。</b>网格连接、BSR 稀疏模式、BVH 树结构、MAS 预条件层级放在只读的场景模板里；每个环境自己的数值按“环境下标在最内层”交错存储，地址是 i·B + e，一个 warp 读一次索引，就能合并访问 32 个环境的同一个元素。</li>
+<li><b>接触项单独表示（4.2）。</b>固定模式的部分（惯性、弹性、关节、驱动）用共享的 BSR 布局；随时在变的接触项用每个环境私有的低秩因子 U Uᵀ 作用，不必每次迭代重排稀疏模式。</li>
+<li><b>决策各管各的（4.3–4.5）。</b>PCG 的内积和收敛、牛顿终止、线搜索、障碍刚度更新、CCD 步长都按环境分段归约；碰撞遍历从每个环境自己的根出发，候选对不会跨环境；接触缓冲区溢出只回滚那一个环境。</li>
+<li><b>refill（4.4）。</b>一个环境做完当前时间步，下一轮牛顿就开始它的下一步，不等批里最慢的那个。</li>
+</ul>
+<p>结果：在“每步都严格收敛、无相交”的契约下，一张 H100 上块压缩、布料压缩、Franka 折布三个基准分别达到 35,862、14,960、6,562 环境步/秒；是 CGQIPC（libuipc 的 CUDA Graph 版）最佳多进程配置的 8.4×、10.0×、4.9×，是公开库 libuipc 的 8.2×、7.3×。作者强调，只给传统平铺求解器加上“每个环境自己判断收敛”只能补回一小部分差距。三个应用（策略评估、无导数轨迹优化、PPO 训练）端到端快 3.2–12.7×。</p>
+
+<h3>速览：几个关键数字</h3>
+<div class="tablewrap"><table class="t-sm"><thead><tr><th>项目</th><th>数值</th><th>出处</th></tr></thead><tbody>
+<tr><td>最高吞吐</td><td>36,000 环境步/秒（块压缩，B = 4,096，H100）</td><td>表 3</td></tr>
+<tr><td>对 CGQIPC 最佳多进程</td><td>8.4× / 10.0× / 4.9×（块 / 布 / Franka）</td><td>表 3、图 7</td></tr>
+<tr><td>对 CGQIPC 最佳单场景</td><td>13.1× / 25.7× / 7.6×</td><td>5.2 节</td></tr>
+<tr><td>对 libuipc</td><td>8.2× / 7.3×（Franka 未移植）</td><td>表 3、5.3 节</td></tr>
+<tr><td>refill 对 lockstep</td><td>B★ 处 1.21× / 1.67× / 1.26×</td><td>图 7、5.2 节</td></tr>
+<tr><td>省掉的工作 × 变便宜的工作</td><td>牛顿少 1.55–1.9×；每次“环境-PCG 迭代”便宜 5.4× / 3.9× / 2.9×</td><td>5.2 节</td></tr>
+<tr><td>环境下标放最外层的代价</td><td>两种压板都慢 1.29×</td><td>5.5 节</td></tr>
+<tr><td>对 Taccel</td><td>53.1×（插销）/ 41.7×（块压缩），RTX PRO 6000</td><td>图 8</td></tr>
+<tr><td>批不变性</td><td>批 4,096 与单跑的末态差 0.27 µm / 14.5 µm / 11 mm，和单跑重复两次一样大</td><td>5.4 节</td></tr>
+<tr><td>应用</td><td>策略评估 6.4–12.7×；轨迹优化到达目标快 3.7–7.5×；PPO 到持续 90% 成功快 6.9× / 3.2×</td><td>表 4</td></tr>
+<tr><td>不占优的情形</td><td>单环境 49,152 自由度时 1.0×；LeHome 长袖衣物 43,632 自由度时 CGQIPC 快 1.05×</td><td>5.7 节、6 节</td></tr>
+<tr><td>实现</td><td>Quadrants（Taichi 派生），约 31,000 行；一个窗口是一次 CUDA Graph 启动</td><td>4.6 节</td></tr>
+</tbody></table></div>
+
+<h2 id="rel">和站内页面的关系</h2>
+<ul>
+<li><a href="fabricbench.html">FabricBench</a> 附录 B.7 把 Genesis 的 IPC 布料列为“准但慢”（每步 35.9 ms，是 FabricBench 自己模拟器的 7.5 倍），并以此说明 IPC 类方法跑不动策略规模的评测。B-IPC 是同一家公司给出的批量化回答；不过两边场景、自由度、硬件都不同，速度不能直接换算。</li>
+<li><a href="rgbench.html">RGBench</a>、<a href="gauge.html">GAUGE</a> 比较的是不同布料或刚体引擎的物理保真度；这篇不改物理模型，只改同一个 IPC 求解器的批量组织方式（契约 C3）。</li>
+<li><a href="pf-flip.html">PF-FLIP</a> 也是“数值线性代数 + 内存带宽”的工程论文，不过它是一个巨大场景（几十亿粒子）在 CPU 上跑；这篇反过来，是几千个小场景在 GPU 上一起跑。两篇都把预条件 PCG 当核心开销。</li>
+<li><a href="rl-families.html">强化学习算法谱系</a>里的 PPO 是第 6 节训练用的算法；“环境步/秒”决定了在线强化学习的墙钟时间。</li>
+<li><a href="real2worlds2real.html">Real2Worlds2Real</a> 的可变形体用 Newton / PhysX；这篇 5.3 节和 NVIDIA Newton（VBD + 罚函数接触）做了“误差-吞吐”曲线对比。</li>
+<li>姊妹站 <a href="https://haoxiangntu.github.io/llm-inference-lab/">LLM Inference Lab</a> 讲的连续批处理（continuous batching）和这篇的 refill 是同一个想法：一个请求生成完就把位置让给新请求，不等整批结束。论文相关工作里也引了 Orca 和 vLLM（见读者注 15）。</li>
+</ul>
+
+<h2 id="s1">1 引言</h2>
+<p>引言先讲需求：评估、训练、优化机器人策略都要大量互相独立、接触密集的轨迹。GPU 仿真器靠同时推进几千个环境满足这种需求，但它们的求解器是为刚体和关节体设计的；可变形操作（抓、叠、包布，压软物体，布线缆）恰恰接触最复杂，仿真伪影最容易污染策略学到的东西或评分。IPC 的障碍公式在大时间步下也能保证无相交，适用于体网格、余维布料和刚硬的仿射体；代价是每步要解一个非凸的增量势最小化，嵌套牛顿、PCG、CCD 和线搜索。已有 GPU 工作让<b>单个</b>求解很快，但批量轨迹的工作量各不相同。</p>
+<div class="fig" id="fig1"><span class="lab">图 1 · 原文第 1 页 · <a href="https://arxiv.org/html/2611.39802v1#S0.F1">看原图 ↗</a></span><p>一个 2,048 格的大网格俯视图，每格是同一个叠布策略的一次评估回合在 t = 4 s 时的画面（按 B-IPC 算出的状态渲染）。所有回合共用同一台机械臂和 31×31 的布网格，但处在不同的接触状态。每块布按这一步用了几次牛顿迭代上色：2 次 885 个，3 次 249 个，4 次 398 个，5 次 248 个，6 次（任务的单步预算）268 个。整个回合里有 2.8% 的步数用满预算仍未满足停止条件。策略是第 6 节用 PPO 训练的叠布策略。</p></div>
+<div class="note" id="n1"><span class="lab">读者注 1 · 图 1 的数字</span><p>885 + 249 + 398 + 248 + 268 = 2,048，对得上。这一时刻平均每步 (2·885 + 3·249 + 4·398 + 5·248 + 6·268) / 2048 = 6957 / 2048 = 3.40 次牛顿迭代，最多 6 次（被预算截断）。如果这一步用 lockstep，所有环境都要陪着跑 6 轮，轮数是平均值的 6 / 3.40 = 1.77 倍。这只是被截断的一瞬间；没有截断的基准（预算 1,024）尾巴长得多，式 (4) 的 ρ 在 B★ 处达到 3.1–8.4。下面的<a href="#w-rf">玩具模拟</a>可以切到“图 1 分布”看这个情形。</p></div>
+<div class="fig" id="fig2"><span class="lab">图 2 · 原文第 2 页 · <a href="https://arxiv.org/html/2611.39802v1#S1.F2">看原图 ↗</a></span><p>两张双对数的互补累积分布图（纵轴“比例 ≥ x”，从 1 到 10⁻⁶）。(a) 每个时间步的牛顿迭代次数，(b) 每次线性求解的 PCG 迭代次数；五条曲线是三个基准和两个应用（块压缩、布料压缩、Franka 折布、抓方块评估、叠布 PPO）。图注说牛顿次数在块压缩上最多 51 次、布料压缩 371 次、抓方块评估达到 1,024 的预算；叠布 PPO 任务把牛顿截在 6 次、PCG 截在 100 次，0.08% 的求解碰到 PCG 上限。曲线下降得慢，所以“几千个环境里几乎总有一个落在尾巴上”。</p></div>
+<div class="fig" id="fig3"><span class="lab">图 3 · 原文第 2 页 · <a href="https://arxiv.org/html/2611.39802v1#S1.F3">看原图 ↗</a></span><p>三种执行方式的时间线示意，各画 4 个环境，每格代表一轮牛顿迭代或等待，深浅交替表示连续的物理步。(a) 独立求解器：各自推进，但中间夹着宽度不定的空隙（小核函数启动开销），所以不给步数。(b) lockstep 批处理：每一步都等最慢的环境，同样时间完成 24 步。(c) B-IPC：阶段合并执行，决策私有，做完的环境下一轮就补进来，完成 36 步。</p></div>
+<p>贡献有三条：(1) 嵌套 IPC 求解的“决策局部批处理”，给出可检查的所有权和归约规则，在精确算术下保持单环境计算（命题 4.1）；(2) B-IPC 的系统设计；(3) 对四个 GPU 仿真器的评测，把数值工作量和执行代价分开，做了归因、适用范围和端到端应用测量。作者承诺连同核语言编译器、基准场景和全部测量脚本一起发布。</p>
+
+<h2 id="s2">2 相关工作</h2>
+<ul>
+<li><b>IPC 本身。</b>IPC（Li 等 2020）把带摩擦接触的隐式步进写成增量势加几何距离的对数障碍，每次牛顿更新都用 CCD 过滤，保证迭代点无相交；余维 IPC 扩展到壳和杆；刚体 IPC 和仿射体动力学（ABD）处理刚硬物体。B-IPC 不改这些公式，只改“很多个独立实例在 GPU 上怎么组织”。</li>
+<li><b>单个接触问题的 GPU 加速。</b>GIPC（解析的障碍特征系统、全 GPU 流水线）、StiffGIPC（连接增强的多级加性 Schwarz 预条件 MAS 和仿射-可变形耦合）、公开库 libuipc、AGIPC（解算中自适应粗化）、YASPS（符号化生成 IPC 核）、障碍增广拉格朗日、Jacobi / Gauss–Seidel 型下降、VBD 及其变体。这些让一个求解更便宜；B-IPC 和它们正交，用的是“共享结构、不共享进度”的跨求解并行，原样复用参考实现的 MAS 预条件。</li>
+<li><b>机器人学习的多世界仿真。</b>Isaac Gym、Brax、MuJoCo Warp、ManiSkill3、Isaac Lab、Genesis、Newton。可变形体在这些框架里多用 PBD、粒子、MPM 或罚函数有限元，以 IPC 的保证换速度。批量刚体求解器一般给每步固定迭代次数；如果把“每个世界自己的容差”向量化（例如 JAX 里带掩码的 while 循环），就会一直跑到最慢的世界收敛，这正是 4.4 节分析的 lockstep 行为。Madrona 证明了面向数据、围绕几千个小世界组织的引擎比分开跑的实例快。</li>
+<li><b>批量 IPC。</b>SAPIEN-IPC 把 IPC 接进机器人仿真器；Taccel 用 Warp 实现 IPC + ABD，报告了几千个并行触觉环境，它的 CG 已经按环境归约内积、跟踪收敛；CGQIPC 的分块 PCG 也已经让平铺场景里每个连通分量（也就是每个环境）的求解各自结束。所以作者明确说：<b>不声称是第一个批量 IPC 系统，也不是第一个按环境收敛的 Krylov 求解器</b>。</li>
+<li><b>批量数值和连续批处理。</b>交错布局（批下标放最内层）的批量稠密线代、让小系统各自收敛的批量迭代求解器、持久线程和波前式 GPU 方法、复用符号结构的批量稀疏直接求解器（cuDSS），以及语言模型服务里的连续批处理、批不变核、异步环境引擎。这篇的新意在于把这些放进一个嵌套的非线性-线性-几何求解里，每一层都有数据相关的决策。</li>
+</ul>
+
+<h2 id="s3">3 批量 IPC 的问题</h2>
+<h3 id="s3-1">3.1 一个环境：一个 IPC 时间步</h3>
+<p>一个环境是一次任务试验：机器人、被操作的物体和静态场景，物理上耦合在一起。环境 e 的广义坐标 x_e 包括可变形顶点的世界坐标，以及每个刚硬物体的 12 个仿射坐标；机械臂连杆是仿射体，关节是刚的二次势，驱动加一个显式力和一个二次阻尼势。时间步长 h、惯性预测 x̃_e、质量矩阵 M_e，后向欧拉求下一状态就是最小化增量势：</p>
+<p>\[ \Phi_e(\mathbf x)=\tfrac12\lVert \mathbf x-\tilde{\mathbf x}_e\rVert^2_{M_e}+h^2\,\Psi(\mathbf x;\boldsymbol\theta_e)+\kappa_e\,C_e(\mathbf x)+F_e(\mathbf x) \qquad (1) \]</p>
+<p>Ψ 包括弹性、关节和驱动势，其参数 θ_e（控制量、随机化的材料）因环境而异；C_e 是激活距离 d̂ 以内所有接触对的障碍势之和；κ_e 是这个环境自己的自适应障碍刚度；F_e 是摩擦势，每个时间步按上一步的法向力滞后一次。每次牛顿迭代组装梯度 g_e 和投影成正定的海森矩阵 H_e，用 MAS 预条件 CG 近似求解 H_e d_e = −g_e，用 CCD 限制步长使任何接触对都不穿过，再回溯到 Φ_e 不增。停止条件是</p>
+<p>\[ \lVert \Delta\mathbf x_e\rVert_\infty < h\,\varepsilon_v \qquad (2) \]</p>
+<p>Δx_e 是方向 d_e 在 CCD 缩放之前引起的顶点位移，即没有一个顶点的更新意味着超过 ε_v 的速度变化。</p>
+<h4>表 1 · 求解器参数，B-IPC 和 CGQIPC 相同（<a href="https://arxiv.org/html/2611.39802v1#S3.T1">看原表 ↗</a>）</h4>
+<div class="tablewrap"><table class="t-t1"><thead><tr><th>参数</th><th>符号</th><th>数值</th></tr></thead><tbody>
+<tr><td>障碍激活距离</td><td>d̂</td><td>2 mm</td></tr>
+<tr><td>障碍刚度；增长上限</td><td>κ_e</td><td>10⁵ N/m，每个环境自适应；128×</td></tr>
+<tr><td>摩擦系数；平滑速度</td><td>μ；ε_f</td><td>0.5；10⁻² m/s</td></tr>
+<tr><td>牛顿容差；预算</td><td>ε_v</td><td>10⁻² m/s；1,024 次</td></tr>
+<tr><td>PCG 相对残差；预算</td><td></td><td>10⁻⁴；1,024 次</td></tr>
+<tr><td>线搜索尝试次数；CCD 保留的间隙</td><td></td><td>≤ 12；每对间隙的 η = 0.5</td></tr>
+<tr><td>接触容量</td><td>c</td><td>按任务预设；溢出时至少翻倍</td></tr>
+<tr><td>精度</td><td></td><td>状态、算子、PCG 用 FP64；MAS 用 FP32</td></tr>
+</tbody></table></div>
+<p>Franka 折布用任务自己的值：d̂ = 1 mm，κ = 10⁴ N/m，μ = 1，ε_v = 0.05 m/s，两边的 PCG 容差都是 10⁻⁵。预算用完的步在 C2 下算失败。</p>
+<div class="note" id="n2"><span class="lab">读者注 2 · 式 (2) 换成长度是多少</span><p>停止阈值是位移上限 h·ε_v。块压缩和布料压缩 h = 1/60 s、ε_v = 0.01 m/s，阈值 = 0.167 mm；Franka 折布 h = 0.01 s、ε_v = 0.05 m/s，阈值 = 0.5 mm。和 d̂ = 2 mm（Franka 1 mm）比，停止时剩下的单步修正不到障碍带宽的十分之一到二分之一。这也解释了 5.4 节的数量级：压板上批处理带来的末态差是微米级，远小于这个阈值；Franka 折布是混沌的，末态差到 11 mm。</p></div>
+
+<h3 id="s3-2">3.2 许多环境：批契约</h3>
+<p>环境之间物理上独立，所以批量牛顿系统是块对角的 diag(H_1, …, H_B)。但“代数上块对角”不等于“决策上独立”：整批的 PCG 内积、对堆叠向量的残差测试、共用的线搜索步长、共用的障碍刚度更新、共用的牛顿终止测试、跨环境混合的接触列表或 PCG 归约，都会悄悄地把环境耦合起来，让一条轨迹依赖于和谁同批。对策略评估和学习，这不可接受：成功率会随批的组成变化，一个环境重置会扰动邻居。所以 B-IPC 要满足三条契约：</p>
+<ul>
+<li><b>C1 批不变性。</b>环境 e 的轨迹只由它自己的初始状态和输入决定；精确算术下不依赖批大小 B，也不依赖其他槽位的状态、输入、重置或停用（前提是没有步用尽容量重试预算、没有触到下标上限）。浮点下只允许舍入不同；因为决策是不连续的，舍入差可能放大，所以要求（并在 5.4 节测试）批处理对轨迹和任务结果的扰动不超过“把这个环境单独重跑一次”。</li>
+<li><b>C2 严格完成。</b>一步只有在预算内满足式 (2)、状态无相交（每个接触对距离为正）、没有容量溢出时才算完成；失败的步报告为失败，从不计入完成。失败后继续还是重置由应用决定（测量里是继续）。</li>
+<li><b>C3 参考等价。</b>环境内部用和单环境参考实现相同的势能、障碍和摩擦参数、预条件、容差和浮点精度；批处理可以改变执行和舍入，不能改变数值模型和停止规则。</li>
+</ul>
+<p>性能目标是每个系统在自己最佳批大小 B★ 下的“严格完成环境步/秒”。“窗口”是环境在主机下次干预之前必须完成的一串步：一个回合、一个控制块或一个固定时域。</p>
+
+<h3 id="s3-3">3.3 设计空间</h3>
+<p>每步工作量不只是可变，而且长尾：牛顿次数衰减很慢，批越大，批内最大值越大（图 2）。独立求解器按构造满足 C1，但一个操作场景只有 10³–10⁴ 个自由度，核函数只占 GPU 的一小部分，而且每个实例都要重读自己那份索引、稀疏模式和碰撞树。lockstep 批处理核函数大、结构共享，但要么耦合决策（违反 C1），要么每步等最慢的那个；在长尾下，几千个环境里最慢的几乎总在尾巴深处。B-IPC 两者都要：每个求解阶段在活跃环境上合并执行，每个数值决策留在环境内部，这叫<b>决策局部批处理</b>；环境做完一步，下一轮牛顿就开始下一步，不等整批的步边界，这叫 <b>refill</b>。</p>
+
+<h2 id="s4">4 B-IPC：共享结构，私有决策</h2>
+<p>B-IPC 把两件常被混在一起的事分开：<b>谁拥有</b>一个量，<b>谁执行</b>对它的计算。所有权跟着物理走：同一场景所有回合都一样的量归场景模板，可能不同的量归环境（表 2）。执行跟着硬件走：每一轮牛顿，每个求解阶段在所有需要它的环境上跑一次。</p>
+<h4>表 2 · 所有权规则（<a href="https://arxiv.org/html/2611.39802v1#S4.T2">看原表 ↗</a>）</h4>
+<div class="tablewrap"><table class="t-t2"><thead><tr><th>量</th><th>归谁</th><th>合并执行时的规则</th></tr></thead><tbody>
+<tr><td>模板内容（图 4a）</td><td>模板</td><td>只存一份，所有环境只读</td></tr>
+<tr><td>位置、控制量、材料 θ_e</td><td>环境</td><td>环境下标在最内层的布局</td></tr>
+<tr><td>接触、海森矩阵数值、接触因子和 MAS 因子</td><td>环境</td><td>没有跨环境的项</td></tr>
+<tr><td>障碍刚度 κ_e、摩擦滞后</td><td>环境</td><td>只按自己的接触更新</td></tr>
+<tr><td>牛顿迭代点、能量、线搜索、终止</td><td>环境</td><td>没有整批测试或整批步长</td></tr>
+<tr><td>PCG 标量 α、β，残差，收敛</td><td>环境</td><td>分段归约，掩码</td></tr>
+<tr><td>CCD 步长上限、容量溢出</td><td>环境</td><td>局部上限，回滚，重放</td></tr>
+<tr><td>物理时钟、重置、随机数流</td><td>环境</td><td>按稳定的标识寻址</td></tr>
+</tbody></table></div>
+<p>表注强调：一个归环境所有的量可以放在共享缓冲区里、被共享的核函数处理，但它的数值和由它导出的每个决策只取决于这个环境本身。</p>
+
+<h3 id="s4-1">4.1 共享模板和“环境在最内层”的存储</h3>
+<p>每个批从一个场景模板建出来，所有环境都引用它；控制量、初始状态、摩擦和材料参数通过私有数值变化，重复的结构不复制。拓扑不同的环境放进不同的批。</p>
+<p>定长的私有数组把环境下标放在最内层：环境 e 的第 i 个标量分量存在地址 i·B + e。这样重复的拓扑就变成了内存局部性：一个 warp 负责一个结构元素（一个四面体、一个 BSR 块或一个 BVH 节点），从模板读一次索引，然后用合并访问读 32 个相邻环境的对应数值。按传统的“环境在最外层”，同一个 warp 处理的是一个环境的多个元素，要反复查索引、分散地访问数值。同样的布局让 BSR 稀疏矩阵-向量乘变成批量操作：扫一遍共享模式就把 B 个算子都乘完。</p>
+<svg class="dia" viewBox="0 0 680 250" role="img" aria-label="示意：环境在最内层的地址布局">
+<text x="12" y="20" class="mu">示意（我画的）：同一个结构元素 i 在 8 个环境里的值相邻存放，一个 warp 的 8 条线程读一次索引、一次连续访问。</text>
+<text x="20" y="52">模板（只读，一份）</text>
+<rect class="hl" x="20" y="62" width="170" height="40" rx="6"/><text x="105" y="80" text-anchor="middle">元素 i 的顶点索引</text><text x="105" y="96" text-anchor="middle" class="mu">如四面体 (v₀,v₁,v₂,v₃)</text>
+<text x="230" y="52">私有数组：地址 = i·B + e</text>
+<g font-family="var(--font-mono)">
+<rect class="bx" x="230" y="62" width="430" height="28" rx="4"/>
+<text x="240" y="81" class="mu">i−1</text>
+<rect class="hl" x="230" y="96" width="430" height="28" rx="4"/>
+<text x="240" y="115">i</text>
+<rect class="bx" x="230" y="130" width="430" height="28" rx="4"/>
+<text x="240" y="149" class="mu">i+1</text>
+</g>
+<g>
+<rect x="268" y="99" width="46" height="22" rx="3" fill="var(--accent)" opacity=".25"/><text x="291" y="115" text-anchor="middle" class="mu">e=0</text>
+<rect x="316" y="99" width="46" height="22" rx="3" fill="var(--accent)" opacity=".25"/><text x="339" y="115" text-anchor="middle" class="mu">e=1</text>
+<rect x="364" y="99" width="46" height="22" rx="3" fill="var(--accent)" opacity=".25"/><text x="387" y="115" text-anchor="middle" class="mu">e=2</text>
+<rect x="412" y="99" width="46" height="22" rx="3" fill="var(--accent)" opacity=".25"/><text x="435" y="115" text-anchor="middle" class="mu">e=3</text>
+<rect x="460" y="99" width="46" height="22" rx="3" fill="var(--accent)" opacity=".25"/><text x="483" y="115" text-anchor="middle" class="mu">e=4</text>
+<rect x="508" y="99" width="46" height="22" rx="3" fill="var(--accent)" opacity=".25"/><text x="531" y="115" text-anchor="middle" class="mu">e=5</text>
+<rect x="556" y="99" width="46" height="22" rx="3" fill="var(--accent)" opacity=".25"/><text x="579" y="115" text-anchor="middle" class="mu">e=6</text>
+<rect x="604" y="99" width="46" height="22" rx="3" fill="var(--accent)" opacity=".25"/><text x="627" y="115" text-anchor="middle" class="mu">e=7</text>
+</g>
+<path class="ar" d="M190 82 C 215 82 215 110 228 110"/>
+<text x="20" y="190">环境在最内层：同一元素、相邻环境 → 一次索引、合并访问（B-IPC）</text>
+<text x="20" y="214" class="mu">环境在最外层：同一环境、相邻元素 → 每条线程各查一次索引，按索引分散地取顶点数值</text>
+<text x="20" y="238" class="mu">5.5 节实测：最外层版本在组装海森、组装 MAS 簇矩阵、碰撞粗检测上慢 1.7–2.1×，PCG 阶段端到端不慢</text>
+</svg>
+<p>批很小时环境轴填不满一个 warp，所以有几种核函数变体（不同的线程-元素映射、分块归约、活跃环境压缩路径），建批时按静态规则选。这些变体可能改变浮点运算的分组、因式分解或融合方式，但精确算术下是同一个表达式（规则 R0）。</p>
+<div class="fig" id="fig4"><span class="lab">图 4 · 原文第 6 页 · <a href="https://arxiv.org/html/2611.39802v1#S4.F4">看原图 ↗</a></span><p>三栏。(a) 共享模板：网格连接、静止形状和默认材料、A 的 BSR 模式、BVH 链接结构、MAS 层级和索引映射、关节和仿射体映射；每个场景一份只读副本，B 个环境都引用。(b) 私有数组：行是元素 0–3，列是环境 e = 0–7（一个 warp 的 32 条线程中画了 8 条），地址 i·B + e；私有的包括位置、速度、控制、材料、接触对和因子、海森数值、MAS 因子、牛顿/线搜索/PCG 标量、物理时钟。(c) 私有接触缓冲：所有环境共用一个容量 c，同样环境在最内层；图中 e = 4 溢出，它这一步被回滚，c 在下一次 Graph 启动时翻倍，再用原输入重放，其他环境照常前进。每个环境用自己的计数器申请槽位，所以没有槽位存别人的接触对。</p></div>
+
+<h3 id="s4-2">4.2 应对变化接触的混合算子</h3>
+<p>接触是算子里在环境之间、迭代之间变化最大的部分。如果把每个接触项都组装进稀疏矩阵，每个环境每次迭代的稀疏模式都在变，共享 BSR 结构就失效了。所以固定模式的项（惯性、弹性、关节、驱动）放在共享 BSR 布局里，数值私有；接触项作为私有的低秩因子作用：</p>
+<p>\[ H_e\,\mathbf p = A_e\,\mathbf p+\sum_{c\in\mathcal C_e} U_{e,c}\,U_{e,c}^{\mathsf T}\,\mathbf p \qquad (3) \]</p>
+<p>C_e 是环境 e 当前的障碍和摩擦模板集合；U_{e,c} = J_cᵀ W_c^{1/2} ∈ ℝ^{12×r}，是该模板 Gauss–Newton 海森 J_cᵀ W_c J_c 的因子。J_c 把最多 4 个顶点映到 r 个约束坐标，曲率权重 W_c 夹到半正定。障碍的秩是 1（两个系统都用 GIPC 的 Gauss–Newton 障碍海森 b''(d)∇d∇dᵀ），带软化的边-边障碍和滞后摩擦最多为 2，基准里平均 1.5，而不是一个稠密的 12×12 块。这个分解和参考的组装得到同一个算子，但不用每次迭代排序或合并成依赖接触的稀疏模式。仿射体的世界坐标向量经仿射映射收集，乘完再累加回那个环境的 12 个刚体坐标。</p>
+<p>MAS 预条件也按同样的所有权拆分：层级和索引映射在模板里，每个环境按自己当前的算子重建簇矩阵和逆；接触因子把 UUᵀ 加到相关的簇块上，和单场景参考完全一样。</p>
+<p><b>分段的 PCG 求解。</b>所有活跃环境的 PCG 在共享的阶段里执行，但每条递推和停止决策都留在环境内：内积、系数、残差范数和收敛标志按环境归约，收敛的环境停止更新自己的迭代点。一次 PCG 迭代融合成 5 个核函数。为了不让长尾求解付整批的代价，批大小 ≥ 256 时，一旦还在算的环境不超过 max(64, B/4) 个，就把它们压缩成列表，在按列表大小开的网格上算完。</p>
+<div class="note" id="n3"><span class="lab">读者注 3 · 低秩因子省了多少</span><p>一个接触模板涉及 4 个顶点 = 12 个自由度。组装成稠密块是 12×12 = 144 个数（对称存 78 个）；低秩因子 U 是 12×r，r = 1 时 12 个数、r = 2 时 24 个数，平均 r = 1.5 约 18 个数。作用一次 UUᵀp 是先算 Uᵀp（r 个内积），再加 U·(Uᵀp)，约 2·12·r 次乘加，对比稠密块的 144 次。5.5 节的微基准：每次 PCG 迭代施加接触因子 0.27 / 0.25 ms，对比“不合并的 12×12 块列表” 0.68 / 0.44 ms；按每次牛顿迭代算省 2.8× 和 2.0×。合并成排序好的稀疏模式施加更快（0.11 ms），但每次牛顿要重建 6.9–9.4 ms，作者算出只有每次牛顿超过约 50 次 PCG 才划算，而基准平均 10–27 次（附录 I）。</p></div>
+
+<h3 id="s4-3">4.3 按环境处理碰撞</h3>
+<p>不同环境可能占据完全相同的世界坐标，所以碰撞处理要和 PCG 一样仔细地分段。BVH 是一片森林：树结构通过模板共享，包围盒按环境各自 refit；每次遍历从某个环境的根出发，因此任何候选对都不可能跨两个环境。包围盒用单精度、向外取整 refit，候选对用双精度距离测试确认，保持参考实现的保守性。CCD 步长上限 α_e 取环境 e 自己那些对的最小值。</p>
+<p>接触缓冲区同样环境在最内层，整批共用一个容量 c（图 4c）。接触需求差别很大：按假想最坏情况给每个环境分配会浪费显存，截断接触列表又会改变物理、违反 C2。所以哪个环境溢出，就只回滚它当前这一步（时钟和历史不变），在两次 Graph 启动之间扩大 c，重建它的候选，用原输入重放；其他环境继续。已知合适上限的任务也可以用预设容量。共用容量让地址保持仿射、合并访问，代价是有空余，以及在很大批时会碰到 32 位下标上限（5.8 节、附录 I）。</p>
+
+<h3 id="s4-4">4.4 按环境的牛顿控制和 refill</h3>
+<p>牛顿终止（式 (2)）、线搜索、障碍刚度更新、迭代预算对每个环境分别判断（算法 1）。只是把已收敛的环境掩掉，仍然有一个共同的步边界：每个环境都要等最慢的那个，才能开始下一步（图 3b）。refill 去掉这道屏障：每一轮开始时，上一步已做完、且下一个输入已就绪的环境初始化第 k_e + 1 步，预测 x̃_e，用自己的步计数器读控制量，重新加入组装；其他环境继续当前的牛顿求解。</p>
+<p><b>为什么 refill 有用。</b>设 N_e 是环境 e 当前这一步需要的牛顿次数。lockstep 在这一步上花 max_e N_e 轮，refill 则跟着各环境自己的工作量走。理想化的轮数开销是</p>
+<p>\[ \rho(B)=\mathbb E\big[\max_{e\le B} N_e\big]\,\big/\,\mathbb E[N] \qquad (4) \]</p>
+<p>批越大，最大值越深入长尾，ρ 越大。在 B★ 处，三个基准的 ρ 是 3.1–8.4。但这不直接变成墙钟加速，因为后面只剩少数环境在算的轮次比满批的轮次便宜得多（5.5、5.6 节，附录 I）。</p>
+<p><b>怎么选模式。</b>refill 和 lockstep 只在调度上不同，两者都保持每个环境的数值决策私有，所以在浮点舍入之内实现同一个计算。默认用 refill；高度同步的负载上 lockstep 省掉 refill 的簿记，可能更快（5.6 节）。</p>
+<p><b>剩下的同步。</b>一轮牛顿里还有两道屏障：CCD 之前 PCG 要等最慢的线性求解做完；线搜索要等需要回溯的环境。策略在环时，一个环境最多推进到它下一个动作可用为止：GPU 上的策略可以不经主机同步地提供动作，同步式的采集器则把 refill 限制在一个动作间隔内（第 6 节）。</p>
+
+<div class="viz" id="w-rf">
+<p class="cap">玩具 · refill 和 lockstep 的轮数（图 14a、b 的同类示意，数据是随机抽的，不是论文数据）</p>
+<p>每个环境每一步需要的牛顿次数 N 从下面的分布里随机抽。lockstep：每一步所有环境一起开始，这一步的轮数 = 批内最大的 N。refill：环境做完一步，下一轮就开始下一步，总轮数 = 各环境 N 之和的最大值。蓝色是偶数步、黄色是奇数步，深色格是这一步的第一轮，灰色是等待。下方是式 (4) 的 ρ(B) 曲线，橙色方块是论文给出的三个基准在 B★ 处的 ρ。</p>
+<div class="ctl">
+<span class="seg" id="rf-dist" role="group" aria-label="分布"><button data-v="geo" aria-pressed="true">几何长尾</button><button data-v="fig1" aria-pressed="false">图 1 分布（截在 6）</button></span>
+<label class="geo-only">P(N = 2) <input type="range" id="rf-p2" min="0.5" max="0.97" step="0.01" value="0.88"><output id="rf-p2-o">0.88</output></label>
+<label class="geo-only">尾部衰减 q <input type="range" id="rf-q" min="0.1" max="0.8" step="0.01" value="0.38"><output id="rf-q-o">0.38</output></label>
+</div>
+<div class="ctl">
+<label>环境数 <input type="range" id="rf-n" min="8" max="64" step="1" value="40"><output id="rf-n-o">40</output></label>
+<label>窗口步数 <input type="range" id="rf-k" min="6" max="40" step="1" value="24"><output id="rf-k-o">24</output></label>
+<label>每轮固定代价 f <input type="range" id="rf-f" min="0" max="0.3" step="0.01" value="0.05"><output id="rf-f-o">0.05</output></label>
+<button class="btn" id="rf-re" type="button">重抽</button>
+</div>
+<svg id="rf-lock" viewBox="0 0 680 250" role="img" aria-label="lockstep 活动图"></svg>
+<svg id="rf-refill" viewBox="0 0 680 250" role="img" aria-label="refill 活动图"></svg>
+<div class="viz-legend"><span><i style="background:var(--p1)"></i>偶数步的第一轮</span><span><i style="background:var(--p1b)"></i>偶数步在算</span><span><i style="background:var(--p4)"></i>奇数步的第一轮</span><span><i style="background:var(--p4b)"></i>奇数步在算</span><span><i style="background:var(--wait)"></i>等待</span></div>
+<svg id="rf-rho" viewBox="0 0 680 230" role="img" aria-label="式 4 的 rho 曲线"></svg>
+<p class="readout" id="rf-out"></p>
+<p>默认参数（88% 的步只要 2 次，尾部按 q = 0.38 几何衰减）让 ρ(4096) ≈ 4.1，和块压缩的数值相当；40 个环境时轮数比约 2，图 14 实测是 124 对 65 轮（1.9×）。“耗时比”用的是我假设的代价模型：一轮的代价 = f + (1 − f) × 在算的环境比例。f 取 0.05 时，40 个环境下轮数差近 2 倍，只换来约 1.05 倍的耗时差；论文在 B★（几千个环境、ρ 更大）下按实测每轮代价加权，预测的是 1.14× 和 1.35×（附录 I），同样远小于轮数比。把 f 调大，等于假设小批的轮次也很贵，refill 的收益就接近轮数比。</p>
+</div>
+<div class="note" id="n4"><span class="lab">读者注 4 · 轮数比为什么远大于实际加速</span><p>式 (4) 的 ρ 在 B★ 处是 4.1、8.4、3.1，实测 refill 只快 1.22×、1.72×、1.27×（留一消融）。附录 I 给了解释：lockstep 的尾部轮次里，72%–85% 只剩不到八分之一的环境在算，这样的一轮只花满轮的 1%–5%。按实测每轮代价加权，能预测出 1.14× 和 1.35×，剩下的部分作者说“尚未归因”。再加上窗口末尾的排空（drain）：refill 也要等最后一个环境做完窗口，排空占窗口时间约 6%、7%、1%。我的玩具里把 f 设成 0 时两种模式耗时完全一样（都等于总工作量），说明 refill 的收益全部来自“每一轮都有的固定开销”，比如核函数启动、全批扫描、网格填不满。</p></div>
+
+<h3 id="s4-5">4.5 决策局部批处理</h3>
+<p>把一个环境的求解器看成一棵循环树：时间步、牛顿迭代、线搜索尝试、Krylov 迭代；循环体是数据并行的阶段，循环出口是数值决策。为了在合并执行这些阶段时保持单环境计算，作者定了四条可检查的规则：</p>
+<ul>
+<li><b>R0</b>　依赖批大小的调度或核函数选择，只能改变运算的分组、顺序、因式分解或融合；对每个环境，精确算术下是同一个表达式。</li>
+<li><b>R1</b>　每个可变值只属于一个环境。一个阶段可以读这个环境的状态和共享只读模板，不能读别的环境的可变状态；不活跃的环境不被修改，回滚恢复完整的步前状态。</li>
+<li><b>R2</b>　每个产生数值或决策的归约（内积、能量、CCD 上限、收敛测试、累加）都按环境分段。</li>
+<li><b>R3</b>　并行生成的每个列表（如碰撞候选）每段只含一个环境的条目，下游对段内顺序不敏感。</li>
+</ul>
+<p>整批的计数和容量可以决定启动多少工作、用哪个 R0 等价的实现，但不进入任何环境的数值模型和停止规则。</p>
+<p><b>命题 4.1。</b>假设 R0–R3 成立，没有步在用尽容量重试预算后被保留，没有缓冲区触到下标上限。那么在精确算术下，环境 e 每做完自己的一次求解迭代，其状态与批大小、其他环境的状态和输入、refill 调度都无关。浮点下，批处理只能改变代数等价表达式的舍入，直到某次舍入翻转了 e 的一个离散决策。证明梗概是对环境 e 循环树每一层的迭代做归纳：R1 把读写限制在 e 和模板，R2 把归约限制在 e 的贡献，R3 防止生成的列表混入别的环境，R0 保证按批分派的实现算的是同一个精确表达式；不活跃的轮次不改动 e，回滚抹掉失败的尝试，所以“下一次迭代什么时候被调度”不改变精确算术状态。</p>
+<p>作者明确说这<b>不是</b>默认构建下的逐位保证：浮点原子操作、fast-math 重结合、依赖批大小的核函数变体、PCG 压缩都会改变舍入，而舍入最终可能翻转一个不连续的决策，所以 5.4 节直接测试批不变性。另有一个确定性模式：固定接触顺序、累加顺序、归约树、核函数变体和浮点编译，可以在不同批大小下逐位复现单独跑的布料压缩，但吞吐明显下降（附录 H：0.571×）。</p>
+
+<h4 id="alg1">算法 1 · B-IPC 执行一个窗口（我按原文结构改写，<a href="https://arxiv.org/html/2611.39802v1#alg1">看原算法 ↗</a>）</h4>
+<div class="algo">输入：模板 T；状态 x_e；控制 u_e(k)；窗口长度 K_e
+ 1  所有 e：k_e ← 0，ready_e ← 真
+ 2  当还有 e 满足 k_e &lt; K_e：                         # 一轮牛顿
+ 3    对每个 ready_e 且 k_e &lt; K_e 的 e：               # refill
+ 4      预测 x̃_e；读入 u_e(k_e)；滞后摩擦
+ 5      激活 e；ready_e ← 假
+ 6    refit BVH；为活跃的 e 找候选对                   # 各自的根
+ 7    为活跃的 e 组装 g_e、A_e、{U_e,c}                # 共享模式
+ 8    为活跃的 e 求解 H_e d_e = −g_e                   # 分段 PCG
+ 9    对每个活跃的 e：
+10      α_e ← e 沿 d_e 的 CCD 上限
+11      若 d_e 不满足式 (2)：α_e 减半直到 Φ_e 不增（≤ 12 次）
+12      x_e ← x_e + α_e d_e；更新 κ_e
+13      若 d_e 满足式 (2) 且 e 已迭代 ≥ 2 次：Advance(e)        # 这一步完成
+14      否则若 e 的牛顿预算用完：报告失败（C2）；Advance(e)
+15    回滚并重放每个容量溢出的 e
+Advance(e)：k_e ← k_e + 1；ready_e ← 真；停用 e</div>
+<p>算法注里的几个细节：和参考实现一样，一步至少两次牛顿迭代；已经满足式 (2) 的方向直接走 CCD 限制后的步长，不做能量测试。三个基准里分别有 88%、92%、71% 的步正好用两次。PCG 用完预算返回最后的迭代点，线搜索用完尝试接受最后一次，环境继续迭代；任何预算用完的步在结束时提交，但算作失败（C2）。</p>
+
+<h3 id="s4-6">4.6 实现</h3>
+<p>B-IPC 用 Quadrants 实现，这是从 Taichi 派生、嵌在 Python 里的 GPU 核语言；核函数、求解器和调度器约 31,000 行（基准实际编译的模块约 21,000 行），包括和参考等价的势能、MAS 预条件、BVH 和 CCD、批调度器。每一轮的控制都在 GPU 上：一个窗口就是一次 CUDA Graph 启动，轮循环、线搜索和 PCG 循环都是在设备上求值的条件 while 节点；活跃环境列表用单块扫描在设备上压缩，作用在它们上的核函数用固定、能占满 GPU 的网格，从显存读边界，运行时不改网格大小。主机只在两次启动之间干预：扩大接触容量、重放回滚的步。核函数按模板和分派配置编译一次，跨进程缓存。</p>
+
+<h2 id="s5">5 评测</h2>
+<p>评测回答五个问题：完整 IPC 系统比强基线快多少（5.2、5.3）；加速里多少来自“少做的数值工作”，多少来自“每次迭代更便宜”（5.2、5.5）；批处理是否保住每个环境的仿真语义（5.4）；哪些负载受益、在哪里收益消失（5.6、5.7）；代价是什么（5.8）。严格契约下，一张 H100 上块压缩、布料压缩、Franka 折布分别是 36,000、15,000、6,600 环境步/秒。</p>
+
+<h3 id="s5-1">5.1 实验设置</h3>
+<p><b>基准。</b>每个环境的控制量（接触开始时刻、压入深度、滑动方向和速度、机械臂脚本折叠的延迟）从附录 C 给的均匀分布里抽，所以接触开始、滑动、松开在不同环境里发生在不同时刻，和真实回合批一样。另有一个 65×65 的布竖直落到地上（12,675 自由度，180 步）作为压力测试。</p>
+<div class="fig" id="fig5"><span class="lab">图 5 · 原文第 9 页 · <a href="https://arxiv.org/html/2611.39802v1#S5.F5">看原图 ↗</a></span><p>四个基准场景的渲染。(a) 软块被一个软推子压下、拖动、松开；(b) 31×31 的布在桌上被压下拖动；(c) 一台仿射体连杆、9 个驱动关节的 Franka 在盒子上折一块 25×25 的布；(d) 65×65 的布竖着落地后自己叠起来，所有环境在几步之内先后着地。图注说布的显示加了两级仅渲染用的细分和 0.8 mm 的显示壳，画出的表面离仿真网格最远 1.6 mm（平均不超过 0.23 mm），而网格边长 5–11 mm。</p></div>
+<div class="fig" id="fig6"><span class="lab">图 6 · 原文第 9 页 · <a href="https://arxiv.org/html/2611.39802v1#S5.F6">看原图 ↗</a></span><p>三行共 21 帧，取自 19 个回合，说明同一套系统能跑的场景：上行是三个学到的叠布策略（两个冻结的评估策略和第 6 节从零训练的 PPO 的一个检查点）、双臂叠毛巾的两个时刻、抓方块、插销；中行是绳子赶块、窄门弹弓、三环穿线（无导数优化）、线缆布线（策略评估）、LeHome 长袖衣物折叠、落布、弹弓发射瞬间；下行是 Franka 折布、两层布被块压、刚块落到软块上、弹塑性梁、导入的机器人推块、块压缩、余维杆和粒子落到刚箱上。都是按仿真状态路径追踪渲染的。</p></div>
+<p><b>比较的系统。</b>CGQIPC 是 libuipc 的 CUDA Graph 实现（Genesis AI，将开源），把整个牛顿循环（组装、MAS-PCG、CCD、线搜索）用设备端控制流捕获进一个 CUDA Graph；单环境时比 libuipc 快 1.6× 和 1.7×。它是 B-IPC 复现的数值参考（C3），线性求解器是按连通分量分块的 PCG。另外比较 libuipc 本身（源自 GIPC 和 StiffGIPC，同样没有环境轴）、Taccel 和 Newton（5.3 节）。CGQIPC 没有环境轴，所以跑两种配置：<b>单场景</b>——B 个环境并排铺在一个场景里，共享启动，但牛顿和线搜索是整个场景一起判断，只有 PCG 因为分量独立而各自结束；<b>多进程</b>——P 个进程各放 K 个平铺环境，通过 CUDA MPS 共享 GPU。P 搜到 48，K 取 2 的幂，三个基准共 170 种配置；48 个进程放不进 H100 显存，超过 16 个进程没有帮助。</p>
+<p><b>测量协议。</b>吞吐 = 严格完成的环境步数 ÷ 整个窗口的墙钟时间（包括第一步、控制上传、容量恢复和最后的同步；编译和初始化单独报告）。每个系统在同样时间预算下按 2 的幂搜批大小，报告各自最佳配置 B★，归因实验在相同批大小下比。比较用同一张 GPU 上交错的 A–B–B–A 三对，报告配对比值的中位数。除特别说明外都是 H100（80 GB HBM3）和表 1 的精度；Taccel 和 Newton 的比较在 RTX PRO 6000 Blackwell（96 GB）上，附录 G 在 H100 上重复了 Taccel 的比较。</p>
+
+<h3 id="s5-2">5.2 吞吐</h3>
+<p>B-IPC 在 GPU 饱和之前能在三个数量级的批大小上扩展，B★ 在 2,048 到 4,096 之间；超过 B★ 后略降，因为窗口的排空和最大批的内存流量比利用率增长得快。CGQIPC 饱和得早得多：单场景在 8–128 个环境时达到峰值（平铺场景要跑到最难的那个环境收敛），16 个 MPS 进程把上限抬高 1.6–2.6×，仍远低于 B-IPC。</p>
+
+<div class="viz" id="w-f7">
+<p class="cap">重画 · 图 7：严格完成的环境步/秒 对 批大小（H100，双对数）</p>
+<div class="ctl">
+<span class="seg" id="f7-scene" role="group" aria-label="基准"><button data-v="block" aria-pressed="true">(a) 块压缩</button><button data-v="cloth" aria-pressed="false">(b) 布料压缩</button><button data-v="franka" aria-pressed="false">(c) Franka 折布</button></span>
+</div>
+<div class="ctl">
+<label><input type="checkbox" data-k="refill" checked> <span style="color:var(--p1)">━</span> B-IPC refill</label>
+<label><input type="checkbox" data-k="lock" checked> <span style="color:var(--p3)">╌</span> B-IPC lockstep</label>
+<label><input type="checkbox" data-k="cg1" checked> <span style="color:var(--p2)">━</span> CGQIPC 单场景</label>
+<label><input type="checkbox" data-k="mps" checked> <span style="color:var(--muted)">■</span> CGQIPC 多进程（表 5）</label>
+<label><input type="checkbox" data-k="lib"> <span style="color:var(--p5)">□</span> libuipc（表 6）</label>
+</div>
+<svg id="f7-svg" viewBox="0 0 680 360" role="img" aria-label="图 7 重画：吞吐对批大小"></svg>
+<p class="readout" id="f7-out"></p>
+<p>B-IPC 两条曲线是我从 PDF 矢量路径读出的：用 CGQIPC 单场景那一行（表 5 第一行，已知数值）拟合对数刻度，标定残差在 0.025 个绘图单位以内。读数的检验见读者注 5。灰色方块是表 5 中 P ≥ 2 的全部多进程配置，画在总批大小 P×K 处；紫色是表 6 的 libuipc（只移植了两种压板）。竖线标出两边最佳配置之比。原图里多进程只画了做过三轮计时的配置，这里画的是表 5 的全部筛选结果。</p>
+</div>
+<div class="fig" id="fig7"><span class="lab">图 7 · 原文第 10 页 · <a href="https://arxiv.org/html/2611.39802v1#S5.F7">看原图 ↗</a></span><p>三个双对数面板，横轴是驻留环境总数 B，纵轴是严格完成的环境步/秒。深蓝实线是 B-IPC refill，浅蓝虚线是 B-IPC lockstep，橙线是 CGQIPC 单场景，灰色方块是 CGQIPC 多进程配置（标出最好的 16×32、16×8、16×16），箭头标出最佳比值 8.4×、10.0×、4.9×。(c) 中 B = 4,096 时预设接触容量放不下，那个点用增长容量（绿色）。图注：B★ 处 refill 比 lockstep 快 1.21×、1.67×、1.26×，最多 1.40×、2.24×、1.44×（在 B = 256、128、128）。</p></div>
+
+<h4>表 3 · 基准和严格完成环境步/秒，各系统最佳配置（<a href="https://arxiv.org/html/2611.39802v1#S5.T3">看原表 ↗</a>）</h4>
+<div class="tablewrap"><table class="t-t3"><thead><tr><th>场景</th><th>模型</th><th class="num">自由度</th><th>h (s)</th><th class="num">步数</th><th class="num">B★</th><th class="num">B-IPC</th><th class="num">CGQIPC（B★）</th><th class="num">libuipc（B★）</th><th>加速 对 CGQIPC / libuipc</th></tr></thead><tbody>
+<tr><td>块压缩</td><td>1,536 个四面体，稳定 Neo-Hookean</td><td class="num">1,215</td><td>1/60</td><td class="num">360</td><td class="num">4,096</td><td class="num best">35,862</td><td class="num">4,294（16×32）</td><td class="num">4,369（16×32）</td><td>8.4× / 8.2×</td></tr>
+<tr><td>布料压缩</td><td>1,800 个三角形，Baraff–Witkin 布</td><td class="num">2,883</td><td>1/60</td><td class="num">360</td><td class="num">2,048</td><td class="num best">14,960</td><td class="num">1,495（16×8）</td><td class="num">2,056（16×8）</td><td>10.0× / 7.3×</td></tr>
+<tr><td>Franka 折布</td><td>12 个仿射体、9 个关节、1,152 个三角形的布</td><td class="num">2,019</td><td>1/100</td><td class="num">1,130</td><td class="num">2,048</td><td class="num best">6,562</td><td class="num">1,356（16×16）</td><td class="num">–</td><td>4.9×</td></tr>
+</tbody></table></div>
+<p>表注：加速比是配对比值的中位数，不是表中中位数之比（Franka：4.87×，而 6,562/1,356 = 4.84×）；Franka 折布没有移植到 libuipc。自由度按每个环境计，不含被驱动的推子（24 个自由度）；Franka 的 12 个仿射体是机械臂连杆、桌子和一个垫块。</p>
+<div class="note" id="n5"><span class="lab">读者注 5 · 图 7 重画的读数和正文、附录对得上</span><p>我从矢量路径读到的 B-IPC refill：B = 1 时块 284、布 285，附录 F 写的正是 284 和 285；B★ 处 35,859 / 14,927 / 6,541，表 3 是 35,862 / 14,960 / 6,562（差 0.01%–0.3%，在读数精度内）。refill / lockstep 在 B★：35,859/29,567 = 1.21，14,927/8,967 = 1.66，6,541/5,204 = 1.26，图注是 1.21、1.67、1.26。图注说的最大值：块 B = 256 时 16,469/11,767 = 1.40，布 B = 128 时 6,191/2,770 = 2.24，Franka B = 128 时 2,607/1,808 = 1.44，三个都对。B = 1 时对 CGQIPC：284/217 = 1.31，285/229 = 1.24，102/147 = 0.69，正文写 1.31×、1.25×、0.69×。</p></div>
+<p>在各自最佳配置下，B-IPC 在块压缩上快 8.4×，布料压缩 10.0×，Franka 折布 4.9×；对 CGQIPC 最佳单场景配置是 13.1×、25.7×、7.6×。如果把 B-IPC 的容差收紧到末态误差不超过 CGQIPC 最佳打包（ε_v/5），两种压板上仍快 5.9× 和 5.0×（附录 E）。B-IPC 自身里能看到“私有进度”的净贡献：B★ 处 refill 比默认构建的 lockstep 路径快 1.21×、1.67×、1.26×。lockstep 保留了 B-IPC 的其他一切（单进程、环境轴和布局、共享模板、混合算子、PCG 压缩、按环境的收敛掩码），只恢复共同的步边界，它已经比 CGQIPC 最佳配置快 6.9×、6.0×、3.9×。环境在最外层的 B-IPC 构建在两种压板上都慢 1.29×（5.5 节）。</p>
+<p><b>少做的工作。</b>吞吐可以拆成三个因子：每个环境步的牛顿次数、每次牛顿的 PCG 次数、每次“环境-PCG 迭代”的墙钟时间（附录 E）。和 CGQIPC 最佳打包相比，B-IPC 的牛顿次数少 1.55×、1.9×、1.65×，因为没有环境要等整场景的收敛测试。每次牛顿的 PCG 工作量在块压缩和 Franka 上基本相同，布料压缩上 B-IPC 少 1.34×。总体上，按环境决策让每个环境步的 PCG 次数少 1.55–2.5×，几乎全部来自牛顿次数减少。</p>
+<p><b>变便宜的工作。</b>更大的因子是剩下工作的代价：每次环境-PCG 迭代在 B-IPC 里便宜 5.4×、3.9×、2.9×。这是批处理效应，不是单环境实现更快：B = 1 时 B-IPC 只有 CGQIPC 的 1.31×、1.25×、0.69×。在大批时，一个宽批共享索引表和矩阵结构，各求解阶段一起执行；在完全相同的同步块压缩输入上，B-IPC 每步发出的 warp 指令少 74.9%，DRAM 流量少 75.5%。</p>
+<div class="tablewrap"><table class="t-dec"><thead><tr><th>基准</th><th class="num">牛顿次数少</th><th class="num">每次牛顿的 PCG 少</th><th class="num">每次环境-PCG 迭代便宜</th><th class="num">三者相乘</th><th class="num">报告的加速</th></tr></thead><tbody>
+<tr><td>块压缩</td><td class="num">1.55×</td><td class="num">≈ 1×</td><td class="num">5.4×</td><td class="num">8.4×</td><td class="num">8.4×</td></tr>
+<tr><td>布料压缩</td><td class="num">1.9×</td><td class="num">1.34×</td><td class="num">3.9×</td><td class="num">9.9×</td><td class="num">10.0×</td></tr>
+<tr><td>Franka 折布</td><td class="num">1.65×</td><td class="num">≈ 1×</td><td class="num">2.9×</td><td class="num">4.8×</td><td class="num">4.9×</td></tr>
+</tbody></table></div>
+<div class="note" id="n6"><span class="lab">读者注 6 · 加速分解自洽</span><p>上表“三者相乘”是我算的：1.55 × 5.4 = 8.37，1.9 × 1.34 × 3.9 = 9.93，1.65 × 2.9 = 4.79，和报告的 8.4×、10.0×、4.9× 一致（各因子本身是四舍五入的）。lockstep 的“已经快 6.9×、6.0×、3.9×”是最佳比值除以 refill 增益：8.4/1.21 = 6.94，10.0/1.67 = 5.99，4.9/1.26 = 3.89。另外附录 I 图 12c 给每个环境步的 PCG 次数 33、24、69，5.5 节给每次牛顿的 PCG 次数 14.8、10.2、26.8，相除得每步牛顿 2.23、2.35、2.57 次，和 5.2 节的 2.23、2.38、2.56 对得上。所以三个基准里“变便宜”贡献了大头（2.9–5.4×），“少做”只贡献 1.55–2.5×。</p></div>
+<p><b>只给按环境决策不够。</b>作者改了 CGQIPC，让平铺场景里每个环境有自己的牛顿和 PCG 停止判断和线搜索。改后的牛顿次数和 B-IPC 很接近（每个环境步 2.23、2.39、2.49 次，B-IPC 是 2.23、2.38、2.56），但 CGQIPC 只快了 1.05×、1.20×、1.09×；B-IPC 仍快 8.0×、8.5×、4.5×。原因是平铺场景仍然对所有环境做接触检测、组装和预条件构建，直到最后一个环境收敛。结论：主要结果来自“让独立的数值进度和一次宽的、共享结构的执行相容”，不是只改停止测试。</p>
+<div class="note" id="n7"><span class="lab">读者注 7 · “只改停止测试”那组数自洽，但它也暴露了 CGQIPC 的一个耦合</span><p>8.0 × 1.05 = 8.4，8.5 × 1.20 = 10.2，4.5 × 1.09 = 4.9，和主结果对得上（布那项差 2%，在配对中位数的误差内）。附录 I 有一个容易被略过的发现：即使每个环境各自判断，在平铺场景里一个环境的轨迹仍然依赖邻居（块 0.16 mm、布 1.1 mm 的中位偏差），原因是 MAS 预条件的子域把不同环境的顶点混在一起，发布版 CGQIPC 也是这样；换成块 Jacobi 预条件，平铺场景就能像重跑一样复现单独跑的结果。也就是说，“平铺多个环境进一个场景”这种常见做法本身就违反 C1，B-IPC 把 MAS 层级放进模板、按环境建簇，才避免了它。</p></div>
+
+<h3 id="s5-3">5.3 和其他 GPU 仿真器比较</h3>
+<p><b>libuipc。</b>公开的单场景 GPU IPC 库，MAS 预条件 PCG。作者把两种压板移植到它的 Python 接口，几何、材料、控制、d̂、摩擦、牛顿和 PCG 容差、线搜索预算、预条件都相同，像使用者那样批处理：平铺进一个场景、一个进程里多个 world、2 到 48 个 MPS 进程，共 118 种配置。只有 libuipc 报告为预算内收敛的步才算，所有末态都通过它自己的相交检查。最好的配置（16 进程 × 32 块压缩、16 × 8 布料压缩）是 4,369 和 2,056 环境步/秒，是 CGQIPC 最佳的 1.02× 和 1.38×；B-IPC 快 8.2× 和 7.3×。两边都用 libuipc 自己更松的默认值（ε_v = 0.05 m/s、PCG 容差 10⁻³、块 Jacobi 预条件），B-IPC 仍快 3.7× 和 6.0×。</p>
+<div class="note" id="n8"><span class="lab">读者注 8 · 表 3、5.2、5.3 的比值核对</span><p>对 libuipc：35,862/4,369 = 8.21，14,960/2,056 = 7.28。libuipc 对 CGQIPC：4,369/4,294 = 1.017，2,056/1,495 = 1.375。对 CGQIPC 最佳单场景（表 5 第一行最大值 2,745、582、864）：35,862/2,745 = 13.06，14,960/582 = 25.70，6,562/864 = 7.59。MPS 把上限抬高：4,294/2,745 = 1.56，1,495/582 = 2.57，1,356/864 = 1.57，即正文的 1.6–2.6×。单环境 CGQIPC 对 libuipc：217/137 = 1.58，229/135 = 1.70。全部对得上。</p></div>
+<p><b>Taccel。</b>独立开发的 Warp IPC 系统，有仿射体和按环境的 CG 归约。作者把它当作完整系统对比，不是对批处理设计的隔离测试，因为两边的预条件、精度和实现都不同。在 Taccel 自己的插销基准和块压缩上，各自最佳批大小下 B-IPC 每秒完成 53.1× 和 41.7× 的环境步（RTX PRO 6000）。插销通过了基准原有的跨系统响应门限。块压缩上这个门限在大批时没有意义：Taccel 批量跑的轨迹和它自己单独跑的轨迹相差 8.5–21 mm；B = 1 时两个系统在 5 mm 门限内一致，B-IPC 批量和单独跑的轨迹相差 0.05 mm 以内。所以块压缩用各自系统的完成、跟踪和翻转检查，在相同牛顿容差下比。显存也限制了 Taccel：B = 4,096 时 70 GiB，B = 6,144 时显存耗尽；B-IPC 在 B = 8,192 时只用 12.8 GiB。</p>
+<div class="fig" id="fig8"><span class="lab">图 8 · 原文第 10 页 · <a href="https://arxiv.org/html/2611.39802v1#S5.F8">看原图 ↗</a></span><p>(a) 横向对数条形图：B-IPC 对 Taccel 的吞吐比，插销 53.1×、块压缩 41.7×。(b) 块压缩的峰值显存随批大小变化：Taccel 的曲线很快爬升，在 B = 6,144 处标“OOM”，碰到 96 GB（89.4 GiB）的上限；B-IPC 的曲线贴着底部，B = 8,192 时 12.8 GiB。</p></div>
+<p><b>NVIDIA Newton。</b>Newton 对可变形体用 VBD，对关节体用 STEEL，罚函数式接触、单精度。模型和求解器都和 IPC 不同，单个设置下的吞吐比会把数值精度和执行代价混在一起，所以作者在五个随机输入的场景上比较“误差-吞吐”曲线：两种压板、线缆抓放、布吊床里的方块、Franka 折布，各自对照自己收敛或加密的参考解。压板上 B-IPC 的默认设置既更快又更接近自己的参考：快 3.1× 和 4.8×，误差 2.0 和 2.8 mm，VBD 是 3.3 和 7.9 mm。粗精度可以接受时 VBD 可以更快，在约 14–15 mm 误差处超过 B-IPC 最快的配置。机器人例子也是取舍，不是全面胜出：线缆上 Newton 更准（1.4 mm 对 2.6 mm），但 B-IPC 默认快 7.1×，比 Newton 达到同等精度的最便宜配置快 3.6×；布块场景和折布上 B-IPC 默认快 2.8× 和 4.5×，成功率 100% 和 98%，Newton 默认 73% 和 77%。</p>
+<div class="fig" id="fig9"><span class="lab">图 9 · 原文第 11 页 · <a href="https://arxiv.org/html/2611.39802v1#S5.F9">看原图 ↗</a></span><p>五个双对数面板：纵轴是 128 个留出环境的 90 分位误差（mm），横轴是回合/秒，越靠右下越好。圆点是 B-IPC 的配置（容差扫描连线），菱形是 Newton；大标记是默认，圆环是精度匹配的配置，空心是成功率低于 90% 的配置（标了部分成功率，如 83%、4%、14%、0% 等）。虚线连接配对的配置并标中位吞吐比：(a) 块压缩 3.1×，(b) 布料压缩 4.8×，(c) 线缆 7.1× 和 3.6×，(d) 布块 2.8×，(e) 折布 4.5×。压板上的误差是相对各自的参考解，(c)–(e) 是任务误差。</p></div>
+<div class="note" id="n9"><span class="lab">读者注 9 · 基线是谁写的</span><p>几点读的时候要记住，都是我的看法：(1) 主基线 CGQIPC 是作者所在公司 Genesis AI 的内部实现，尚未开源；论文用它是因为它和 B-IPC 数值等价（C3），能干净地隔离“批处理组织”的效果。独立的锚点是公开的 libuipc，比值（8.2×、7.3×）和对 CGQIPC 的比值同一量级，这让主结论可信不少。(2) Taccel 的牛顿循环有一部分在闭源核心里（收敛范数、线搜索、刚度自适应），作者无法检查；Taccel 达到牛顿上限的步也被接受，这对 Taccel 有利（附录 D）。53× 这个数混合了预条件、精度、牛顿行为和实现差异，附录 G 换成同样的块 Jacobi 预条件后仍是 66× 和 44×，作者把剩下的差距归于 Taccel 约 3 倍的牛顿次数、批处理和实现。(3) Newton 用的是一个开发分支（dylanturpin/newton-collab，commit f6fc82a8），Franka 折布场景在 Newton 里原控制下完全折不成，作者在 16 个开发环境上重新设计了场景（附录 B）。这些作者都写明了，但“53×”“4.5×”这样的数更像完整系统之间的对比，不是批处理设计本身的贡献。</p></div>
+
+<h3 id="s5-4">5.4 质量和批不变性</h3>
+<p><b>C1 批不变性。</b>每个任务选 192 个探针环境，分别在 B = 1、64、4,096 下跑，其他环境被重新随机化、在随机步重置或停用；再在另一个进程里跑一次 B = 1，都从预设容量开始。舍入不固定时，1,728 次探针运行里没有一次和它的第一次 B = 1 逐位相同，连第二次 B = 1 也不相同。除了这种舍入效应，检测不到批组成的影响（192 个探针上的两样本检验 p ≥ 0.30）。B = 4,096 时末态 RMS 差的中位数在三个任务上是 0.27 µm、14.5 µm、11 mm；B = 64 和第二次 B = 1 是 0.29–0.32 µm、14.9–15.1 µm、11–12 mm。把 CGQIPC 的容差收紧十倍，同样 192 个环境的变化是 0.13、1.13、12 mm。所以在压板上，批处理对轨迹的扰动只有参考实现自身容差敏感度的 0.2% 和 1.3%。Franka 折布是混沌的：仅舍入就让最终的折叠变化了“十倍容差变化”的 92%。</p>
+<p>到任务结果层面，批处理带来的变化不超过重跑：单独跑和放进 B★ 批（邻居重新随机化、重置）之间，成功与否翻转的比例是 2,048 个抓方块回合中 3.0–3.1%、1,024 个插销中 5.7–6.9%、256 个线缆布线中 0–0.4%；两次单独跑之间是 3.7%、6.0%、0.4%。翻转率之差在 ±2 个百分点的等效边界内为零（附录 H）。</p>
+<p>混沌任务的末态看不出小于舍入散布的耦合，所以作者还逐次迭代比较：邻居从极端状态开始、每轮牛顿前被重新随机化或停用、甚至装着 NaN 和 Inf，压板上 20 步内任何探针的离散决策都没变，迭代点和未扰动的批最多差 1.5 nm，两次未扰动运行之间是 0.9 nm（“投毒测试”）。确定性模式下布料压缩逐位可复现：每个探针在 64、512、2,048、4,096 的批里（refill 和 lockstep）360 步全部和单独跑相同，两次完整的 4,096 批也每步相同。</p>
+<div class="fig" id="fig10"><span class="lab">图 10 · 原文第 12 页 · <a href="https://arxiv.org/html/2611.39802v1#S5.F10">看原图 ↗</a></span><p>(a) 布料压缩上最大顶点偏差随仿真时间变化（192 个探针的中位数，对数纵轴从 10⁻⁷ 到 10¹ mm）：黑线是 B-IPC 对 CGQIPC，橙线是 CGQIPC 在 ε_v 和 ε_v/10 之间，蓝线是单独跑对批 64 和 4,096。黑线和蓝线都在橙线下方。(b) 三个任务各 256 个环境的末态 RMS 差的累积分布：块压缩的曲线在 10⁻⁵–10⁻³ mm 附近，布在 10⁻² mm 附近，Franka 在 10¹ mm 附近，且“B-IPC 对 CGQIPC”和“ε_v 对 ε_v/10”的曲线几乎重合；空心圆标出批 4,096 对单独跑的中位差。</p></div>
+<div class="note" id="n10"><span class="lab">读者注 10 · “0.2% 和 1.3%”怎么来的；C1 是统计意义上的</span><p>0.27 µm / 0.13 mm = 0.0021，14.5 µm / 1.13 mm = 0.0128，即正文的 0.2% 和 1.3%。要注意 C1 在默认构建下是<b>统计等价</b>，不是逐位相同：论文自己测到没有一次运行逐位复现，只是“和自己重跑的差别一样大”。逐位相同要开确定性模式，吞吐是默认的 0.571×，附录 H 把它拆成严格编译 0.89×、与批大小无关的分派 0.84×、固定顺序 0.76×，相乘 0.568，对得上。对需要严格可复现评测的人，这是要付的价钱。</p></div>
+<p><b>C2 严格完成。</b>两种压板上两个系统都没有失败的步；Franka 折布上两个系统都报告了少数用尽线搜索预算的步，提交但不重试，也不计入吞吐；把它们算作完成只改变加速比 0.02%。无相交用一个和求解器碰撞检测完全不共享代码的全局测试检查：250 万个存储状态（768 个公共环境每隔 5 步、每个基准 B★ 下的一整批、所有留出场景），对接触模型里的所有对做精确的边-三角形测试，没有发现相交；所有点-三角形和边-边对的最小距离从不小于求解器在从该状态出发的那一步记录的最小障碍对距离。两个系统在 768 个环境上的障碍带最小对距离都是 0.11 d̂，自接触的落布各层始终相距至少 1.85 mm。</p>
+<div class="fig" id="fig11"><span class="lab">图 11 · 原文第 12 页 · <a href="https://arxiv.org/html/2611.39802v1#S5.F11">看原图 ↗</a></span><p>落布的原始仿真三角形。左：t = 0.6 s 时叠起来的布。右：t = 3 s 时沿卷轴方向的剖面（比例尺 1 cm），能看到多层布紧贴但分开。各层最近 1.85 mm，在 2 mm 障碍距离之内，从不相交。</p></div>
+<p><b>C3 参考等价。</b>B-IPC 和 CGQIPC 浮点求和顺序不同，接触密集的轨迹会放大差异；问题是这些差异是否超过求解器容差本来就允许的范围。在每个任务的环境 0–255（共 768 个）上，B-IPC 和 CGQIPC 的末态差中位数是 0.27 µm、12 µm、11 mm，而仅容差就让 CGQIPC 变化 0.13、1.1、12 mm；768 个环境里有 648 个满足“B-IPC 离 CGQIPC 比 CGQIPC 在 ε_v 与 ε_v/10 之间还近”，其余 120 个附录 H 说明了（119 个是 Franka，两种差同样大）。</p>
+
+<h3 id="s5-5">5.5 加速从哪来</h3>
+<p>在 B★ 处逐个去掉 B-IPC 的组件（图 12a）：</p>
+<ul>
+<li><b>按环境的牛顿控制。</b>去掉它影响最大。没有它，批要一直迭代到每个环境在同一次迭代里都通过测试 (2)，牛顿次数跟最慢的走，B★ 处仅此一项就是每个环境自身次数的 4.1×、8.4×、3.1×（就是式 (4) 的 ρ）。如果已经收敛的环境在自己的线搜索下继续走牛顿步（消融实验就是这样做的），有些步会冲过容差、再次不通过测试，整批测试等得更久：吞吐跌到 B-IPC 的 0.145×、0.0063×、0.040×。这一组是“没有按环境控制的批量求解器”的悲观上界；公平的对照是保留按环境终止、让收敛的环境在同一个核函数里的 lockstep 屏障前等待，代价 1.22–1.72×。这部分是省掉的工作，不是变便宜的工作。</li>
+<li><b>共享模板和环境在最内层的存储。</b>它们降低剩下工作的代价。在完全同步的输入上（消除了牛顿工作量的差异），B-IPC 比 CGQIPC 少发 74.9% 的 warp 指令，DRAM 流量少 75.5%（读少 50.5%，写少 89.7%，B = 128）。给每个环境私有一份模板索引表，吞吐降 3–6%，DRAM 流量多 9–13%。环境在最外层的构建（同一份源码，所有布局相关的选择都偏向它）在 B★ 处两种压板都慢 1.29×（1.293× 和 1.286×），牛顿和 PCG 次数相同；它慢在三个阶段：组装海森、组装预条件的簇矩阵、碰撞粗检测，各慢 1.7–2.1×；PCG 阶段不慢。</li>
+<li><b>低秩接触算子。</b>见读者注 3。</li>
+<li><b>refill 和压缩。</b>在留一实验里，用同一核函数里的 lockstep 屏障替换 refill，在 B★ 处慢 1.22×、1.72×、1.27×，和默认构建的独立 lockstep 路径（1.21–1.67×）差 3% 以内；PCG 尾部压缩再贡献 4–8%。所有优化之后，块压缩上 PCG 占 B-IPC 时间的 44–47%，其他阶段都不超过四分之一，所以每个阶段都必须批量化。</li>
+</ul>
+<div class="fig" id="fig12"><span class="lab">图 12 · 原文第 13 页 · <a href="https://arxiv.org/html/2611.39802v1#S5.F12">看原图 ↗</a></span><p>(a) 留一消融的减速（对数轴），三组柱子：去掉 refill（1.22、1.72、1.27）、去掉 PCG 尾部压缩（1.06、1.08、1.04）、模板索引表改成私有（1.05、1.06、1.03）；面板里注明换成整场景牛顿测试慢 6.9×（块）、159×（布）、25×（Franka）。(b) 同步块压缩输入（B = 128）每个环境步的 DRAM 读写：CGQIPC 83.6 MB，B-IPC 私有索引表 22.9 MB（斜线），B-IPC 20.5 MB。(c) B★ 处每个环境步的 PCG 次数：整场景牛顿终止 248、5,520、1,130，按环境终止 33、24、69（对数轴）。</p></div>
+<p><b>单环境差距。</b>B = 1 时 B-IPC 在两种压板上比 CGQIPC 快 1.31× 和 1.25×，但在 Franka 折布上只有 0.69×、落布上 0.66×：默认构建的核函数为大批调优，小批变体只改线程映射。所以表 3 的加速不是来自更快的单环境求解器，而是来自批的组织方式。</p>
+<p><b>为什么 IPC 受益。</b>这些机制单独看都不是 IPC 独有，但价值取决于求解器。只给 CGQIPC 的平铺场景加按环境终止只多 1.05–1.20×，因为其余阶段仍对整个场景执行。IPC 从完整的组织中受益多，有两个原因：牛顿工作量在环境之间差别大（图 2）；稀疏阶段是访存密集的，共享只读结构、私有值环境在最内层能大幅降低执行代价。这两种效应互相加强，基准上得到 4.9–10.0×，留出场景 5.2–15.4×。</p>
+
+<h3 id="s5-6">5.6 异质性和 refill</h3>
+<p>refill 只有在环境进度不同时才有收益。作者用一个周期接触基准隔离这一点：每个环境反复压、滑、松开（图 13 下行），只改变接触相位在批里怎么分布（图 14c）。所有环境同步接触时，refill 毫无收益，簿记在块上耗 2%、布上耗 8%。接触相位随机时，refill 比 lockstep 快 2.37× 和 2.29×；运动幅度随机时 2.50× 和 2.25×。这些收益超过主基准 B★ 处的 1.21–1.67×，因为周期基准整个窗口都在反复接触。</p>
+<div class="fig" id="fig13"><span class="lab">图 13 · 原文第 13 页 · <a href="https://arxiv.org/html/2611.39802v1#S5.F13">看原图 ↗</a></span><p>留出场景和周期接触基准的渲染。四列：布绕杆被拉、四面体条被仿射夹具压缩并扭转、容器里的软物体、关节仿射体机构压垫子；上行小尺寸、中行大尺寸，都是环境 0 在主要接触时刻。下行：周期块压缩和布料压缩，同一批里同一时刻的两个环境，一个正被压着滑动，一个已抬起。</p></div>
+<div class="fig" id="fig14"><span class="lab">图 14 · 原文第 14 页 · <a href="https://arxiv.org/html/2611.39802v1#S5.F14">看原图 ↗</a></span><p>(a)(b) 40 个块压缩环境完成同一窗口物理步的活动图（深蓝 = 一步的第一轮，蓝 = 在算，灰 = 等待）：lockstep 用 124 轮，refill 用 65 轮，剩下的等待是窗口末尾的排空。上面的<a href="#w-rf">玩具</a>是同类画法。(c) B = 256、720 步下 refill / lockstep 的实测吞吐比：同步 0.98 / 0.92，随机相位 2.37 / 2.29，随机运动 2.50 / 2.25（块 / 布）。(d) 落布：横轴批大小、纵轴环境步/秒，小批时 lockstep 更快，B★ 处略快；点线是 CGQIPC 最佳多进程配置，叉号标出 CGQIPC 单场景失败的位置。</p></div>
+<p><b>压力测试。</b>落布集齐了这个设计不占优的条件：所有环境几步之内先后着地，refill 没有差异可利用；每个环境 12,675 个自由度，几十个环境就占了 GPU 的一大块；着地后每块布叠在自己身上，有上千个自接触对。这里 refill 在 B = 256 时是 lockstep 的 0.97×；两组独立的配对运行里，B-IPC 比 CGQIPC 最佳配置（8 个 MPS 进程 × 16 个环境）快 1.73×（refill）和 1.77×（lockstep）；CGQIPC 单场景在 B &gt; 64 时失败。</p>
+
+<h3 id="s5-7">5.7 通用性和适用范围</h3>
+<p>B-IPC 所有执行阈值都是在上面的基准上调的。为了检验收益是否依赖这种调优，作者生成了 8 个留出场景，分 4 族（布绕杆、四面体条压扭、容器里 3 或 6 个软物体、关节仿射体机构压垫），每族一小（780–1,707 自由度）一大（3,585–7,302 自由度），都有自接触和按环境的控制变化，320 步。场景和参数在任何测量之前就固定了。B-IPC 用一个没有按场景挑选的容量预设跑全部 8 个（开启增长；一个场景增长过一次，重试的步在计时窗口内）。所有分派规则和阈值冻结，两边都在最佳配置下，B-IPC 在 8 个场景上全部胜出：小尺寸 6.2–15.4×，大尺寸 5.2–9.4×。</p>
+<p><b>什么时候赢。</b>受控的布料扫描把环境大小和异质性分开（图 15b）。接触随机时，对 CGQIPC 的加速从 768 自由度的 17.7× 降到 2,883 的 10.0×、12,675 的 5.8×，到 49,152 自由度时为 1.0×：一个环境已经占满 GPU，细布每个环境约有 129,000 个活跃自接触对。接触同步时到 12,675 自由度仍有 5.6–7.8×，因为同步的接触相位并不让各环境的牛顿和 PCG 工作量相同；异质性在小分辨率上再多给 1.8–2.3×，在 12,675 时几乎不加。自接触多、PCG 主导的负载即使网格一样大也收益更少：65² 布料压缩快 5.8–5.9×，同分辨率的落布只快 1.8×；着地后落布每次牛顿要约 92 次 PCG，压缩只要 12–13 次，而每次迭代在 B-IPC 里只便宜 1.5×，不是 5.4×。经验法则：几千自由度以内、进度各异的可变形环境收益最大，约 6–18×；到一万自由度左右仍有约 5–9×；单个环境占满 GPU 或求解被每环境的自接触工作主导时优势缩小。</p>
+<div class="fig" id="fig15"><span class="lab">图 15 · 原文第 15 页 · <a href="https://arxiv.org/html/2611.39802v1#S5.F15">看原图 ↗</a></span><p>(a) 留出场景的最佳对最佳加速（小 / 大）：条压扭 15.4× / 9.4×，容器里的软物体 9.6× / 6.8×，机构压垫 7.4× / 9.0×，布绕杆 6.2× / 5.2×（这个对应是我按 PDF 里文字的坐标排的）。(b) 布料压缩网格 16²、31²、65²、128²（768 到 49,152 自由度）的加速曲线，随机接触和同步接触两条，都随分辨率下降、在 128² 处接近 1×。(c) 所有场景的加速对每环境自由度的散点：基准、留出场景、三种尺寸的落布（三角形）、扫描点，整体随自由度下降。</p></div>
+<div class="note" id="n11"><span class="lab">读者注 11 · 自由度的算法</span><p>表 3 和 5.7 节的自由度都能从网格推出来：块 9×9×5 = 405 个顶点 × 3 = 1,215；布料压缩 31×31 = 961 个顶点 × 3 = 2,883；Franka 布 25×25 = 625 × 3 = 1,875，加 12 个仿射体 × 12 = 144，共 2,019；落布 65×65 × 3 = 12,675；扫描里 16² × 3 = 768，128² × 3 = 49,152。三角形数：30×30 格 × 2 = 1,800，24×24 × 2 = 1,152，64×64 × 2 = 8,192；块 8×8×4 个立方格 × 6 = 1,536 个四面体。全部对得上。注意布料压缩的“31×31”指顶点，图 5 的 Franka 折布写“25×25 的布”也指顶点（24×24 格）。</p></div>
+
+<h3 id="s5-8">5.8 显存和启动</h3>
+<p>显存随批大小线性增长。B = 2,048 时 Franka 折布分配 21.4 GiB（设备峰值 22.3 GiB），其中共享模板 1.2 MiB，私有状态 4.8 GiB，按任务预设容量的接触存储 16.6 GiB；如果每个环境私有一份模板，还要多 2.5 GiB。从小容量开始增长能把 Franka 的接触存储降到 4.0 GiB，但增长期间 0.65% 的步尝试要重放，吞吐降到固定容量模式的 0.79×；块和布对应 0.99× 和 0.70×。核函数按场景模板编译一次：Franka 折布的核函数编译约 3 分钟（166–186 s），全部缓存后从进程启动到第一个计时步 8 s。</p>
+<div class="note" id="n12"><span class="lab">读者注 12 · 显存账</span><p>1.2 MiB + 4.8 GiB + 16.6 GiB ≈ 21.4 GiB，对得上。接触容量占了 78%，私有状态每个环境约 4.8 GiB / 2,048 ≈ 2.4 MB；模板 1.2 MiB 只存一份，若每个环境一份就是 2.5 GiB，所以共享模板省的显存不多，主要省的是带宽（5.5 节：改成私有索引表，DRAM 流量多 9–13%）。对 Taccel：12.8 GiB / 70 GiB = 0.18，即正文的“不到五分之一”，而且 B-IPC 那边批还大一倍。32 位下标的限制（约 10⁴ 个环境）在这里也看得到：Franka 的预设接触项缓冲在 B = 4,096 时超出范围，只能改用增长容量（图 7c 的那个点）。</p></div>
+
+<h2 id="s6">6 应用</h2>
+<p>仿真吞吐只是手段，用户要的是评估好的策略、优化好的动作或训练好的控制器。三个应用都端到端测量：B-IPC 和 CGQIPC 在同一 GPU 上跑同一任务、同一算法、同样的设置和质量门限；CGQIPC 用最快的“健康”配置（筛选运行没有原生错误或卡死）。墙钟时间包括策略推理、观测和奖励计算、重置和优化器更新。应用用每个任务自己的迭代预算，<b>不是</b>第 5 节的严格 C2 契约；两边用同样的任务级预算和对截断步的处理，容量溢出一律重放。</p>
+<h4>表 4 · 端到端应用结果（<a href="https://arxiv.org/html/2611.39802v1#S6.T4">看原表 ↗</a>）</h4>
+<div class="tablewrap"><table class="t-t4"><thead><tr><th>任务（质量：B-IPC / CGQIPC）</th><th class="num">B-IPC</th><th class="num">CGQIPC</th><th class="num">增益</th><th class="num">每动作步数</th><th class="num">refill / lockstep</th></tr></thead><tbody>
+<tr><td colspan="6"><b>评估吞吐，不做路径追踪（回合/秒；几何平均 8.7×）</b></td></tr>
+<tr><td>抓方块（86.8% / 86.9%）</td><td class="num">84–91</td><td class="num">6.8–7.0</td><td class="num">12.7×</td><td class="num">5</td><td class="num">1.53</td></tr>
+<tr><td>插销（96.0% / 97.1%）</td><td class="num">12.2–13.1</td><td class="num">1.95</td><td class="num">6.4×</td><td class="num">12</td><td class="num">1.23</td></tr>
+<tr><td>线缆布线（94.1% / 93.9%）</td><td class="num">5.38</td><td class="num">0.670–0.674</td><td class="num">8.0×</td><td class="num">48</td><td class="num">0.46</td></tr>
+<tr><td colspan="6"><b>评估吞吐，路径追踪相机（回合/秒）</b></td></tr>
+<tr><td>ALOHA 毛巾，π0（2.3% / 3.5%）</td><td class="num">0.533–0.540</td><td class="num">0.300–0.302</td><td class="num">1.8×</td><td class="num">25</td><td class="num">n/a</td></tr>
+<tr><td>衣物折叠，ACT（61.7% / 58.9%）</td><td class="num">0.036–0.037</td><td class="num">0.038–0.039</td><td class="num">0.95×</td><td class="num">100</td><td class="num">1.09</td></tr>
+<tr><td colspan="6"><b>优化到达目标的时间（分钟；各种子平均）</b></td></tr>
+<tr><td>绳子赶块</td><td class="num">31.9</td><td class="num">239.8ᵃ</td><td class="num">7.5×</td><td class="num">–</td><td class="num">–</td></tr>
+<tr><td>窄门弹弓</td><td class="num">42.5</td><td class="num">239.8ᵃ</td><td class="num">5.6×</td><td class="num">–</td><td class="num">–</td></tr>
+<tr><td>三环穿线</td><td class="num">52.5</td><td class="num">193.0ᵃ</td><td class="num">3.7×</td><td class="num">–</td><td class="num">–</td></tr>
+<tr><td colspan="6"><b>学习到达目标的时间（PPO，到持续 90% 成功的小时数；5 个种子；几何平均 4.7×）</b></td></tr>
+<tr><td>抓方块</td><td class="num">0.52</td><td class="num">3.56</td><td class="num">6.9×</td><td class="num">5</td><td class="num">1.40</td></tr>
+<tr><td>叠布</td><td class="num">1.45</td><td class="num">4.65</td><td class="num">3.2×</td><td class="num">3</td><td class="num">1.00</td></tr>
+</tbody></table></div>
+<p>表注：π0 毛巾和衣物折叠两行在 RTX PRO 6000 上跑，其余在 H100 上。区间是三次配对运行的范围；单个值是中位数，优化时间是各种子平均。评估的增益是配对吞吐比的中位数；学习的增益是 5 个种子中位时间之比（95% bootstrap 区间：抓方块 5.1–9.0×，叠布 1.4–7.5×）；优化是平均时间之比。“持续”指连续三次评估 ≥ 90%。ᵃ 含 CGQIPC 计入的原生错误和卡死时间。优化每个任务 10 个种子，绳子赶块 5 个。</p>
+<div class="note" id="n13"><span class="lab">读者注 13 · 表 4 的增益核对</span><p>用区间中点：抓方块 87.5 / 6.9 = 12.7，插销 12.65 / 1.95 = 6.5（报告 6.4，配对中位数），线缆 5.38 / 0.672 = 8.0，毛巾 0.537 / 0.301 = 1.78，衣物 0.0365 / 0.0385 = 0.95。三项评估的几何平均 (12.7 × 6.4 × 8.0)^(1/3) = 8.66，即 8.7×。优化 239.8 / 31.9 = 7.52，239.8 / 42.5 = 5.64，193.0 / 52.5 = 3.68。PPO 3.56 / 0.52 = 6.85，4.65 / 1.45 = 3.21，几何平均 √(6.9 × 3.2) = 4.70。全部对得上。附录 K 说 CGQIPC 的原生错误和卡死占它搜索时间的 1%、20%、19%，扣掉后优化的时间比是 7.4×、4.5×、3.0×。</p></div>
+<p><b>策略评估。</b>三个观测便宜的冻结策略：一个抓方块的 PPO 策略（16,384 回合）、一个插销的状态专家（4,096 回合）、一个用 64×64 光栅相机的 SARNN 线缆布线策略（256 回合，每个后端 4 次运行）。成功率相差在 1.1 个百分点以内，B-IPC 每秒评估的回合多 6.4–12.7×。异步完成会改变哪些回合先结束（失败的抓方块回合牛顿工作量约是成功的两倍），所以无偏的成功率估计必须等固定集合里的每个回合都结束。按这个标准，B-IPC 把抓方块成功率的置信区间缩到 ±1% 快 3.7×（图 16a）。策略能便宜地服务任意环境子集时 refill 有用：抓方块和插销上比 lockstep 快 1.23–1.53×；线缆布线上反而更慢，因为给很小的活跃子集渲染效率低。</p>
+<p><b>物理不是瓶颈的时候。</b>两个视觉评估说明了仿真加速在哪里传不下去。双臂毛巾任务用视觉 π0 策略，渲染和网络推理占 B-IPC 时间的 75%，物理快 4.0×，整个应用只快 1.8×（图 17）。另一头，LeHome 长袖衣物每个环境 43,632 个自由度，接近一个环境就占满 GPU 的区间，CGQIPC 端到端快 1.05×，和 5.7 节的尺寸扫描一致。</p>
+<div class="fig" id="fig16"><span class="lab">图 16 · 原文第 16 页 · <a href="https://arxiv.org/html/2611.39802v1#S6.F16">看原图 ↗</a></span><p>上排：抓方块、插销、绳子赶块、窄门弹弓、三环穿线、叠布 PPO 的代表性末态渲染（优化三栏是搜索找到的第一个候选）。下排：(a) 冻结策略成功率估计及其 95% Wilson 区间随墙钟时间（对数）变化，B-IPC 的曲线先收窄，标注“±1% 快 3.7×”；(b) 每次独立搜索找到第一个达标候选的时间（点）和每个任务每个后端的平均（条），标注 7.5×、5.6×、3.7×；(c) 叠布 PPO 在 128 块评估布上的成功率随训练时间（平方根刻度），每个后端 5 个种子各一条线，点标出第一次 ≥ 90%，标注“持续 90% 快 3.2×（中位数之比）”。</p></div>
+<div class="fig" id="fig17"><span class="lab">图 17 · 原文第 17 页 · <a href="https://arxiv.org/html/2611.39802v1#S6.F17">看原图 ↗</a></span><p>两个视觉策略评估每回合时间的分解（RTX PRO 6000）。(a) π0 毛巾：B-IPC 每回合 1.86 s，物理 24.1%、渲染 17.3%、推理 57.4%；CGQIPC 3.32 s，物理 54.3%、渲染 10.1%、推理 33.0%。(b) ACT 衣物折叠：B-IPC 27.4 s，物理 99.1%；CGQIPC 26.2 s，物理 95.0%。</p></div>
+<p><b>无导数轨迹优化。</b>接触密集的操作目标对控制参数不连续，所以用 CEM 或 CMA-ES 优化三个开环任务：绳子赶块、窄门弹弓、三环穿线。两个后端用同样的优化器、种子、每代 2,048 个候选和任务门限；B-IPC 把一代作为一批评估，CGQIPC 用最快的健康多进程配置。B-IPC 评估候选快 11.6×、2.9×、3.0×；在配对的独立搜索里，到达目标快 7.5×、5.6×、3.7×。到达目标的时间不一定等于候选吞吐比，因为小的数值差异会改变候选排名，从而改变随机搜索需要的代数。三环穿线两边需要的代数基本相同，弹弓和绳子不同。绳子揭示了一个重要的公平性问题：CGQIPC 的整场景停止测试让多数候选“过度求解”，改变了它们的引导损失；把 B-IPC 容差收紧十倍就能复现那些损失，这种匹配收敛的设置下，同样种子的 5 次搜索仍快 6.8×。</p>
+<p><b>强化学习。</b>用 PPO 从零训练抓方块，并训练一个叠布任务：Franka 抓起、搬运、折叠、松开一块 31×31 的布（图 1），从一个预训练了机械臂控制器的策略开始。两边超参数、种子、评估都相同。抓方块上两边需要的更新次数相近，训练时间跟着样本吞吐走：完整的 B-IPC 循环处理样本快 7.8×，到持续 90% 成功的中位时间快 6.9×（95% bootstrap 5.1–9.0×）。探索中的策略比收敛后的评估策略产生更多样的接触，所以训练采集器从按环境决策和 refill 中获益更多。叠布上物理占 B-IPC 训练循环的 96%。CGQIPC 最佳配置是一个场景铺 32 个环境，平均每步 4.3 次牛顿，B-IPC 是 2.2 次；它 38% 的步在整场景测试未满足时碰到任务的牛顿上限，B-IPC 只有 2.1% 的环境步。完整循环处理样本快 3.8×，refill 本身几乎没贡献，因为一个动作只跨 3 个仿真步。五个种子里，到持续 90% 成功的中位时间快 3.2×（95% 区间 1.4–7.5×）。交叉评估显示两个仿真器上的最终策略成功率相当（附录 K），所以训练收益反映的是更快的数据生成，而不是一个更容易的评估后端。</p>
+<div class="note" id="n14"><span class="lab">读者注 14 · 应用里的比较条件和第 5 节不同</span><p>几处要分开看：(1) 应用不用严格契约 C2，而是任务自己的预算（叠布 PPO：牛顿 6 次、PCG 100 次）。在这个设定下，CGQIPC 叠布训练 38% 的步碰到牛顿上限，B-IPC 2.1%，两边其实在用质量不同的物理数据训练；附录 K 的交叉评估（B-IPC 训的策略在两边 92.7% / 86.9%，CGQIPC 训的 91.9% / 91.1%）说明结果可比，但不完全相同。(2) 叠布 PPO 的区间 1.4–7.5× 很宽，5 个种子下“3.2×”的不确定性大。(3) 绳子赶块上 CGQIPC 需要的代数反而更少（9.8 对 15.0），匹配收敛后只解释了一半差别，另一半作者说“尚未查明”。(4) 线缆布线的 SARNN 策略是在 MuJoCo 里训练的，在 B-IPC 里成功率 94.1%，在原生 MuJoCo 里只有 82.0%（IPC 杆更容易在柱子间滑动）；所以表 4 的“质量”列是两个 IPC 后端之间的对比，不代表和原生仿真器一致。</p></div>
+
+<h2 id="s7">7 讨论与局限，8 结论</h2>
+<ul>
+<li><b>什么时候共享结构有用。</b>B-IPC 面向拓扑重复、规模适中、进度异质的批，也就是机器人回合的区间。三个性质任何一个变弱优势都缩小：环境大到自己就能占满 GPU 时没什么可合并（49,152 自由度时 1.0–1.7×）；接触同步时 refill 无事可做；PCG 主导、自接触多的场景（落布）只快 1.8–2.7×，每次迭代只比 CGQIPC 便宜 1.5×，同网格的压缩是 5.4×。执行模式、核函数变体、批大小目前由静态规则或用户选择，按实测吞吐自动选择可以收回 refill 在同步场景上的几个百分点。</li>
+<li><b>拓扑和容量。</b>一个批共享一个模板，所以所有环境网格必须相同；重网格化、切割、撕裂不在范围内。随机化物体几何的任务要每个物体集合一批，放在不同进程或流里；在几十上百个网格上随机化需要很多模板和编译（不缓存时各约 3 分钟），对模板尺寸泛型的核函数是显然的补救。初始状态、控制、材料、摩擦的变化不受限制。数组下标是 32 位，限制一批约 10⁴ 个所测尺寸的环境；叠布 PPO 采集器在 B = 4,096 时就分配不了接触项数组。</li>
+<li><b>剩下的同步。</b>refill 作用在两轮牛顿之间；一轮之内 PCG 和线搜索仍要等最慢的环境，窗口末尾早做完的环境要空等最后几个（图 14b）。独立的 Krylov 流或能均衡迭代次数的预条件（如 AGIPC）可以消除这部分。更快的单环境求解器可以和这个组织方式叠加。</li>
+<li><b>物理之外。</b>端到端收益受仿真器之外的工作限制：视觉 π0 策略渲染和推理占 75%，收益跌到 1.8×；批量渲染和批量推理可以补上。叠布 PPO 物理占 96% 但一个动作只跨 3 步，refill 不加分。PPO 采集器里 refill 只在一个控制步内起作用，每个环境每次更新贡献同样多的转移，所以 refill 只改墙钟、不改样本分布；如果让快的环境多做动作，就会过度代表短的、常常成功的回合。</li>
+<li><b>IPC 之外。</b>同样的组织可能适用于其他结构重复、嵌套数据相关迭代的求解器：带罚函数接触的隐式有限元、GPU 运动生成器里批量的增广拉格朗日轨迹优化（cuRobo 用共享迭代次数）、内点法、对同一场景多个变体的设计优化和灵敏度分析（如可微 IPC）。式 (4) 的 ρ 可以指示 lockstep 的迭代次数差异有多大，但实际收益还取决于半满轮次的代价、共享结构的机会和内存行为。</li>
+</ul>
+<p>结论：机器人学习需要很多“看起来一样、行为不同”的仿真。B-IPC 把这一点变成性能：共享回合的共同部分，私有每条回合的独特部分；关键不只是按环境停止，而是让独立进度和一次宽的、共享结构的执行相容。</p>
+<div class="note" id="n15"><span class="lab">读者注 15 · 和大模型推理里的“连续批处理”对照</span><p>论文相关工作专门引了 Orca（迭代级调度）、vLLM（PagedAttention）和 Thinking Machines 的“批不变核”。对照起来：refill ≈ 连续批处理（一个请求生成完就换进新请求，不等整批）；共用容量 c、溢出时只回滚一个环境再扩容 ≈ KV cache 按需分配；R2“所有归约按环境分段” ≈ 批不变核（同一请求的结果不随批里有谁而变）；“默认构建不逐位相同、确定性模式慢 0.57×”也和 LLM 推理里打开确定性的代价是同一类问题。不同点是 IPC 的每一“步”内部还有三层嵌套循环（牛顿、线搜索、PCG），每一层都有数据相关的出口，所以要把同样的原则推到每一层。这个类比是我的理解，论文只在相关工作里列了这些文献。</p></div>
+
+<h2 id="app">附录 A–K</h2>
+<h3 id="apA">A · CGQIPC 配置搜索</h3>
+<p>CGQIPC 的线性求解器是按连通分量分块的 PCG：每次牛顿把海森矩阵拆成连通分量，各自测试收敛，把收敛的分量从稀疏乘、预条件和向量更新里掩掉。表 5 列出 CGQIPC 在三个基准上跑过的每一种配置：单场景（P = 1，不用 MPS）和 P 个 MPS 进程各 K 个平铺环境。K 翻倍直到配置失败、连续两个点低于该曲线目前最好值的 90%，或 PK 超过 4,096；B-IPC 的批大小用同样规则，上限 16,384。MPS 下 CGQIPC 偶有启动故障（299 次里 7 次），重试一次，记录全部保留；布料 8×16 两次都故障。筛选运行在最佳中位数 3% 以内的配置都做了三轮计时。布料上 16×8 和 24×4 在噪声内打平（1,495 和 1,490）。表 6 列出 libuipc 在两种压板上的全部 118 种配置；超过 16 个进程放不下，因为每个 libuipc 实例即使一个环境也占约 4.6 GB 显存。一个进程里的多个 world 不能并发：用 libuipc 默认的 CUDA Graph PCG 时线程会中止，关掉 Graph 捕获后四个 K 环境的 world 不比一个 4K 环境的场景快。表 5、表 6 的全部数字已放进上面的<a href="#w-f7">图 7 重画</a>（勾选显示），原表见 <a href="https://arxiv.org/html/2611.39802v1#A1.T5">表 5 ↗</a>、<a href="https://arxiv.org/html/2611.39802v1#A1.T6">表 6 ↗</a>。</p>
+<h3 id="apB">B · Newton 对比的参数</h3>
+<p>两个后端读同样的网格（块：405 个顶点、1,536 个四面体；布：31×31 顶点、0.3 m）、同样的工具路径、国际单位。块在 VBD 里用稳定 Neo-Hookean 和 B-IPC 的拉梅参数（E = 10⁵ Pa、ν = 0.4、1,000 kg/m³），无阻尼。布用同样的面密度（0.4 kg/m²），二面角弯曲刚度拟合 B-IPC 的二次弯曲能；膜刚度（7,000 N/m）按 B-IPC 应变限制 Baraff–Witkin 膜的最大拉伸标定，因为按小应变能量匹配时 VBD 的布在压下会拉伸 3.7 倍。摩擦 μ = 0.5、ε_f = 10⁻² m/s；VBD 接触距离等于 d̂ = 2 mm，名义接触刚度 10⁵ N/m 等于 B-IPC 的初始障碍刚度。除布膜外没有为了吻合调参。VBD 的默认设置是 10 个子步 × 10 次迭代；曲线扫 1–20 子步、2–50 次迭代、5 种接触刚度（每种压板 125 种配置）。B-IPC 的牛顿容差从 10⁻³ 扫到 3·10⁻¹ m/s。所有 Newton 运行用开发分支 dylanturpin/newton-collab 的 commit f6fc82a8。线缆（FR3 机械臂把 0.38 m、19 段的线缆放到目标）和布块场景（从 20×20 的布吊床里取出 0.25 kg 的块）是那个分支的例子，作者在 Newton 侧改了六处（扭转刚度和阻尼置零、每个环境自己抽输入、逆运动学预计算成两边共享的关节目标表等）。折布在 Newton 里用原场景的控制一次也没折成，于是在 16 个开发环境上重新设计（垫块变窄、夹爪 3 N、按落定的布角修正抓取点）。IPC 参考是 B-IPC 在 h/4、ε_v = 10⁻³ m/s。VBD 在布料压缩上加密子步不收敛：20 子步 × 100 次迭代离它自己的参考 42 mm。图 18 把压板配置画在 IPC 参考下：VBD 的参考解本身离 IPC 参考 6.3–11.6 mm（块）、6.9–13.8 mm（布），VBD 默认在 12.3 和 11.8 mm，B-IPC 默认 2.0 和 2.8 mm。</p>
+<div class="fig" id="fig18"><span class="lab">图 18 · 原文第 22 页 · <a href="https://arxiv.org/html/2611.39802v1#A2.F18">看原图 ↗</a></span><p>两张误差-吞吐图（块压缩、布料压缩），误差改成相对 IPC 参考的 90 分位。一条水平色带标出 VBD 各刚度参考解离 IPC 参考的距离；圆环是和 VBD 默认匹配的 B-IPC 配置；配对比值标注 3.7×、3.1×（块）和 7.0×、4.8×（布）。</p></div>
+<h3 id="apC">C · 基准场景和控制量</h3>
+<p>表 7 给出场景和每个环境的控制量：块压缩的推子接触点偏移 U[−15, 15] mm、压深 U[8, 15] mm、滑动 U[20, 40] mm、方向 U[0, 2π)、时间偏移 U{0, …, 20} 步，推子在第 60 + j 步接触、120 + j 步前压、240 + j 步前滑、300 + j 步前抬起；布料压缩接触点偏移 U[−50, 50] mm、压深 U[2, 4] mm；Franka 折布脚本化的 13 个关键帧、启动延迟 U{0, …, 10} 步；落布的初始平移、高度和面外鼓起速度随机，所有环境约在第 9 步触地。每个环境的随机数来自以 e 为键的计数器式随机流，所以在任何批大小、两个系统里看到的输入都相同。每种压板每 16 个环境有一个“困难”环境（最大压深和滑动）。</p>
+<h3 id="apD">D · Taccel 对比的求解器设置</h3>
+<p>表 8：两边用同样的回合池、时间步、材料、接触参数和牛顿容差（10⁻² m/s）；差别在线性求解器（MAS-PCG 对块 Jacobi CG）、预算执行方式（B-IPC 用尽即失败；Taccel 的牛顿上限是插销 40、块压缩 20，达到即接受）、线性容差（10⁻⁴ 对 10⁻⁵）、线性预算（1,024 对 500）、精度（FP64 + FP32 MAS 对 FP64）、接触存储（预设对 2²³ 对、按需增长）。把 Taccel 的 CG 预算改成 40，块压缩上它从 485 升到 1,042 环境步/秒（B-IPC 仍快 19.3×）。</p>
+<h3 id="apE">E · 吞吐账</h3>
+<p>多进程配置的计时窗口从第一个进程开始到最后一个进程结束（共同起跑屏障后），起跑偏差（中位 3 ms）计入。每次环境-PCG 迭代的墙钟 = 所有阶段总时间 ÷ 环境-PCG 迭代总数；CGQIPC 按每个环境实际做的 PCG 次数算，碰到任何上限的场景步不计入任何环境。按 CGQIPC 的最佳打包方式跑 B-IPC，迭代次数相同（差 0.5% 以内），B-IPC 快 1.90×、1.54×、1.18×。两个系统在最佳配置下的剖析把每次迭代的优势定位在预条件施加（便宜 2.5–4.3×）、内积和向量更新（22–38×：整批每次迭代 5 个融合核函数，对比每个进程约 9 个）、每次牛顿的工作（4.0–5.9×），而不在稀疏算子（0.36–1.18×）。<b>误差匹配：</b>相对收敛到 ε_v/100 的参考，B-IPC 在 ε_v 下末态 RMS 误差 146 µm 和 1.1 mm，CGQIPC 单环境一样，CGQIPC 的最佳打包是 39 µm 和 0.22 mm（整场景测试让已收敛的环境继续迭代）；B-IPC 在 ε_v/5 时降到 24 和 53 µm，吞吐 25,215 和 7,347，仍是 CGQIPC 最佳打包的 5.9× 和 5.0×。<b>等宽比较：</b>CGQIPC 每次环境-牛顿迭代的时间随平铺数 K 下降后趋平（块：K = 32 时 140 µs，1,024 时 63.6 µs）；B-IPC 在 B = 32、128、1,024 时 106、45、15.4 µs，B★ 时 12.5 µs。困难环境的位置（每 16 个一个、随机、去掉或全部挤进一个平铺场景）最多改变加速比 3.6%。</p>
+<h3 id="apF">F · libuipc 对比细节</h3>
+<p>libuipc 会把要求的障碍刚度换成自己按场景算的值，用投影的完整障碍海森，布弯曲的离散也不同。B = 1 时 libuipc 是 137 和 135 环境步/秒，CGQIPC 的 0.63× 和 0.59×（B-IPC 284 和 285）：它每步牛顿次数更少，但由主机驱动，每次代价约两倍。libuipc 末态和 B-IPC 差 0.28 和 0.88 mm 的中位数，CGQIPC 在 ε_v 和 ε_v/10 之间是 0.13 和 1.2 mm。在 libuipc 自己的松默认值下块压缩比值降到 3.7×，因为 libuipc 在这个容差下多数步只做一次牛顿，而 B-IPC 和 CGQIPC 至少两次。</p>
+<h3 id="apG">G · Taccel：批依赖和求解工作量</h3>
+<p>H100 上比值是 57.2× 和 51.4×；Taccel 从 RTX PRO 6000 换到 H100 只快 1.6×，低于显存带宽之比，说明它受内存流量、启动和主机工作限制。块压缩上 Taccel 单独跑两次最多差 0.36 mm，批量跑两次末态最多差 0.6 mm，但批量和单独跑的轨迹差 8.5–21 mm，并随批大小变化（两个回合在 B = 2、16、256、4,096 时：0.000、6.8、5.7、14.8 mm 和 6.2、7.1、8.8、20.9 mm），把碰撞缓冲固定为 2²⁵ 对后仍有 10–21 mm。也就是说 Taccel 不满足 C1。求解工作量上，接触密集段 Taccel 的块 Jacobi CG 每次牛顿要 330 和 93 次迭代，B-IPC 的 MAS-PCG 是 14 和 26 次；但换成 Taccel 的块 Jacobi 预条件，B-IPC 仍快 66× 和 44×，再用 Taccel 的 CG 停止规则和预算约 39× 和 25×。剩下的差距来自牛顿行为（Taccel 约多 3 倍牛顿次数）、批处理和实现。</p>
+<h3 id="apH">H · 批不变性和契约测试</h3>
+<p>192 个探针上，批量跑对第一次单独跑的末态 RMS 差：90 分位块 2.2 / 1.4 µm（B = 64 / 4,096），布 158 / 172 µm，Franka 18.8 / 22.4 mm；两次单独跑之间 1.4 µm、207 µm、19.7 mm；99 分位和最大值也同一量级。KS 检验和单侧 Mann–Whitney 检验都检测不到差别（p ≥ 0.60 和 p ≥ 0.30）。任务结果翻转率之差 −0.6、+0.3、−0.2 个百分点，90% 区间 [−1.1, −0.1]、[−0.8, 1.5]、[−0.5, 0.1]，在事先定的 ±2 点等效边界内（每个任务两个单侧检验 p ≤ 0.008，Bonferroni 后 p ≤ 0.023）。“投毒测试”：8 个探针和处于极端状态（5 m/s 撞地、多压 3 cm、关节目标加倍）、每轮重新随机化或停用、或装 NaN/Inf 的邻居同批，没有探针变成非有限值，每个 NaN 邻居都失败；压板上 20 步（41–42 次牛顿）内探针的牛顿和 PCG 次数、活跃集、线搜索和 CCD 结果完全相同。事先定规则的重复测试在布料压缩上报告了 p = 0.03 的差别，作者查明是把单独跑和批量跑的对照混在一起造成的（事后比较投毒批和未投毒批 p = 0.41）。确定性模式：布料压缩上 192 个探针在各种批里 360 步全等，两次 4,096 批的 1,474,560 个环境步全等；吞吐 0.571×。无相交：所有 8,192 个环境里最小接触距离 0.105 d̂。稳定 Neo-Hookean 允许单元翻转，两个系统里前 256 个块压缩环境中同样 4 个（1.6%）各翻转 45 步，都是 20 mm 压深的困难环境。</p>
+<h3 id="apI">I · 归因细节</h3>
+<p>容量模式：两边都从小容量增长时加速比是 8.3×、7.1×、3.9×；都用预设是 8.4×、10.1×、4.9×（CGQIPC 的填充也固定时 9.1×、15.3×、7.3×）。refill 轮数账见读者注 4。整场景牛顿测试的消融里，已收敛环境继续走的牛顿步有 0.35–4.7% 冲过容差再次不通过，PCG 工作从 33 升到 248、24 到 5,520、69 到 1,130 次每环境步。CGQIPC 的按环境决策补丁约 950 行、改 29 个文件；平铺场景仍要跑到最后一个环境收敛，牛顿次数是环境自身需要的 1.49×、1.70×、1.60×；每次环境-PCG 迭代是 B-IPC 的 7.4×、8.3×、4.6×（发布版是 5.4×、3.9×、2.9×）。存储布局：最外层构建在组装上慢 1.76× / 1.90×，簇矩阵组装 1.73× / 1.77×，粗检测 2.00× / 2.11×，但 PCG 是 0.95× / 0.83×、簇矩阵求逆 0.77× / 0.70×（即更快）；核函数微基准里同等 DRAM 字节下 PCG 一次迭代慢 1.30× / 1.43×（可达带宽从 2.1 降到 1.6 TB/s）。共享九个 BSR 和 MAS 索引字段在 B = 4,096 时省 544 MB。阶段占比：PCG 44–47%，预条件构建 21%，组装 14%，碰撞检测 13–15%，CCD 和线搜索约 4%。</p>
+<h3 id="apJ">J · 适用区间细节</h3>
+<p>分辨率扫描：同步接触时按环境决策在布料压缩上到 2,883 自由度仍省 1.45–2.2× 的 PCG 次数（12,675 时 1.1×），每次迭代便宜 3.6–5.4×。49,152 自由度时布边长（2.4 mm）和 d̂（2 mm）差不多，平铺状态下每个环境也有约 129,000 个活跃自接触对；接触随机时 B-IPC 的环境在批量 PCG 循环里失去同步，同样的工作要多 1.6 倍的循环次数，而每次循环的代价和还剩几个环境无关，这就是 4.4 节说的剩余同步；此时随机接触 1.03×，同步接触 1.66×。落布着地后每个环境约 1,300–1,500 个活跃自接触对；CGQIPC 单场景在 B &gt; 64 时失败，因为它的边-边碰撞遍历用尽了固定大小的栈。</p>
+<h3 id="apK">K · 应用细节</h3>
+<p>启动：把两边启动时间都算上，抓方块估计到 ±1% 在热缓存下快 2.9×、冷启动 1.3×（不算启动 3.7×）。截断步：策略评估里牛顿截断的步在 B-IPC 抓方块上占 0.0009%，插销三千一百万分之一，线缆没有，LeHome 衣物 1.3%。优化里 B-IPC 7.61 亿个环境步中 37 个被截断，CGQIPC 5,800 万个场景步中 60 个；CGQIPC 按场景测试收敛，所以每个截断步丢掉场景里全部 16 个候选。叠布 PPO 的 5 次 B-IPC 运行 9,700 万个环境步里有 36 个接触缓冲溢出，都回滚重放。最快的健康 CGQIPC 打包：抓方块 16×8，插销 16×64，线缆 4×128，衣物 16×1。LeHome 官方评估器在 Isaac Sim 6.0 上跑（策略原本的 5.1 跑不了作者的驱动）：ACT 策略在 B-IPC 两次运行 60 回合成功 30 和 22 次，官方 31 次，逐回合一致 25/60（Cohen κ = −0.17），两次 B-IPC 之间 40/60（κ = 0.33）。弹弓上 CGQIPC 平均要 48.0 代，B-IPC 29.0 代，但单次搜索差别太大（B-IPC 1 到 64 代），不显著。绳子上两边的引导损失秩相关 0.92、0.83、0.97，但差异大于各自重跑的差异；收紧 B-IPC 容差十倍后能复现 CGQIPC 的损失，此时 B-IPC 吞吐降到 0.60 倍。找到的候选只是搜索结果不是证书：放回一批里重新仿真，三环穿线在两个后端都再次达标，弹弓只在 B-IPC 上达标，绳子在两边都不达标。叠布 PPO：一个 32 环境的场景每个样本要比 B-IPC 的 512 个环境多 16 倍的策略和环境调用；交叉评估见读者注 14。</p>
+
+<div class="note" id="n16"><span class="lab">读者注 16 · 读下来能确定的和不能确定的</span><p><b>能确定的：</b>正文、表格、图注、附录之间的数字我核对了 40 多处（读者注 1、5、6、7、8、10、11、12、13），没有发现矛盾；论文自己把不利的情形（落布、LeHome 衣物、49,152 自由度、同步接触、单环境 Franka 0.69×）都写进了正文。<b>不能确定的：</b>代码、CGQIPC 和基准场景都没公开，所有吞吐数字目前都无法复现；CGQIPC 是作者公司的内部基线，独立参照只有 libuipc（两种压板）和 Taccel（完整系统对比）；所有实验在 H100 和 RTX PRO 6000 两种高端卡上做，消费级显卡（显存、FP64 吞吐低得多）上的表现没有数据。表 1 精度用 FP64 状态和 PCG，消费级卡 FP64 吞吐很低，可能改变“访存主导”的判断（我的推断，论文没有讨论）。</p></div>
+
+<h2 id="notes">读者注汇总</h2>
+<ol class="notes">
+<li><a href="#n1">图 1 的数字</a>：2,048 个环境加起来对；这一刻平均 3.40 次牛顿，lockstep 要陪跑到 6 次，轮数比 1.77。</li>
+<li><a href="#n2">式 (2) 换成长度</a>：压板阈值 0.167 mm，Franka 0.5 mm。</li>
+<li><a href="#n3">低秩因子省了多少</a>：12×r 对 12×12；每次牛顿省 2.8× 和 2.0×；合并排序只有 50 次以上 PCG 才划算。</li>
+<li><a href="#n4">轮数比远大于实际加速</a>：尾部轮次只花满轮的 1–5%；收益来自每轮的固定开销。</li>
+<li><a href="#n5">图 7 重画的读数</a>：B = 1 的 284、285，B★ 的三个值，refill/lockstep 和最大值都对得上。</li>
+<li><a href="#n6">加速分解</a>：1.55 × 5.4 = 8.4，1.9 × 1.34 × 3.9 = 9.9，1.65 × 2.9 = 4.8；大头是“变便宜”。</li>
+<li><a href="#n7">只改停止测试</a>：数字自洽；平铺场景里 MAS 子域跨环境，本身就违反 C1。</li>
+<li><a href="#n8">比值核对</a>：13.1、25.7、7.6、8.2、7.3、1.02、1.38、1.6–2.6 全部对得上。</li>
+<li><a href="#n9">基线是谁写的</a>：CGQIPC 是作者公司的内部基线；libuipc 是独立锚点；Taccel、Newton 是完整系统对比。</li>
+<li><a href="#n10">0.2% 和 1.3%</a>：C1 在默认构建下是统计等价；逐位相同要付 0.57× 吞吐。</li>
+<li><a href="#n11">自由度的算法</a>：表 3 和扫描的自由度、三角形、四面体数都能从网格推出。</li>
+<li><a href="#n12">显存账</a>：接触容量占 78%；模板共享省带宽多于省显存；32 位下标在 Franka 4,096 时已触到。</li>
+<li><a href="#n13">表 4 增益核对</a>：几何平均 8.7× 和 4.7× 都对；扣掉 CGQIPC 的错误时间，优化比降到 7.4、4.5、3.0。</li>
+<li><a href="#n14">应用里的条件不同</a>：不用 C2；叠布 PPO 区间 1.4–7.5×；绳子代数差只解释一半；SARNN 在原生 MuJoCo 只有 82%。</li>
+<li><a href="#n15">和连续批处理的对照</a>：refill ≈ continuous batching，R2 ≈ 批不变核（我的理解）。</li>
+<li><a href="#n16">能确定和不能确定的</a>：数字内部一致；代码和基线未公开，消费级显卡没有数据。</li>
+</ol>
+
+<h2 id="links">链接表</h2>
+<div class="tablewrap"><table class="t-links"><thead><tr><th>名称</th><th>是什么</th><th>主页 / 代码</th><th>论文</th></tr></thead><tbody>
+<tr><td>B-IPC</td><td>本文</td><td><a href="https://roushelfy.github.io/b-ipc/">项目页</a>（代码“Coming soon”）</td><td><a href="https://arxiv.org/abs/2611.39802">arXiv 2611.39802</a></td></tr>
+<tr><td>IPC</td><td>增量势接触，本文执行的数值模型</td><td><a href="https://ipc-sim.github.io/">ipc-sim.github.io</a></td><td>Li 等 2020，ACM TOG 39(4)</td></tr>
+<tr><td>libuipc</td><td>公开的 GPU IPC 库，独立基线</td><td><a href="https://github.com/spiriMirror/libuipc">spiriMirror/libuipc</a></td><td>v0.0.29（论文引用的版本）</td></tr>
+<tr><td>CGQIPC</td><td>libuipc 的 CUDA Graph 版，主基线和数值参考</td><td>Genesis AI，未发布</td><td>–</td></tr>
+<tr><td>GIPC / StiffGIPC</td><td>libuipc 的前身；Gauss–Newton 障碍海森、MAS 预条件</td><td>–</td><td>Huang 等 2024，ACM TOG 43(2)；2025，ACM TOG 44(3)</td></tr>
+<tr><td>MAS 预条件</td><td>多级加性 Schwarz，B-IPC 原样复用</td><td>–</td><td>Wu、Wang、Wang 2022，ACM TOG 41(4)</td></tr>
+<tr><td>Taccel</td><td>Warp 写的 IPC + ABD 触觉仿真，对比对象</td><td>–</td><td>Li 等 2025，NeurIPS</td></tr>
+<tr><td>Newton</td><td>NVIDIA 的 GPU 物理引擎（VBD + STEEL），对比对象</td><td><a href="https://github.com/newton-physics/newton">newton-physics/newton</a></td><td>VBD：Chen 等 2024，ACM TOG 43(4)</td></tr>
+<tr><td>Genesis</td><td>作者团队的通用物理引擎</td><td><a href="https://github.com/Genesis-Embodied-AI/genesis-world">Genesis-Embodied-AI/genesis-world</a></td><td>–</td></tr>
+<tr><td>Taichi</td><td>Quadrants 的来源</td><td><a href="https://github.com/taichi-dev/taichi">taichi-dev/taichi</a></td><td>Hu 等 2019，ACM TOG 38(6)</td></tr>
+<tr><td>Madrona</td><td>面向数据的多世界引擎，同类思路</td><td>–</td><td>Shacklett 等 2023，ACM TOG 42(4)</td></tr>
+<tr><td><a class="ds" href="https://github.com/haosulab/ManiSkill">ManiSkill3</a></td><td>抓方块 PPO 策略的来源</td><td><a href="https://github.com/haosulab/ManiSkill">haosulab/ManiSkill</a></td><td>Tao 等 2025，RSS</td></tr>
+<tr><td>LeHome</td><td>长袖衣物折叠任务和 ACT 策略</td><td>–</td><td>Li 等 2026，arXiv 2604.22363</td></tr>
+<tr><td>Orca / vLLM</td><td>连续批处理、PagedAttention（读者注 15）</td><td><a href="https://github.com/vllm-project/vllm">vllm-project/vllm</a></td><td>Yu 等 2022，OSDI；Kwon 等 2023，SOSP</td></tr>
+</tbody></table></div>
+
+<footer><p>精读是我读 arXiv 2611.39802v1 后的整理，不是作者的官方内容。原文：Zhaofeng Luo、Xinyu Lu、Lalit Jayanti、Alexis Duburcq、Tsun-Hsuan Wang、Yi-Ling Qiao、Minchen Li，《Sharing Structure, Not Decisions: Batched Incremental Potential Contact for Robot Rollouts》，arXiv 2026，许可为 arXiv 非独占分发。本页不含原图；图 7 是我按 PDF 矢量路径读数、用附录表 5 标定后重画的，表 5、表 6 的点直接取自原表；示意图和 refill 玩具模拟是我画的，玩具里的数据是随机抽的。</p></footer>
+</div>
+<a class="totop" href="#toc">目录</a>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']], tags: 'none' },
+  svg: { fontCache: 'global', mtextInheritFont: true },
+  options: { enableMenu: false }
+};
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="b-ipc/widgets.js" defer></script>
+</body>
+</html>
