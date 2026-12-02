@@ -20,6 +20,14 @@
 <h2 id="list">逐节精读</h2>
 <div class="papers">
 <article class="paper">
+<p class="t"><a href="papers/robouniverse-10k.html">RoboUniverse-10K：用万级自动 Real-to-Sim 沙盒把 Agentic Robotics 推入规模化时代</a></p>
+<p class="en">RoboUniverse-10K: Toward the Scaling Era of Agentic Robotics via Real-to-Sim Environments</p>
+<div class="meta"><span>arXiv 2611.31002v1</span><span>清华 · Einsia.AI · 北大等</span><span>2026-12-02 读</span></div>
+<p class="d">把真实示教视频自动转成 10,807 个 Isaac Sim 可执行仿真环境（单臂 Franka 4,132 + 双臂 AgileX 6,675），封进 Harbor 容器沙盒（仅暴露受限感知/控制工具，评测时隐藏真值脚本），划出 500 题零样本评测集 RoboUniverse-Verified。表 2 呈现清晰两极断层：前沿闭源代理 GPT-6.2 Astra（85.8%）与 Claude Opus 5.5（76.8%）远超开源模型（最高 DeepSeek V4.1 Flash 仅 10.0%）；用 GPT-6 Astra 轨迹（0.79B token）做 SFT 的 RoboUniverse-35B-A3B 将 Qwen3.6-35B-A3B 从 0.8% 拉到 21.2%（单臂 40.5% 逼近 GPT-6.1 Sol，双臂仅 8.3%）。核算：表 2/3 共 104 格全部反推为精确整数；单臂 Verified 100% 来自 DROID，且显著上采样难任务族；GPT 与其余模型分跑 Codex 与 Claude Code 存在 harness 混杂；仅做了离线 SFT 尚未做在线 RLVR，外部基准与真机迁移均为定性存在性演示。</p>
+<div class="tags"><span class="pill">Agentic Robotics · Real2Sim</span><span class="pill">CC BY 4.0 · 放原图</span><span class="pill rn">12 条注记</span></div>
+<div class="links"><a class="go" href="papers/robouniverse-10k.html">读精读 →</a><a href="papers/robouniverse-10k.html#w-bench">主评测交互图</a><a href="papers/robouniverse-10k.html#w-comp">数据构成交互图</a><a href="https://github.com/Einsia/RoboUniverse-10K">官方代码</a><a href="https://lab.einsia.ai/robo-universe">项目主页</a></div>
+</article>
+<article class="paper">
 <p class="t"><a href="papers/b-ipc.html">B-IPC：一张 GPU 上同时跑几千个无穿透接触仿真，共享结构，不共享决策</a></p>
 <p class="en">Sharing Structure, Not Decisions: Batched Incremental Potential Contact for Robot Rollouts</p>
 <div class="meta"><span>arXiv 2611.39802v1</span><span>CMU · Genesis AI</span><span>2026-12-02 读</span></div>
@@ -597,6 +605,7 @@
 <thead><tr><th>路径</th><th>内容</th></tr></thead>
 <tbody>
 <tr><td><code>index.html</code></td><td>本页：论文列表和写法约定</td></tr>
+<tr><td><code>papers/robouniverse-10k.html</code><br><code>papers/robouniverse-10k/</code></td><td>RoboUniverse-10K 精读（CC BY 4.0，原图 1–13 裁切与 <code>widgets.js</code> 交互评测/数据构成图）</td></tr>
 <tr><td><code>papers/nablamimic.html</code></td><td>∇Mimic 精读（无 PDF 原图；仓库图和重画图在 <code>papers/nablamimic/</code>），11 幕动画在 <code>interactives/nablamimic/</code></td></tr>
 <tr><td><code>papers/b-ipc.html</code><br><code>papers/b-ipc/widgets.js</code></td><td>B-IPC 精读（arXiv 非独占不放原图）：图 7 按矢量读数重画、refill / lockstep 玩具模拟</td></tr>
 <tr><td><code>papers/gan.html</code><br><code>papers/gan/widgets.js</code></td><td>概念专题：GAN 原理，四个交互图（一个在浏览器里真实训练一维 GAN）</td></tr>

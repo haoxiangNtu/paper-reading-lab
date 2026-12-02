@@ -8,6 +8,7 @@
 
 | 论文 | 精读页 | 主题 | 读者注 |
 |---|---|---|---|
+| RoboUniverse-10K: Toward the Scaling Era of Agentic Robotics via Real-to-Sim Environments（[arXiv 2611.31002](https://arxiv.org/abs/2611.31002)，2026-11，CC BY 4.0） | [robouniverse-10k 精读](https://haoxiangntu.github.io/paper-reading-lab/papers/robouniverse-10k.html) | 万级自动 Real-to-Sim Isaac Sim 沙盒（10,307 训练 + 500 Verified 零样本评测），Harbor 隔离架构，11 模型评测与 RoboUniverse-35B-A3B SFT（0.8%→21.2%）。CC BY 4.0 裁切全部 13 张原图，附交互主评测/数据构成图；代码（Apache-2.0）、数据集与权重均已公开。 | 12 条 |
 | Sharing Structure, Not Decisions: Batched Incremental Potential Contact for Robot Rollouts（[arXiv 2611.39802](https://arxiv.org/abs/2611.39802)，2026-11） | [b-ipc 精读](https://haoxiangntu.github.io/paper-reading-lab/papers/b-ipc.html) | 一张 GPU 上批量跑几千个 IPC 仿真：结构只存一份、环境下标放最内层、接触用低秩因子、所有数值决策按环境、做完一步就补进下一步（refill）。对 CGQIPC 4.9–10.0×，对 libuipc 7.3–8.2×。arXiv 非独占，图用文字描述；图 7 按矢量读数重画，另有 refill 玩具模拟。代码未发布。 | 16 条 |
 | Has GPT-6-Astra Achieved Embodied Intelligence?（[arXiv 2610.22471](https://arxiv.org/abs/2610.22471)，2026-10） | [gpt6-astra-embodied 精读](https://haoxiangntu.github.io/paper-reading-lab/papers/gpt6-astra-embodied.html) | 通用大模型不训练、靠上下文学习和 10× 步数当机器人控制器：12 个仿真基准、RoboDojo 上的 harness 消融、8 台真机、下一代基准原则。arXiv 非独占，图用文字描述；表 2、表 13 重画成交互图，附显著性计算器。 | 14 条 |
 | Adaptive Phase-Field-FLIP for Very Large Scale Two-Phase Fluid Simulation（ACM TOG 44(4)，SIGGRAPH 2025，[预印本](https://ge.in.tum.de/download/Adaptive_Phase_Field_FLIP_preprint.pdf)） | [pf-flip 精读](https://haoxiangntu.github.io/paper-reading-lab/papers/pf-flip.html) | 两相 FLIP：密度直接压成相场、MSBG 多分辨率块网格、随机粒子粗化、自适应多重网格柔性 PCG，单台 CPU 工作站跑到 30 亿粒子。式 (12) 疑漏括号，式 (13) 黏性远大于真实值，图 17 按矢量读数重画。ACM 版权，图用文字描述；附 MSBG 代码对照和 Taichi 单相复现对照。 | 14 条 |
@@ -96,6 +97,15 @@
 | 六个操作策略对照（2026-11-25） | [six-policies](https://haoxiangntu.github.io/paper-reading-lab/papers/six-policies.html) | 改动谱系 + 任选两个对比、六张结构图（训练 / 推理切换）、FabricBench 点图 | FabricBench 评测的 ACT、DP、π0.5、GR00T N1、LingBot-VA、Fast-WAM 按 8 个部件逐格对照；外观泛化按“有没有机器人预训练”分两组，构型泛化六个都差。表和交互共用页内 `#six-data`。 |
 | VLA 设计空间（2026-11-24） | [vla-design-space](https://haoxiangntu.github.io/paper-reading-lab/papers/vla-design-space.html) | 部件图（按改动 / 按模型 / 按部件高亮）、6 种接法示意图 | VLA 拆成 8 个部件；15 类常见改动各改哪块；22 个模型总对照表（读表驱动交互）；从 Wall-OSS-0.5 §6 展开；非本站精读的模型只按摘要整理 |
 | 强化学习算法谱系（2026-11-24） | [rl-families](https://haoxiangntu.github.io/paper-reading-lab/papers/rl-families.html) | 页内四个小图：谱系图、PPO 裁剪、Q 高估、三种梯度 | REINFORCE→A2C→TRPO→PPO 和 DQN→DDPG→TD3→SAC→PQL→FastTD3→FastSAC 是同一类可互换的算法；分界在数据复用、策略更新方式、价值学法；PQL、FastTD3 对照原文核对 |
+
+## RoboUniverse-10K 读后要点
+
+- 范式定位：把通用视觉-代码代理接入 Harbor 隔离容器沙盒，在 Isaac Sim 里通过受限感知/控制工具零样本自主规划、调试并完成操作任务；自动 Real2Sim + 多轮视觉/物理 QA 管线将真实示教视频规模化转为 10,807 个任务环境（单臂 Franka 4,132 + 双臂 AgileX 6,675）。
+- 主评测（RoboUniverse-Verified，500 题 = 单臂 200 + 双臂 300）全部 104 格数字均可精确反推回整数成功题数，加权求和严格等于报告总分：前沿阵营 GPT-6.2 Astra（85.8%，429/500）、Claude Opus 5.5（76.8%）、GPT-6 Astra（54.6%）、GPT-6.1 Sol（49.4%）与开源阵营（最高 DeepSeek V4.1 Flash 仅 10.0%）之间存在约 39 个百分点断层。
+- 单双臂剪刀差：四个前沿模型在双臂子集上得分反高于单臂（例如 GPT-6.1 Sol 52.7% 对 44.5%），而弱模型与 SFT 后的 RoboUniverse-35B-A3B 在双臂急剧滑坡（40.5% → 8.3%）；后者固定视觉编码器与对齐层，冻结了 3D 空间感知上限。
+- SFT 增益与边界：用 GPT-6 Astra（Medium）生成的约 17K 条轨迹（0.79B token，约 46.5k token/条，1,500 H100 小时，256k 上下文）蒸馏 Qwen3.6-35B-A3B，总成功率由 0.8% 跃升至 21.2%，超过全部 7 个更大型开源模型；但全文只做了离线 SFT，尚未给出在线 RLVR 结果。
+- 方法核查：GPT 家族跑 Codex、其余模型跑 Claude Code，且推理强度混合（max/xhigh/high），存在 harness 混杂；单臂 Verified 200 题 100% 来自 DROID，且 Verified 相对全量分布显著上采样柔性体与复合难任务；绕过检测 5/304 对应约 2,667 局（小于 7×500），疑似仅覆盖部分弱模型；外部基准（LIBERO-MAX、RoboCasa、RoboTwin 2.0）与真机 Franka 白板绘字仅作定性存在性展示。
+- 开源与对照：论文为 CC BY 4.0（裁切全部 13 张原图）；官方仓库 Einsia/RoboUniverse-10K（Apache-2.0，提交 532745c）、HF 数据集与 RoboUniverse-35B-A3B 权重均已公开；页内附与 Real2Worlds2Real、GPT-6-Astra 具身评测的三篇横向对照表。
 
 ## B-IPC 读后要点
 
@@ -465,6 +475,7 @@ papers/gan.html            概念专题：GAN（交互脚本在 papers/gan/widge
 papers/diffusion-flow.html 概念专题：扩散与流匹配（动画在 papers/diffusion-flow/widgets.js，解析最优去噪器，没有网络；U-Net 三维图在 papers/diffusion-flow/unet3d.js，用 three.js r128）
 papers/six-policies.html   六个操作策略对照（概念专题；交互在 papers/six-policies/widgets.js，数据在页内 #six-data）
 papers/fabricbench.html    FabricBench 精读（原图 1–6 和 widgets.js 在 papers/fabricbench/；没有 3D 动画）
+papers/robouniverse-10k.html RoboUniverse-10K 精读（CC BY 4.0，原图 1–13 与交互评测/数据构成图在 papers/robouniverse-10k/；没有 3D 动画）
 papers/b-ipc.html  B-IPC 精读（arXiv 非独占不放原图；图 7 重画和 refill 玩具在 papers/b-ipc/widgets.js；没有 3D 动画）
 papers/gpt6-astra-embodied.html  GPT-6-Astra 具身评测报告精读（arXiv 非独占不放原图；表 2、表 13 重画和显著性计算器在 papers/gpt6-astra-embodied/widgets.js；没有 3D 动画）
 papers/pf-flip.html  PF-FLIP 精读（ACM 版权不放原图；图 17 重画、相场和块开销交互图、复现截图在 papers/pf-flip/；没有 3D 动画）

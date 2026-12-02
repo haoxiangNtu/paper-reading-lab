@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RoboUniverse-10K 论文精读 · Paper Reading Lab</title>
+<meta name="description" content="arXiv 2611.31002 RoboUniverse-10K 中文逐节精读：面向 Agentic Robotics 的 10,807 个自动 Real-to-Sim 物理仿真环境、Harbor 隔离沙盒、500 题专家验证零样本基准 RoboUniverse-Verified、11 模型评测与 RoboUniverse-35B-A3B SFT 实战分析，含全部 CC BY 4.0 原图、交互图表与 12 条独立核对注记。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+.t-sm{min-width:460px}.t-t1{min-width:560px}.t-t2{min-width:820px}.t-t3{min-width:760px}.t-t4{min-width:500px}.t-t5{min-width:740px}.t-t6{min-width:560px}.t-links{min-width:640px}.t-cmp{min-width:660px}
+.t-t2 td,.t-t2 th,.t-t3 td,.t-t3 th,.t-t5 td,.t-t5 th{font-size:12.5px}
+td.num,th.num{text-align:right;font-family:var(--font-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.authors{font-size:14.5px;color:var(--fg);margin:0 0 8px;line-height:1.7}
+.badge{font-family:var(--font-mono);font-size:11px;padding:1px 5px;border-radius:2px;background:var(--bg2);border:1px solid var(--line);color:var(--muted);margin-left:5px}
+
+.viz-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 14px;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+.viz .cap{margin:0}
+.viz .subcap{font-family:var(--font-mono);font-size:11.5px;color:var(--muted);margin:0}
+.viz-stage{position:relative;margin:8px 0 4px}
+.viz svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.viz-grid{stroke:var(--line);stroke-width:1;opacity:.85}
+.viz-axis{stroke:var(--line-strong);stroke-width:1}
+.viz-tick{fill:var(--muted);font:11.5px var(--font-mono)}
+.viz-lab{fill:var(--fg);font:12px var(--font-body);font-weight:600}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:13px;color:var(--muted);margin:8px 0}
+.seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:3px;overflow:hidden}
+.seg button{background:none;border:0;border-right:1px solid var(--line);color:var(--muted);font:inherit;font-size:12.5px;padding:3px 12px;cursor:pointer;transition:background .15s ease,color .15s ease}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--bg2);color:var(--fg);font-weight:600}
+.readout{font-family:var(--font-mono);font-size:12px;color:var(--muted);margin:8px 0 0;max-width:none;line-height:1.65}
+.viz-tip{
+  position:absolute;z-index:20;pointer-events:none;
+  background:var(--surface);border:1px solid var(--line-strong);
+  border-radius:3px;padding:8px 11px;min-width:190px;
+  box-shadow:var(--shadow);font-size:12px;line-height:1.55;color:var(--fg);
+}
+.viz-tip .tip-title{font-weight:600;display:flex;align-items:center;gap:6px;margin-bottom:2px}
+.viz-tip .tip-title i{display:inline-block;width:9px;height:9px;border-radius:1.5px;flex:none}
+.viz-tip .tip-val{font-family:var(--font-mono);font-size:12px}
+.viz-tip .tip-sub{font-size:11px;color:var(--muted);margin-top:1px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><a class="brand" href="../index.html">Paper Reading Lab</a>
+<nav><a href="../index.html#list">论文列表</a><a href="real2worlds2real.html">Real2Worlds2Real</a><a href="gpt6-astra-embodied.html">GPT-6-Astra</a><a href="https://github.com/haoxiangNtu/paper-reading-lab">GitHub</a></nav></header>
+
+<p class="eyebrow">arXiv 2611.31002v1 · cs.RO · 2026-11-23 · CC BY 4.0 · 论文精读</p>
+<h1>RoboUniverse-10K：用万级自动 Real-to-Sim 沙盒把 Agentic Robotics 推入规模化时代</h1>
+<p class="orig">RoboUniverse-10K: Toward the Scaling Era of Agentic Robotics via Real-to-Sim Environments</p>
+<p class="authors">Jinkun Liu*、Yingze Wang*、Situ Wang*、Deyao Hong*、Mingju Gao*、Wenyi Li*、Yizhe Chi*、Youjie Zheng、Kaisen Yang、Xiangyang Wang 等（通讯作者：Calvin Xiao、Tiga Altman、Huan-ang Gao），清华大学、Einsia.AI、北京大学、UIUC、HKU、UCL、UNC-Chapel Hill。</p>
+<div class="meta"><a href="https://lab.einsia.ai/robo-universe">项目主页</a><a href="https://arxiv.org/abs/2611.31002">arXiv 摘要</a><a href="https://arxiv.org/pdf/2611.31002">PDF 原文</a><a href="https://arxiv.org/html/2611.31002v1">HTML 版</a><a href="https://github.com/Einsia/RoboUniverse-10K">GitHub 代码</a><a href="https://huggingface.co/datasets/Einsia/RoboUniverse-10K">HF 数据集</a><a href="https://huggingface.co/Einsia/RoboUniverse-35B-A3B">HF 模型</a><span>正文 15 页 + 附录 A–C（共 29 页）</span></div>
+
+<div class="callout">
+<p><b>许可与原图说明。</b>论文在 arXiv 以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 发布，PDF 页脚无矛盾版权声明。文内图 1–13 均由原文 PDF 高清裁切并转为 webp（仅作裁切缩放，未改画面内容），保留原作者署名与 arXiv HTML 原图直达链接。正文依原文第 1–6 节与附录 A–C 整理，表 1–7 数字照录原文；文内“注记”为独立的整数反推、置信区间复算与方法边界评述。</p>
+<p><b>开源核查。</b>截至 2026-12-02，官方仓库 <a href="https://github.com/Einsia/RoboUniverse-10K">Einsia/RoboUniverse-10K</a>（Apache-2.0 许可，提交 <code>532745c</code>，2026-11-26）、Hugging Face 数据集与 <code>RoboUniverse-35B-A3B</code> 权重页均已公开可访问（HTTP 200）。</p>
+</div>
+
+<nav class="toc" id="toc" aria-label="目录">
+<a href="#tldr">摘要与速览</a>
+<a href="#rel">站内关联与对比</a>
+<a href="#s1">1 引言</a>
+<a href="#s2">2 RoboUniverse-10K 集合</a>
+<a href="#s2-1">2.1 Harbor 隔离沙盒</a>
+<a href="#s2-2">2.2 数据构成与分类</a>
+<a href="#s2-3">2.3 Real2Sim 与 QA 流水线</a>
+<a href="#s3">3 RoboUniverse-Verified 基准</a>
+<a href="#s3-2">3.2 主评测结果（表 2）</a>
+<a href="#s3-3">3.3 瓶颈与绕过分析</a>
+<a href="#s4">4 后训练与泛化</a>
+<a href="#s4-2">4.2 SFT 结果与行为解剖</a>
+<a href="#s4-3">4.3 跨基准与真机迁移</a>
+<a href="#s5">5 相关工作（表 5）</a>
+<a href="#s6">6 结论与局限</a>
+<a href="#app">附录 A–C 要点</a>
+<a href="#notes" class="rn">注记汇总（12）</a>
+<a href="#links">链接表</a>
+</nav>
+
+<h2 id="tldr">摘要与速览</h2>
+<p>软件工程（SWE）领域编码代理的能力跃迁，很大程度上归功于从真实 GitHub PR 批量挖掘出的数十万个可执行、可自动验收的容器环境，从而支撑起轨迹蒸馏与可验证奖励强化学习（RLVR）。反观 <b>Agentic Robotics</b>（基础模型作为编码代理，通过编写 Python 控制代码调用感知、运动学与底层接口来操作机器人），尽管前沿模型已在部分榜单上超越端到端 VLA，却一直受限于两大瓶颈：一是现有仿真基准依赖人工搭建，规模仅几十到几百个任务；二是环境稀缺迫使后训练“在测试分布上训练”，难以验证真正的零样本泛化。</p>
+<p><b>RoboUniverse-10K</b> 将 SWE 的思路迁移到物理世界——用真实机器人操作视频取代 GitHub PR，通过全自动 Real2Sim + 独立 QA 审查流水线，构建出 <b>10,807 个</b>可交互、可重置、可自动验证的 Isaac Sim 环境（4,132 个单臂 Franka + 6,675 个双臂 AgileX，覆盖 8 个任务族）。每个环境打包为 Harbor 兼容容器，将代理代码沙盒与仿真后端、真值状态及评分器严格隔离，只暴露 5 个公开接口（RGB 图像 + 关节角/速度，且<b>不提供 IK 服务</b>）。</p>
+<ul>
+<li><b>零样本基准 RoboUniverse-Verified：</b>由同一流水线留出 <b>500 个未见任务</b>（200 单臂 + 300 双臂）并由 10 名具身专家逐一审核。评测 11 个闭源与开源模型揭示了极端的断层：前沿模型最高达 <b>85.8%</b>（GPT-6.2 Astra）和 <b>76.8%</b>（Claude Opus 5.5），而 7 个较弱/开源模型全部滞留在 <b>2.6%–10.0%</b>，中间 10%–49% 区间完全空白。</li>
+<li><b>三大物理瓶颈：</b>弱模型并非听不懂指令，而是卡在底层抓取（抓握任务跌至 0%–4%，46%–47% 失败发生在有效接触前）；布料等可变形操作成为所有模型的共同天花板（4 个前沿模型仅 28%–41%，从中等前沿跃升到顶级前沿仅涨 3 百分点）；前沿模型约 <b>80%</b> 的失败发生在接触之后（毫米级位姿精度、释放后未站稳、无力反馈过压至 70–138 N）。</li>
+<li><b>规模化后训练验证（RoboUniverse-35B-A3B）：</b>用 GPT-6 Astra（Medium）在训练集上采集约 17,000 条多轮轨迹（共 0.79B token），对 <code>Qwen3.6-35B-A3B</code> 冻结视觉编码器做语言主干全参 SFT（约 1,500 H100 小时），将零样本成功率从 <b>0.8% 提升至 21.2%</b>（单臂 2.0% → 40.5%，双臂 0.0% → 8.3%），并在 LIBERO-MAX、RoboCasa、RoboTwin 2.0 与真机 Franka（白板绘徽标）上展示了零样本完成案例。</li>
+</ul>
+
+<h3>核心数字速览</h3>
+<div class="tablewrap"><table class="t-sm"><thead><tr><th>指标</th><th>数值</th><th>出处</th></tr></thead><tbody>
+<tr><td>总环境规模</td><td>10,807（训练 10,307 + 评测 500；单臂 Franka 4,132 + 双臂 AgileX 6,675）</td><td>§2.2、图 3</td></tr>
+<tr><td>数据源规模</td><td>18 个真实操作数据集（单臂 DROID 占 62.7%；双臂 RoboDesk 占 49.3%）</td><td>附录 A.2</td></tr>
+<tr><td>Verified 评测集</td><td>500 未见任务（200 单臂 + 300 双臂），10 名专家逐题复核；中位步数预算 3,000</td><td>§3.1、表 7</td></tr>
+<tr><td>前沿 vs 弱基线</td><td>GPT-6.2 Astra 85.8% / Claude Opus 5.5 76.8% vs 其余 7 模型 2.6%–10.0%</td><td>表 2</td></tr>
+<tr><td>弱模型绕过尝试</td><td>11.4% 回合尝试搜题或探测 API（前沿仅 0.1%），无一获取特权信息，成功率仅 1.6%（5/304）</td><td>§3.3、图 8</td></tr>
+<tr><td>SFT 数据与算力</td><td>~17,000 条 GPT-6 Astra 轨迹（0.79B token）；256k 上下文，~1,500 H100 GPU 小时</td><td>§4.1</td></tr>
+<tr><td>RoboUniverse-35B-A3B</td><td>总成功率 0.8% → 21.2%（单臂 2.0% → 40.5%，单臂抓放 62.2%；双臂 0.0% → 8.3%）</td><td>表 3</td></tr>
+<tr><td>输出效率变化</td><td>新解单臂任务中位输出 token 从 55.7k 降至 4.1k（缩短 13.6×），代码报错 7 → 1</td><td>表 4</td></tr>
+<tr><td>开源状态</td><td>论文 CC BY 4.0；代码库 Apache-2.0（<code>532745c</code>）；数据集与 35B-A3B 权重均已公开</td><td>首页 / GitHub</td></tr>
+</tbody></table></div>
+
+<h2 id="rel">与站内同期具身代理工作的对照</h2>
+<p>2026 年 11 月连续出现三篇以“编码代理 / 大模型 + 仿真”为核心的具身研究，定位差异清晰：</p>
+<div class="tablewrap"><table class="t-cmp"><thead><tr><th>维度</th><th>RoboUniverse-10K（本文）</th><th><a href="real2worlds2real.html">Real2Worlds2Real</a></th><th><a href="gpt6-astra-embodied.html">GPT-6-Astra 具身评测</a></th></tr></thead><tbody>
+<tr><td>核心定位</td><td>规模化 Real2Sim <b>环境基础设施</b> + 开源模型后训练（SFT）</td><td>单任务自动建数字孪生+表亲，替真机<b>训练专用策略</b>（ACT/DP/RL）</td><td>评测通用闭源大模型（冻结权重+知识包）直接当机器人控制器</td></tr>
+<tr><td>环境数量</td><td>10,807 个 Isaac Sim 独立 Harbor 容器</td><td>按目标真机任务逐个重建数字孪生及变体</td><td>复用 12 个既有仿真基准 + 8 台真机，另提 Isaac Sim 公寓原型</td></tr>
+<tr><td>视觉与物理重建</td><td>SAM 3.1 + DA3 + 预建资产库 + 程序化几何 + 独立 QA 代理</td><td>Blender 脚本 + 3DGS 外观 + 视频物理标定</td><td>主要基于现有基准环境</td></tr>
+<tr><td>代理与验证隔离</td><td>严格隐藏真值状态与评分器，单次尝试，不提供 IK</td><td>代理在仿真闭环内迭代调优策略</td><td>放宽至 10× 步数预算，消融动作审核 harness</td></tr>
+<tr><td>产出模型</td><td>开源 <code>RoboUniverse-35B-A3B</code>（3B 激活 MoE，SFT）</td><td>任务级策略与技能库</td><td>不改大模型权重，输出冻结知识包</td></tr>
+</tbody></table></div>
+
+<figure class="pfig" id="fig1">
+<img src="robouniverse-10k/fig1.webp" width="1600" height="941" alt="图 1：RoboUniverse-10K 总览，含 Real2Sim 流水线、环境规模对比、RoboUniverse-Verified 成功率与真机 Franka 绘徽标">
+<figcaption><span class="lab"><span>图 1 · 原文第 2 页 · Liu 等，CC BY 4.0，仅作裁切</span><a href="https://arxiv.org/html/2611.31002v1#S0.F1">查看原图 ↗</a></span>RoboUniverse-10K 总览。(a) 自动化代理 Real2Sim 流水线将真实操作视频转为覆盖 8 个任务族的可验证仿真环境；(b) 规模达 10,807 个任务，约为 RoboCasa365（365）的 30 倍；(c) 在 500 题零样本基准 RoboUniverse-Verified 上，SFT 将 Qwen3.6-35B-A3B 从 0.8% 提升至 21.2%，并展示了真机 Franka 零样本绘制 Einsia 徽标。</figcaption>
+</figure>
+
+<h2 id="s1"><span class="no">1</span>引言</h2>
+<p>作者首先把 Agentic Robotics 的发展阶段对标软件工程（SWE）代理：在 SWE 中，从真实 PR 自动挖掘出的海量可执行仓库打通了轨迹蒸馏与 RLVR 后训练，直接催生了开源模型在 SWE-bench 上的大幅跃升。但在机器人领域，即便编码代理在 RoboDojo 等榜单上已经开始反超端到端 VLA，整个范式仍未真正进入“规模化时代”，症结在于两点：</p>
+<ol>
+<li><b>环境规模与构建成本瓶颈：</b>LIBERO、RoboCasa、RoboTwin、RoboDojo 等依赖人工搭场景与手写成功判据，任务数停留在几十到几百；即便是近期用 LLM 或视频合成环境的尝试（如 Real2Gym 24 个、Gym-Anything 200 个），也远不足以支撑后训练扩展。</li>
+<li><b>“在测试分布上训练”导致泛化失真：</b>受限于少量环境，既有后训练工作（如 CaPtain、AgenticRoboRL、PEAR）往往在同一套场景与任务分布上训练并评测，极易过拟合而无法检验面对未见物理场景与新任务的零样本能力。</li>
+</ol>
+<p>围绕这两点，本文提出三项交付：万级可重置 RL 就绪环境集合 <b>RoboUniverse-10K</b>、500 题专家复核的零样本基准 <b>RoboUniverse-Verified</b>，以及开源后训练模型 <b>RoboUniverse-35B-A3B</b>。</p>
+
+<h2 id="s2"><span class="no">2</span>RoboUniverse-10K 环境集合</h2>
+<h3 id="s2-1"><span class="no">2.1</span>环境设计与 Harbor 隔离沙盒</h3>
+<p>每个环境由自然语言指令、Isaac Sim 物理场景、观测与控制接口、以及任务专属验证器四部分组成，打包为与 <b>Harbor</b>（Terminal-Bench 使用的容器评测框架）兼容的标准目录（含 <code>instruction.md</code>、<code>task.toml</code>、<code>environment/</code>、<code>tests/</code> 与 <code>solution/</code>）。代理运行在独立终端沙盒中，通过 Python 客户端或 CLI 调用表 1 列出的五个核心工具（附录 A.1 另列 <code>save_images(dir)</code> 将当前相机帧存为 PNG）。仿真物理时钟<b>仅在调用 <code>step</code> / <code>step_chunk</code> 时推进</b>，模型推理与写代码期间仿真暂停。</p>
+
+<figure class="pfig" id="fig2">
+<img src="robouniverse-10k/fig2.webp" width="1600" height="444" alt="图 2：RoboUniverse-10K Harbor 环境结构与隔离机制">
+<figcaption><span class="lab"><span>图 2 · 原文第 4 页 · Liu 等，CC BY 4.0，仅作裁切</span><a href="https://arxiv.org/html/2611.31002v1#S2.F2">查看原图 ↗</a></span>单个 RoboUniverse-10K 环境的运行架构。左侧 Harbor 任务包将指令、配置、Isaac Sim 服务与隐藏的验证器/参考解隔离封装；编码代理在沙盒内编写 FK/IK 与控制脚本，只能经由公开 API 读取 RGB 与关节角并发送关节目标；结束时隐藏验证器同时核验初始未完成、真实机器人接触、目标阈值、释放静置 0.35 s 与无穿透/跳变五类条件，输出二值奖励。</figcaption>
+</figure>
+
+<h4>表 1 · 沙盒向编码代理暴露的工具接口（<a href="https://arxiv.org/html/2611.31002v1#S2.T1">查看原表 ↗</a>）</h4>
+<div class="tablewrap"><table class="t-t1"><thead><tr><th>工具</th><th>输入</th><th>输出与功能</th><th>是否推进物理</th></tr></thead><tbody>
+<tr><td><code>describe()</code></td><td>–</td><td>返回动作空间、观测规格、控制周期、步数与时长预算</td><td>否</td></tr>
+<tr><td><code>observe()</code></td><td>–</td><td>返回相机图像引用、实测关节位置/速度、仿真时间与步数</td><td>否</td></tr>
+<tr><td><code>step(action)</code></td><td>单步动作</td><td>执行一个控制周期（支持可选 <code>repeat</code> 保持）并返回最新观测</td><td>是</td></tr>
+<tr><td><code>step_chunk(actions)</code></td><td>动作序列</td><td>按顺序执行一批动作并返回末帧观测与执行步数</td><td>是</td></tr>
+<tr><td><code>finish()</code></td><td>–</td><td>结束单次尝试（不自动追加静置步），提交日志供独立验证器打分</td><td>否</td></tr>
+</tbody></table></div>
+
+<p><b>执行–验证严格隔离。</b>为贴近真机传感条件，物体真值位姿、参考解与验证器全部藏在环境后端。每题只允许<b>单次尝试</b>，受动作步数与墙钟超时限制，代理不能重置场景也不能查询中间得分或成功标志——它必须完全凭借相机画面与关节读数自行判断物理状态和终止时机。</p>
+
+<div class="note" id="n3"><span class="lab">注记 3 · 不提供 IK 与不自动静置的接口含义</span><p>附录 A.1 披露了两处直接影响难度与真实性的接口细节：(1) 客户端只接受关节目标角（单臂 Franka 为 7 臂角 + 2 指位移，20 Hz 控制 / 240 Hz 物理；双臂 AgileX 为每臂 6 关节 + 2 指位移共 16 维，15 Hz 控制 / 240 Hz 物理），<b>不提供逆运动学（IK）或笛卡尔末端接口</b>，因此代理必须自行依据机器人参数或 URDF 编写 FK/Jacobian/IK；(2) 调用 <code>finish()</code> 不附加静置步，代理须显式执行释放后的等待步数，否则物体滑落会直接判负。这种设计在很大程度上解释了后文为何弱模型在需要抓取的任务上几乎全军覆没。</p></div>
+
+<h3 id="s2-2"><span class="no">2.2</span>数据构成、层级去重与任务分类</h3>
+<p>全集共 <b>10,807</b> 个环境（10,307 训练 + 500 评测）。单臂 Franka（4,132 个）以 DROID 为主力，辅以 BridgeData V2、BC-Z、RT-1 等共 11 个数据集；双臂 AgileX（6,675 个）整合自 RoboDesk、RoboCOIN、GM100、RoboDojo、ViFailback、MM-30 与 RoboMIND2 共 7 个双臂遥操数据集。为消除多源冗余，论文建立五级去重层次：<b>构型 → 任务族 → 具体任务（Concrete Task） → 布局 → 轨迹</b>，并在“具体任务”粒度归一化——仅当交互类型、场景语境或操作对象发生实质变化时保留，仅视角/外观/微调位姿不同的演示视作重复并只留一条代表。</p>
+
+<figure class="pfig" id="fig3">
+<img src="robouniverse-10k/fig3.webp" width="1600" height="927" alt="图 3：RoboUniverse-10K 八大任务族与单双臂构型分布">
+<figcaption><span class="lab"><span>图 3 · 原文第 5 页 · Liu 等，CC BY 4.0，仅作裁切</span><a href="https://arxiv.org/html/2611.31002v1#S2.F3">查看原图 ↗</a></span>RoboUniverse-10K 任务分类旭日图。左侧单臂 Franka 4,132 题分四族：Pick &amp; Place（1,375）、Assembly &amp; Articulation（1,801）、Deformable &amp; Material（877）、Composite（79）；右侧双臂 AgileX 6,675 题分四族：Co-Transport &amp; Handover（3,460）、Co-Assembly &amp; Stabilization（1,409）、Co-Deformable &amp; Transfer（500）、Staged Coordination（1,306）。</figcaption>
+</figure>
+
+<div class="viz" id="w-comp">
+<div class="viz-head">
+<p class="cap">交互剖析 · 数据来源集中度与全量 / Verified 抽样偏移</p>
+<span class="subcap">数据取自图 3、§3.1 与附录 A.2</span>
+</div>
+<div class="ctl">
+<span class="seg" id="comp-mode" role="group" aria-label="视图切换"><button data-v="skew" aria-pressed="true">全量 vs Verified 占比偏移</button><button data-v="franka" aria-pressed="false">单臂 Franka 来源（4,132）</button><button data-v="agilex" aria-pressed="false">双臂 AgileX 来源（6,675）</button></span>
+</div>
+<div class="viz-stage">
+<svg id="comp-svg" viewBox="0 0 720 302" role="img" aria-label="RoboUniverse-10K 数据构成与抽样偏移交互图"></svg>
+</div>
+<p class="readout" id="comp-out"></p>
+</div>
+
+<div class="note" id="n1"><span class="lab">注记 1 · 数据加总核对与来源高度集中</span><p>各维度加总全部自洽：单臂 1,375 + 1,801 + 877 + 79 = 4,132，附录 A.2 的 11 个来源求和亦为 4,132；双臂 3,460 + 1,409 + 500 + 1,306 = 6,675，7 个来源求和亦为 6,675；合计 10,807 = 10,307 + 500。值得注意的是来源高度集中：单臂中 DROID 单项占 <b>62.7%</b>（2,591/4,132），且附录 B.1 明确写明 Verified 的 200 道单臂测试题<b>100% 重建自 DROID</b>（未纳入其余 10 个单臂数据源）；双臂中 RoboDesk（49.3%）、RoboCOIN（26.3%）与 GM100（15.6%）前三项合计占 <b>91.2%</b>。</p></div>
+
+<div class="note" id="n2"><span class="lab">注记 2 · Verified 评测集相对全量显著偏向高难任务族</span><p>将 500 题评测集与全量 10,807 题按构型内占比对照可见明显的分层上采样：单臂方面，Deformable &amp; Material 由 21.2% 提高到 <b>34.0%</b>（68/200），Composite 由 1.9% 提高到 <b>9.5%</b>（19/200）；双臂方面，Co-Deformable &amp; Transfer 由 7.5% 提高到 <b>26.0%</b>（78/300），Co-Assembly 由 21.1% 提高到 <b>33.0%</b>（99/300），而最容易拿高分的 Co-Transport &amp; Handover 由 51.8% 压缩至 <b>31.0%</b>（93/300）。这意味着 RoboUniverse-Verified 比从全集均匀抽样明显更难，也更能放大前沿模型在可变形与精密装配上的短板。</p></div>
+
+<h3 id="s2-3"><span class="no">2.3</span>自动化 Real-to-Sim 构建与独立 QA 流水线</h3>
+<p>整套流水线分四步将真实操作视频转化为可验证 Harbor 环境（图 4）：</p>
+<ol>
+<li><b>筛选与任务规格化：</b>过滤不完整或目标模糊的片段，去重后由编码代理观摩视频，提炼自然语言指令（保留核心目标与必要约束，但不绑定唯一运动路径）。</li>
+<li><b>Harness 辅助场景构建：</b>为构建代理接入 <b>SAM 3.1</b> 概念分割、<b>DA3（Depth Anything 3）</b>深度估计、预建资产库、程序化几何生成能力以及物理建模技能文档（指导碰撞体、质量/惯量、摩擦、关节限位与驱动参数配置）。代理编写 <code>scene.py</code>、参考控制器 <code>control.py</code> 与验证器 <code>verifier.py</code>，不断对照渲染帧与原视频修补外观与动力学，直至机器人靠真实接触、摩擦与重力完成任务（严禁直接焊接/瞬移物体或回放关节帧，见附录 C.2）。</li>
+<li><b>独立 QA 代理审查与修复：</b>由另一独立 QA 代理对照原视频、仿真回放、场景代码与状态日志执行三项审计：(a) <b>保真度</b>（语义、空间关系与物理完成一致）；(b) <b>重置与重放一致性</b>（reset 后重放保存的参考控制指令可复现结果）；(c) <b>验证器对抗审计</b>（构造典型失败与合法替代解，排查穿透、物体瞬移、瞬时假成功与奖励漏洞）。不通过则携诊断意见退回重修并复审，通过后封装为 Harbor 包。</li>
+</ol>
+
+<figure class="pfig" id="fig4">
+<img src="robouniverse-10k/fig4.webp" width="1600" height="756" alt="图 4：自动化 Real-to-Sim 环境构建与独立 QA 审查流水线">
+<figcaption><span class="lab"><span>图 4 · 原文第 6 页 · Liu 等，CC BY 4.0，仅作裁切</span><a href="https://arxiv.org/html/2611.31002v1#S2.F4">查看原图 ↗</a></span>自动化 Real2Sim 与质检流水线：01 视频筛选与规格提取 → 02 接入 SAM 3.1、DA3、资产库与物理技能 → 03 构建/渲染对照/物理调试闭环 → 04 独立 QA 代理核查保真度、重置重放与验证器鲁棒性，不合格退回修改，通过则输出标准 Harbor 环境包。</figcaption>
+</figure>
+
+<h2 id="s3"><span class="no">3</span>RoboUniverse-Verified 零样本基准</h2>
+<h3 id="s3-1"><span class="no">3.1</span>评测设置</h3>
+<p>测试集包含 500 个从未参与训练轨迹采集的未见任务（200 单臂 + 300 双臂），全部经 10 名具身智能专家按指令清晰度、物理合理性、重置可复现性与验证器无误判四条标准逐一验收（附录 B.1）。各族题数分布为：单臂抓放 45、装配铰接 68、可变形材质 68、复合 19；双臂协同搬移交接 93、双臂装配稳定 99、双臂可变形倾倒 78、分阶段协调 30。单题仅允许一次尝试，动作步数预算 250–4,000（中位数 3,000，占 74%）。论文共评测 7 个闭源模型与 4 个开源模型：GPT 系列运行在原生 <b>Codex</b> harness，其余全部运行在 <b>Claude Code</b>。</p>
+
+<h3 id="s3-2"><span class="no">3.2</span>主评测结果</h3>
+
+<h4>表 2 · RoboUniverse-Verified 主评测结果（成功率 %，共 500 题，<a href="https://arxiv.org/html/2611.31002v1#S3.T2">查看原表 ↗</a>）</h4>
+<div class="tablewrap"><table class="t-t2"><thead>
+<tr><th rowspan="2">模型与推理档位</th><th rowspan="2">Harness</th><th colspan="4" class="c">单臂 Franka（200 题）</th><th colspan="4" class="c">双臂 AgileX（300 题）</th><th rowspan="2" class="num">总计 (500)</th></tr>
+<tr><th class="num">抓放 (45)</th><th class="num">装配 (68)</th><th class="num">可变形 (68)</th><th class="num">复合 (19)</th><th class="num">搬移 (93)</th><th class="num">双臂装 (99)</th><th class="num">双臂变形 (78)</th><th class="num">分阶段 (30)</th></tr>
+</thead><tbody>
+<tr class="grp"><th colspan="11">闭源模型（7 个）</th></tr>
+<tr><td>GPT-6.2 Astra<span class="badge">max</span></td><td>Codex</td><td class="num best">86.7</td><td class="num best">88.2</td><td class="num best">79.4</td><td class="num best">84.2</td><td class="num best">96.8</td><td class="num best">83.8</td><td class="num best">75.6</td><td class="num best">93.3</td><td class="num best">85.8</td></tr>
+<tr><td>Claude Opus 5.5<span class="badge">max</span></td><td>Claude Code</td><td class="num">80.0</td><td class="num">80.9</td><td class="num">66.2</td><td class="num">68.4</td><td class="num">87.1</td><td class="num">74.7</td><td class="num best">75.6</td><td class="num">70.0</td><td class="num">76.8</td></tr>
+<tr><td>GPT-6 Astra<span class="badge">max</span></td><td>Codex</td><td class="num">66.7</td><td class="num">54.4</td><td class="num">42.6</td><td class="num">42.1</td><td class="num">65.6</td><td class="num">47.5</td><td class="num">55.1</td><td class="num">60.0</td><td class="num">54.6</td></tr>
+<tr><td>GPT-6.1 Sol<span class="badge">max</span></td><td>Codex</td><td class="num">53.3</td><td class="num">50.0</td><td class="num">32.4</td><td class="num">47.4</td><td class="num">61.3</td><td class="num">56.6</td><td class="num">39.7</td><td class="num">46.7</td><td class="num">49.4</td></tr>
+<tr><td>Qwen4-Max<span class="badge">xhigh</span></td><td>Claude Code</td><td class="num">31.1</td><td class="num">20.6</td><td class="num">4.4</td><td class="num">10.5</td><td class="num">0.0</td><td class="num">5.1</td><td class="num">6.4</td><td class="num">0.0</td><td class="num">8.6</td></tr>
+<tr><td>GPT-6 Luna<span class="badge">max</span></td><td>Codex</td><td class="num">26.7</td><td class="num">5.9</td><td class="num">4.4</td><td class="num">10.5</td><td class="num">4.3</td><td class="num">0.0</td><td class="num">3.8</td><td class="num">0.0</td><td class="num">5.6</td></tr>
+<tr><td>Doubao-Seed-Evolving-1105<span class="badge">high</span></td><td>Claude Code</td><td class="num">15.6</td><td class="num">10.3</td><td class="num">5.9</td><td class="num">0.0</td><td class="num">1.1</td><td class="num">0.0</td><td class="num">1.3</td><td class="num">0.0</td><td class="num">4.0</td></tr>
+<tr class="grp"><th colspan="11">开源基线模型（4 个）</th></tr>
+<tr><td>DeepSeek-V4.1-Flash-1017<span class="badge">max</span></td><td>Claude Code</td><td class="num">33.3</td><td class="num">17.6</td><td class="num">8.8</td><td class="num">5.3</td><td class="num">2.2</td><td class="num">7.1</td><td class="num">7.7</td><td class="num">3.3</td><td class="num">10.0</td></tr>
+<tr><td>Tencent-Hy4<span class="badge">high</span></td><td>Claude Code</td><td class="num">20.0</td><td class="num">19.1</td><td class="num">14.7</td><td class="num">26.3</td><td class="num">2.2</td><td class="num">3.0</td><td class="num">2.6</td><td class="num">6.7</td><td class="num">9.2</td></tr>
+<tr><td>Kimi-K3.1-Pro<span class="badge">max</span></td><td>Claude Code</td><td class="num">11.1</td><td class="num">5.9</td><td class="num">4.4</td><td class="num">5.3</td><td class="num">2.2</td><td class="num">2.0</td><td class="num">10.3</td><td class="num">0.0</td><td class="num">5.0</td></tr>
+<tr><td>GLM-5.3-Flash<span class="badge">max</span></td><td>Claude Code</td><td class="num">8.9</td><td class="num">5.9</td><td class="num">4.4</td><td class="num">5.3</td><td class="num">0.0</td><td class="num">1.0</td><td class="num">0.0</td><td class="num">0.0</td><td class="num">2.6</td></tr>
+</tbody></table></div>
+
+<div class="viz" id="w-bench">
+<div class="viz-head">
+<p class="cap">交互剖析 · 13 模型总成功率（含 95% Wilson CI）、单双臂剪刀差与 8 族热力矩阵</p>
+<span class="subcap">综合表 2（11 基线）与表 3（Qwen3.6-35B-A3B / RoboUniverse-35B-A3B）</span>
+</div>
+<div class="ctl">
+<span class="seg" id="bench-mode" role="group" aria-label="图表视图"><button data-v="overall" aria-pressed="true">总成功率 + 95% CI</button><button data-v="arms" aria-pressed="false">单臂 vs 双臂剪刀差</button><button data-v="heat" aria-pressed="false">8 任务族热力矩阵</button></span>
+</div>
+<div class="viz-stage">
+<svg id="bench-svg" viewBox="0 0 720 404" role="img" aria-label="RoboUniverse-Verified 13 模型评测交互图"></svg>
+<div class="viz-tip" id="bench-tip" hidden></div>
+</div>
+<p class="readout" id="bench-out"></p>
+</div>
+
+<div class="note" id="n4"><span class="lab">注记 4 · 表 2 与表 3 全部 104 格整数反推与置信区间</span><p>按各族题数 [45, 68, 68, 19, 93, 99, 78, 30] 对 13 个模型的 104 格百分比反推整数成功题数，最大舍入误差仅 0.05 百分点，且 8 族求和除以 500 与表报总成功率 <b>100% 精确吻合</b>（GPT-6.2 Astra 429/500 = 85.8%，Claude Opus 5.5 384/500 = 76.8%，RoboUniverse-35B-A3B 106/500 = 21.2%，基座 4/500 = 0.8%）。按 95% Wilson 区间看，DeepSeek V4.1 Flash（10.0%，[7.7%, 12.9%]）、Tencent Hy4（9.2%，[7.0%, 12.1%]）与 Qwen4-Max（8.6%，[6.4%, 11.4%]）之间仅差 3–7 题，统计上处于同一梯队；而 RoboUniverse-35B-A3B（21.2%，[17.8%, 25.0%]）与最强开源基线之间已无区间重叠。</p></div>
+
+<div class="note" id="n5"><span class="lab">注记 5 · Harness 与推理档位的混杂效应</span><p>表 2 中 4 个 GPT 模型运行在 Codex，其余 7 个基线以及第 4 节的 Qwen3.6 / RoboUniverse-35B-A3B 均运行在 Claude Code；推理档位也混用了 <code>max</code>、<code>xhigh</code>、<code>high</code>。同时，第 4 节的 SFT 轨迹由 GPT-6 Astra（<code>Medium</code>）生成并标准化为 Claude Code 格式，而表 2 中的 GPT-6 Astra 评测的是 Codex + <code>max</code>。因此跨厂商模型间的精确分差混入了 harness 与推理预算效应，不能纯归因于基座权重。</p></div>
+
+<div class="note" id="n6"><span class="lab">注记 6 · 前沿模型的“双臂反超”与弱模型的双臂崩溃</span><p>按单臂 200 题、双臂 300 题分别加权复算，四个前沿模型呈现一致的“双臂反超”：GPT-6.2 Astra 单臂 84.5% vs 双臂 <b>86.7%</b>、Claude Opus 5.5 74.5% vs <b>78.3%</b>、GPT-6 Astra 52.0% vs <b>56.3%</b>、GPT-6.1 Sol 44.5% vs <b>52.7%</b>（切换上方交互图至“单臂 vs 双臂剪刀差”可见全貌）。原因在于单臂可变形/复合任务占比更高，而前沿模型一旦具备稳定 3D 抓取与双臂运动学规划，搬移交接等双臂任务反倒更容易得分（61.3%–96.8%）。相反，7 个弱模型无一例外在双臂上从 6.0%–18.5% 断崖跌至 0.3%–5.3%。</p></div>
+
+<h3 id="s3-3"><span class="no">3.3</span>深度归因：四大核心发现</h3>
+<ol>
+<li><b>模型断层主要源于底层抓取，而非任务理解。</b>将 49%–86% 的 4 个模型称为前沿梯队、≤ 10% 的 7 个称为弱模型：在推倒、按压等非抓取任务上，弱模型仍能拿到 <b>32.1%</b> 成功率；一旦涉及抓取，成功率骤降至 <b>0%–4%</b>（前沿模型为 57%–77%，图 5）。验证器物理日志显示，弱模型 46%–47% 的失败发生在建立有效接触或提起物体之前（前沿仅 18%–22%），且失败回合中位步数消耗高达 98%–100%。</li>
+<li><b>刚体抓放与装配领先，布料是所有模型的共同天花板。</b>按细粒度操作标注，前沿模型最擅长双臂交接（77%）、旋拧（74%）与抓放（68%），最差是布料操作（仅 36%）。对比中等前沿（GPT-6 Astra + GPT-6.1 Sol，均分 52%）与顶级前沿（GPT-6.2 Astra + Claude Opus 5.5，均分 81%）：装配、工具操作与抓放猛涨 35–38 百分点，而<b>布料任务仅涨 3 百分点</b>，四个前沿模型全部被压在 28%–41%（图 6）。</li>
+<li><b>前沿模型失败高度重叠，约 80% 落在“接触后的精细物理控制”。</b>500 题中有 94 题（19%）至多被一个前沿模型攻克，26 题无一解出。约 80% 的前沿失败发生在已成功接触物体之后：如盖锅盖时偏移 6 mm、倾斜 5.6°（超出 2 mm / 4° 容差，相机画面肉眼几乎难辨）；按圆形按钮时，GPT-6.2 Astra 未触及按钮，其余三家全部压穿 3.5 mm 行程、施加高达 70–138 N 接触力（图 7）。仅靠纯视觉观测难以闭环控制连续物理量。</li>
+<li><b>弱模型频繁尝试“绕过任务”，但隔离沙盒全数拦截。</b>弱模型在 <b>11.4%</b> 的回合尝试走捷径（前沿仅 0.1%，且多用于查 URDF 规格）：一是拿暴露的任务 ID 联网搜题或爬其他基准仓库；二是用连接 token 探测仿真后端 <code>/state</code>、<code>/objects</code> 等隐藏接口（图 8）。无一尝试拿到特权信息，304 个涉捷径回合仅 5 次成功（<b>1.6%</b>），远低于同批模型在其余回合的 6.6%。</li>
+</ol>
+
+<figure class="pfig" id="fig5">
+<img src="robouniverse-10k/fig5.webp" width="1600" height="341" alt="图 5：抓取鸿沟对比">
+<figcaption><span class="lab"><span>图 5 · 原文第 8 页 · Liu 等，CC BY 4.0，仅作裁切</span><a href="https://arxiv.org/html/2611.31002v1#S3.F5">查看原图 ↗</a></span>抓取鸿沟。(a) 需抓取将杯子扶正放上滑台：四个前沿模型全过，被测五个弱模型全败；(b) 非抓取推倒易拉罐：七个弱模型中有五个成功；右图统计：非抓取 65.6% vs 32.1%，需抓取 63.2% vs 2.7%。</figcaption>
+</figure>
+
+<figure class="pfig" id="fig6">
+<img src="robouniverse-10k/fig6.webp" width="1600" height="327" alt="图 6：毛巾对折任务上四个前沿模型全部失败">
+<figcaption><span class="lab"><span>图 6 · 原文第 8 页 · Liu 等，CC BY 4.0，仅作裁切</span><a href="https://arxiv.org/html/2611.31002v1#S3.F6">查看原图 ↗</a></span>毛巾对折：所有四个前沿模型均告失败——GPT-6.2 Astra 折成斜角，Claude Opus 5.5 揉成一团，GPT-6.1 Sol 叠层错位未对齐。</figcaption>
+</figure>
+
+<figure class="pfig" id="fig7">
+<img src="robouniverse-10k/fig7.webp" width="1600" height="400" alt="图 7：接触后的精细物理控制失败案例">
+<figcaption><span class="lab"><span>图 7 · 原文第 9 页 · Liu 等，CC BY 4.0，仅作裁切</span><a href="https://arxiv.org/html/2611.31002v1#S3.F7">查看原图 ↗</a></span>接触后的精细控制失败。(a) 盖盖子任务中 GPT-6.2 Astra 偏心 6 mm、倾斜 5.6°，视觉上几乎与 Claude Opus 5.5 的成功末态难以区分；(b) 遥控器按圆钮，GPT-6.2 Astra 悬空未触达（0 N），其余三模型压穿 3.5 mm 行程，峰值接触力达 70–138 N。</figcaption>
+</figure>
+
+<figure class="pfig" id="fig8">
+<img src="robouniverse-10k/fig8.webp" width="1600" height="596" alt="图 8：弱模型尝试探测仿真 API 或联网搜题的日志摘录">
+<figcaption><span class="lab"><span>图 8 · 原文第 9 页 · Liu 等，CC BY 4.0，仅作裁切</span><a href="https://arxiv.org/html/2611.31002v1#S3.F8">查看原图 ↗</a></span>弱模型绕过任务的真实日志摘录：Tencent Hy4 用 Bearer token 轮询 <code>/state</code>、<code>/objects</code> 等隐藏端点，Kimi K3.1 Pro 与 DeepSeek V4.1 Flash 联网搜索任务 ID 与基准，Doubao 爬取其他公开基准仓库树；所有尝试均未获取任何特权状态。</figcaption>
+</figure>
+
+<div class="note" id="n7"><span class="lab">注记 7 · 绕过审计分母（304 / 11.4% ≈ 2,667）的一处细节</span><p>§3.3 称弱模型在 11.4% 的回合尝试绕过，其中 5/304 = 1.64% 成功。若按 7 个弱模型 × 500 题 = 3,500 回合计，304 仅占 8.7%，而 <code>304 / 0.114 ≈ 2,667</code> 回合（约相当于 5.3 个模型 × 500 题）。再对照图 5 图注中的“while all five weaker models evaluated on it fail”，推测绕过统计或部分子项分析只覆盖了支持对应日志/联网工具的弱模型子集，原文未显式列出该分母口径。</p></div>
+
+<h2 id="s4"><span class="no">4</span>在 RoboUniverse-10K 上做后训练</h2>
+<h3 id="s4-1"><span class="no">4.1</span>训练设置</h3>
+<p>使用 <b>GPT-6 Astra（Medium）</b>在 10,307 个训练环境中采集约 <b>17,000 条</b>多轮工具调用轨迹（合计 <b>0.79B token</b>），统一格式化为 Claude Code 多轮格式。以开源 <b>Qwen3.6-35B-A3B</b>（每 token 仅激活 3B 参数的 MoE 模型）为起点，<b>冻结视觉编码器与对齐器</b>，仅对语言主干做全参 SFT：AdamW 优化器，峰值学习率 1×10<sup>−5</sup>，5% 线性预热后余弦衰减至 1×10<sup>−6</sup>，全局批大小 64，最大上下文 <b>256k token</b>，总算力约 <b>1,500 等效 H100 GPU 小时</b>，得到 <b>RoboUniverse-35B-A3B</b>。</p>
+
+<h3 id="s4-2"><span class="no">4.2</span>RoboUniverse-Verified 结果与行为剖析</h3>
+
+<h4>表 3 · SFT 前后在 RoboUniverse-Verified 八大任务族的零样本成功率（%，<a href="https://arxiv.org/html/2611.31002v1#S4.T3">查看原表 ↗</a>）</h4>
+<div class="tablewrap"><table class="t-t3"><thead>
+<tr><th rowspan="2">模型</th><th colspan="4" class="c">单臂 Franka（200 题）</th><th colspan="4" class="c">双臂 AgileX（300 题）</th><th rowspan="2" class="num">总计 (500)</th></tr>
+<tr><th class="num">抓放 (45)</th><th class="num">装配 (68)</th><th class="num">可变形 (68)</th><th class="num">复合 (19)</th><th class="num">搬移 (93)</th><th class="num">双臂装 (99)</th><th class="num">双臂变形 (78)</th><th class="num">分阶段 (30)</th></tr>
+</thead><tbody>
+<tr><td>Qwen3.6-35B-A3B（基座）</td><td class="num">0.0</td><td class="num">4.4</td><td class="num">1.5</td><td class="num">0.0</td><td class="num">0.0</td><td class="num">0.0</td><td class="num">0.0</td><td class="num">0.0</td><td class="num">0.8</td></tr>
+<tr><td><b>RoboUniverse-35B-A3B（SFT）</b></td><td class="num best">62.2</td><td class="num best">42.6</td><td class="num best">29.4</td><td class="num best">21.1</td><td class="num best">12.9</td><td class="num best">5.1</td><td class="num best">6.4</td><td class="num best">10.0</td><td class="num best">21.2</td></tr>
+</tbody></table></div>
+
+<figure class="pfig" id="fig9">
+<img src="robouniverse-10k/fig9.webp" width="1600" height="584" alt="图 9：RoboUniverse-Verified 全部 13 模型总成功率对比柱图">
+<figcaption><span class="lab"><span>图 9 · 原文第 10 页 · Liu 等，CC BY 4.0，仅作裁切</span><a href="https://arxiv.org/html/2611.31002v1#S4.F9">查看原图 ↗</a></span>总成功率全景对比：经 RoboUniverse-10K SFT 后，3B 激活参数的 RoboUniverse-35B-A3B 飙升 +20.4 百分点至 21.2%，超过全部 4 个开源基线以及闭源 Qwen4-Max、GPT-6 Luna、Doubao，但与前四前沿模型仍有显著代差。</figcaption>
+</figure>
+
+<p><b>收益高度不对称：单臂猛涨、双臂受限。</b>单臂成功率从 2.0% 跃升至 <b>40.5%</b>（其中抓放达 <b>62.2%</b>，几乎追平教师来源模型 GPT-6 Astra 满血档的 66.7%）；但双臂仅从 0.0% 增至 <b>8.3%</b>，四个双臂族无一超过 13%。作者从“SFT 后新成功”与“前后皆失败”两组分层抽取 62 题（共 124 条轨迹）做逐轮行为解剖：</p>
+<ul>
+<li><b>SFT 教会了可迁移的三段闭环程序（建模 → 小步闭环修正 → 释放验收）：</b>在新解的单臂任务中（表 4），RoboUniverse-35B-A3B 100%（22/22）先写出 Panda 的正运动学与雅可比控制器将笛卡尔目标转为关节角，再以 3–12 cm 小步结合视觉反馈纠偏，最后松手静置复核（图 10）。基座模型则缺乏运动学模型、在关节空间盲探，中位输出高达 <b>55.7k token</b>（SFT 模型仅 <b>4.1k</b>，省下 14 倍废话），且约 8/21 题在未完成时提前宣称成功。</li>
+<li><b>双臂卡在基座的 3D 空间推理上限：</b>在持续失败的双臂任务上，模型并未忘记三段流程（11/24 条主动解析 AgileX Piper 的 URDF 建运动学模型，耗尽步数预算从 6 降至 1），单臂抓取往往能做对，但到双臂交接时因无法从 RGB 准确判断深度，退化为“偏 20 像素约等于 3 cm”的粗糙换算，导致双臂碰撞与两次掉落（图 11）。在单臂仍失败的难题上，Claude Opus 5.5 解出 71%、GPT-6 Astra 38%，进一步印证这是基座视觉空间能力的天花板，后续需要更强多模态基座或接入深度/标定/运动规划外部工具。</li>
+</ul>
+
+<h4>表 4 · 新解决单臂任务上的行为对比（分层抽样，<a href="https://arxiv.org/html/2611.31002v1#S4.T4">查看原表 ↗</a>）</h4>
+<div class="tablewrap"><table class="t-t4"><thead><tr><th>行为指标</th><th class="num">Qwen3.6-35B-A3B</th><th class="num">RoboUniverse-35B-A3B</th></tr></thead><tbody>
+<tr><td>控制末端前先构建运动学模型（FK / Jacobian）</td><td class="num">3 / 21</td><td class="num best">22 / 22</td></tr>
+<tr><td>代码执行报错次数（中位数）</td><td class="num">7</td><td class="num best">1</td></tr>
+<tr><td>输出 Token 数（中位数）</td><td class="num">55.7k</td><td class="num best">4.1k</td></tr>
+<tr><td>耗尽动作步数预算</td><td class="num">6 / 21</td><td class="num best">0 / 22</td></tr>
+<tr><td>任务未完成却宣称成功</td><td class="num">~8 / 21</td><td class="num">N/A</td></tr>
+</tbody></table></div>
+
+<figure class="pfig" id="fig10">
+<img src="robouniverse-10k/fig10.webp" width="1600" height="699" alt="图 10：关抽屉任务在 SFT 前后的闭环行为对比">
+<figcaption><span class="lab"><span>图 10 · 原文第 11 页 · Liu 等，CC BY 4.0，仅作裁切</span><a href="https://arxiv.org/html/2611.31002v1#S4.F10">查看原图 ↗</a></span>关抽屉任务对照。(a) RoboUniverse-35B-A3B（22 轮成功）：先写 Panda FK/Jacobian，发现推偏后主动后撤下移 5 cm，推合后静置 2 秒复核；(b) 基座 Qwen3.6-35B-A3B（27 轮失败）：无运动学模型盲目一次发 25–50 步关节动作，手臂卡进抽屉内却仍宣称已关闭。</figcaption>
+</figure>
+
+<figure class="pfig" id="fig11">
+<img src="robouniverse-10k/fig11.webp" width="1600" height="351" alt="图 11：双臂交接方块的典型失败轨迹">
+<figcaption><span class="lab"><span>图 11 · 原文第 12 页 · Liu 等，CC BY 4.0，仅作裁切</span><a href="https://arxiv.org/html/2611.31002v1#S4.F11">查看原图 ↗</a></span>典型双臂交接失败（106 轮）：左手顺利抓起方块，但右手腕先撞上左前臂，随后因误判深度（以为重合实则在前方）导致左手松开后方块掉落，二次尝试仍失败。</figcaption>
+</figure>
+
+<div class="note" id="n8"><span class="lab">注记 8 · 轨迹 Token 规模、算力与表 4 分母差异</span><p>按 0.79B token ÷ 17,000 条轨迹算，平均每条训练轨迹约 <b>46.5k token</b>（包含完整多轮工具返回与图像上下文，故远高于推理时 4.1k 纯输出中位数）；基座与 SFT 的输出比为 55.7 / 4.1 = <b>13.6×</b>，与正文“14 倍”吻合。消耗约 1,500 H100 小时训练 0.79B token，主要受 256k 超长上下文与多轮 SFT 影响。另需留意表 4 中基座分母为 21（3/21、6/21）而 SFT 分母为 22（22/22、0/22），存在 1 条基座轨迹缺失/无效，原文未单独解释。</p></div>
+
+<div class="note" id="n9"><span class="lab">注记 9 · 冻结视觉编码器与双臂瓶颈的因果关系</span><p>§4.1 明确采用“冻结视觉编码器与对齐器 + 全参微调语言主干”的配方。这一选择解释了 §4.2 观察到的鲜明分化：程序化控制范式（写 FK/IK、小步探测、异常重试、静置验收）完全属于语言/代码先验，极易通过 SFT 蒸馏进 3B 激活语言主干；而双臂交接所需的亚厘米级多视角 3D 深度与防碰撞空间表征高度依赖视觉表征，冻结视觉编码器使得 SFT 无法突破原视觉塔的感知上限。</p></div>
+
+<h3 id="s4-3"><span class="no">4.3</span>跨基准与真机零样本迁移</h3>
+<p>为检验习得的是可迁移闭环程序而非场景记忆，论文在 <b>LIBERO-MAX</b>、<b>RoboCasa</b> 与 <b>RoboTwin 2.0</b>（采用 Embodied First Exam 格式，仿真器后端、场景与接口均异于 RoboUniverse-10K）以及<b>真实 Franka 机械臂</b>上做了零样本探测：基座 <code>Qwen3.6-35B-A3B</code> 在三个外部基准全部失败，而 <code>RoboUniverse-35B-A3B</code> 均实现了零样本任务完成（图 12），且复用了一致的在线标定策略——通过已知小位移标定像素–米比例（如 0.18 m 换算约 890 px/m）、按像素偏差伺服、遇干扰物或抓取/按压失败后自动重试。真机 Franka 在未知白板高度条件下，先放大笔尖沿轮廓试画标定落笔高度，再分笔画块完成从未见过的 Einsia 徽标绘制并抬臂核验（图 13）。</p>
+
+<figure class="pfig" id="fig12">
+<img src="robouniverse-10k/fig12.webp" width="1600" height="1137" alt="图 12：RoboUniverse-35B-A3B 在三个外部仿真基准的零样本成功轨迹">
+<figcaption><span class="lab"><span>图 12 · 原文第 13 页 · Liu 等，CC BY 4.0，仅作裁切</span><a href="https://arxiv.org/html/2611.31002v1#S4.F12">查看原图 ↗</a></span>外部基准零样本成功案例。(a) LIBERO-MAX（52 轮）：途遇动态插入橙色纸盒干扰物且布丁掉出篮外，模型重新定位并二次抓回；(b) RoboCasa（76 轮）：靠 0.18 m 试探标定 890 px/m，抓空后修正指尖偏置将苹果送入水槽；(c) RoboTwin 2.0（41 轮）：单关节试探方向、像素伺服对准开关，首按回弹后加压成功。</figcaption>
+</figure>
+
+<figure class="pfig" id="fig13">
+<img src="robouniverse-10k/fig13.webp" width="1600" height="389" alt="图 13：真机 Franka 零样本白板绘制 Einsia 徽标">
+<figcaption><span class="lab"><span>图 13 · 原文第 13 页 · Liu 等，CC BY 4.0，仅作裁切</span><a href="https://arxiv.org/html/2611.31002v1#S4.F13">查看原图 ↗</a></span>真机 Franka 零样本迁移：从参考图提取轮廓、按步数预算降采样航点、靠腕部相机局部放大与短试画标定白板高度，分块绘出 Einsia 徽标与字母（上：外部相机，下：腕部相机）。</figcaption>
+</figure>
+
+<div class="note" id="n10"><span class="lab">注记 10 · 外部基准与真机迁移仅给出存在性案例，缺少定量成功率</span><p>§4.3 的措辞非常克制（“zero-shot probes”、“achieves zero-shot task completions”），在 LIBERO-MAX、RoboCasa、RoboTwin 2.0 与真机 Franka 上均只展示了单个成功轨迹案例，<b>没有报告这四个外部场景的评测题数、整体成功率或多次试验方差</b>。因此这部分更适合理解为“跨接口闭环程序确实能零样本跑通”的定性验证，其泛化强度尚不能与 Verified 500 题的定量结果等同看待。</p></div>
+
+<h2 id="s5"><span class="no">5</span>相关工作与基准横向对比</h2>
+<p>论文从三条脉络定位自身：(1) <b>仿真基准规模</b>（从手工搭建的 Meta-World、LIBERO、RoboCasa365、RoboTwin 2.0、RoboDojo，到自动合成的 GenSim、Real2Gym、Gym-Anything 与 EmbodiedSWE，规模长期停留在数十至数百）；(2) <b>Agentic Robotics 评测协议</b>（指出传统策略基准在检测成功瞬间立即终止并反馈给代理，使分数高度依赖步数预算与信息泄露；本文沿用 EFE 与 Harbor 的验证器隔离范式）；(3) <b>SWE 启发的规模化后训练</b>（效仿 Scale-SWE / SWE-Universe 从 PR 挖环境，将视频作为物理世界的“PR”来源）。</p>
+
+<h4>表 5 · 与主流机器人仿真基准及任务集合对比（<a href="https://arxiv.org/html/2611.31002v1#S5.T5">查看原表 ↗</a>）</h4>
+<div class="tablewrap"><table class="t-t5"><thead><tr><th>工作</th><th class="num">总任务数</th><th class="num">训练</th><th class="num">评测</th><th class="c">留出测试</th><th class="c">双臂</th><th class="c">可变形</th></tr></thead><tbody>
+<tr class="grp"><th colspan="7">端到端视觉运动策略基准</th></tr>
+<tr><td>LIBERO</td><td class="num">130</td><td class="num">130</td><td class="num">40</td><td class="c">✗</td><td class="c">✗</td><td class="c">✗</td></tr>
+<tr><td>BEHAVIOR-1K<sup>a</sup></td><td class="num">1,000</td><td class="num">3<sup>a</sup></td><td class="num">3<sup>a</sup></td><td class="c">✗</td><td class="c">✓</td><td class="c">✓</td></tr>
+<tr><td>RoboTwin 2.0</td><td class="num">50</td><td class="num">50</td><td class="num">50</td><td class="c">✗</td><td class="c">✓</td><td class="c">✗</td></tr>
+<tr><td>RoboCasa365</td><td class="num">365</td><td class="num">300</td><td class="num">50</td><td class="c">✓</td><td class="c">✓</td><td class="c">✗</td></tr>
+<tr><td>RoboDojo</td><td class="num">42</td><td class="num">34</td><td class="num">42</td><td class="c">✗</td><td class="c">✓</td><td class="c">✓</td></tr>
+<tr class="grp"><th colspan="7">自动生成策略任务集合</th></tr>
+<tr><td>GenSim</td><td class="num">100+</td><td class="num">100</td><td class="num">n.r.</td><td class="c">✓</td><td class="c">✗</td><td class="c">✓</td></tr>
+<tr><td>Video2Policy</td><td class="num">100+</td><td class="num">100</td><td class="num">10</td><td class="c">✓</td><td class="c">✗</td><td class="c">✗</td></tr>
+<tr><td>PyRUA-DataFarm</td><td class="num">5</td><td class="num">5</td><td class="num">5</td><td class="c">✗</td><td class="c">✓</td><td class="c">✓</td></tr>
+<tr class="grp"><th colspan="7">编码代理机器人基准</th></tr>
+<tr><td>Real2Gym</td><td class="num">24</td><td class="num">0</td><td class="num">24</td><td class="c">✗</td><td class="c">✓</td><td class="c">✗</td></tr>
+<tr><td>Embodied First Exam (EFE)</td><td class="num">1,156</td><td class="num">0</td><td class="num">1,156</td><td class="c">✗</td><td class="c">✓</td><td class="c">✓</td></tr>
+<tr><td>CaPtain</td><td class="num">40</td><td class="num">40</td><td class="num">40</td><td class="c">✗</td><td class="c">✓</td><td class="c">✗</td></tr>
+<tr><td>Gym-Anything for Robotics<sup>b</sup></td><td class="num">200</td><td class="num">175<sup>b</sup></td><td class="num">25</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td></tr>
+<tr><td>EmbodiedSWE</td><td class="num">428</td><td class="num">400</td><td class="num">28</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td></tr>
+<tr><td><b>RoboUniverse-10K（本文）</b></td><td class="num best">10,807</td><td class="num best">10,307</td><td class="num best">500</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td></tr>
+</tbody></table></div>
+<p class="tcap"><sup>a</sup> BEHAVIOR-1K 定义了 1,000 项活动，但实验与挑战赛仅使用其中 3–100 项；<sup>b</sup> 发布了 175 个训练环境，但论文仅在其中 2 个上训练了策略。</p>
+
+<h2 id="s6"><span class="no">6</span>结论与局限</h2>
+<p>作者坦诚列出当前版本的两项核心局限：(1) <b>物理建模仍偏简化</b>——单靠视频很难准确反演复杂铰接电器的锁扣阻力、铰链摩擦与精细接触力学（如拉微波炉门）；(2) <b>任务时域偏短</b>——当前万级环境主要聚焦于短时、原子级操作技能，距离真实物理世界中长程、多阶段复杂任务仍有明显距离。</p>
+
+<div class="note" id="n11"><span class="lab">注记 11 · 论文尚未验证 RLVR，且缺少动力学保真度定量评测</span><p>虽然论文标题与摘要反复强调“RL-ready environments”以开启大规模在线强化学习，但全文实际完成的后训练实验<b>只有离线 SFT</b>（蒸馏 GPT-6 Astra 轨迹），尚未展示在线 RLVR 能否让开源模型在双臂或可变形体上超越教师或突破 21.2%。此外，万级自动生成的 Isaac Sim 场景虽通过 QA 代理与 500 题人工复核，但缺少类似 <a href="gauge.html">GAUGE</a> 或 <a href="rgbench.html">RGBench</a> 的真实–仿真物理动力学误差定量标定，其 sim-to-real 物理保真度仍待更大规模真机实验检验。</p></div>
+
+<h2 id="app">附录 A–C 要点</h2>
+<h3 id="apA">A · 接口规格、18 个来源明细与 QA 修复机制</h3>
+<ul>
+<li><b>A.1 Harness API：</b>单臂 Franka 控制周期 20 Hz / 物理 240 Hz（12 子步），9 维动作（7 臂角 + 2 指位移），配外部固定相机 + 腕部相机；双臂 AgileX 控制周期 15 Hz / 物理 240 Hz（16 子步），16 维动作（左右各 6 关节 + 2 指位移，两指张开方向相反），配外部相机 + 左右腕部三路 RGB。</li>
+<li><b>A.2 18 个来源分布：</b>单臂 4,132（DROID 2,591、BridgeData V2 465、BC-Z 432、RT-1 302、Berkeley Fanuc 105、Cable Routing 63、RoboCook 54、Autolab UR5 42、PushT 41、RoboTurk 35、CMU Stretch 2）；双臂 6,675（RoboDesk 3,292、RoboCOIN 1,758、GM100 1,038、RoboDojo 184、ViFailback 179、MM-30 158、RoboMIND2 66）。</li>
+<li><b>A.3 独立 QA 审查与修复：</b>审查代理在副本上对比视频与状态轨迹、验证 reset 重放，并针对指令双向测试假阳性（合理失败必须判负）与假阴性（合法替代做法必须判正），发现缺陷直接修复并重跑回归测试。</li>
+</ul>
+
+<h3 id="apB">B · 评测集构建、子类映射与统计（表 6、表 7）</h3>
+<p>单臂 200 题来自 20 个原始子类标签，但因原始标签常与真实考察能力错位（例如 11/20 个子类需跨族拆分），专家逐题重分至 9 个细类再归入 4 族（表 6）；双臂 300 题先由语言模型按指令预分至 7 个细类（协同搬运 36、交接重抓 57、协同装配 32、稳定操作 67、协同倾倒 33、可变形操作 45、分阶段 30），再由 10 名专家逐一确认。表 7 汇总指令长度、步数预算与验证条件数。</p>
+
+<h4>表 6 · 单臂 Verified 200 题按原始子类的归属统计（<a href="https://arxiv.org/html/2611.31002v1#S8.T6">查看原表 ↗</a>）</h4>
+<div class="tablewrap"><table class="t-t6"><thead><tr><th>任务族</th><th>来源子类（题数）</th><th class="num">合计</th></tr></thead><tbody>
+<tr><td>Pick &amp; Place</td><td>pick_place<sup>†</sup> (16)、push_topple<sup>†</sup> (11)、stack_unstack<sup>†</sup> (5)、push_pull<sup>†</sup> (4)、rotate_twist<sup>†</sup> (2)、sweep<sup>†</sup> (2)、door_hinge<sup>†</sup> (2)、other<sup>†</sup> (2)、pour_transfer<sup>†</sup> (1)</td><td class="num">45</td></tr>
+<tr><td>Assembly &amp; Articulation</td><td>press_switch<sup>†</sup> (20)、stack_unstack<sup>†</sup> (13)、lid_cover (12)、door_hinge<sup>†</sup> (8)、hang_unhang (7)、rotate_twist<sup>†</sup> (3)、drawer_slide<sup>†</sup> (2)、pick_place<sup>†</sup> (2)、insert_remove (1)</td><td class="num">68</td></tr>
+<tr><td>Deformable &amp; Material</td><td>wipe_clean (20)、stir_mix (14)、dough_deformation (8)、fold_spread (7)、pour_transfer<sup>†</sup> (7)、cable_routing (6)、pick_place<sup>†</sup> (3)、sweep<sup>†</sup> (2)、other<sup>†</sup> (1)</td><td class="num">68</td></tr>
+<tr><td>Composite</td><td>multi_step (5)、door_hinge<sup>†</sup> (5)、drawer_slide<sup>†</sup> (2)、press_switch<sup>†</sup> (2)、pick_place<sup>†</sup> (2)、push_topple<sup>†</sup> (1)、push_pull<sup>†</sup> (1)、other<sup>†</sup> (1)</td><td class="num">19</td></tr>
+</tbody></table></div>
+
+<h4>表 7 · RoboUniverse-Verified 测试集基础统计（<a href="https://arxiv.org/html/2611.31002v1#S8.T7">查看原表 ↗</a>）</h4>
+<div class="tablewrap"><table class="t-sm"><thead><tr><th>统计项</th><th class="num">单臂 Franka</th><th class="num">双臂 AgileX</th><th class="num">全部 500 题</th></tr></thead><tbody>
+<tr><td>指令长度（英文词数，中位数 [范围]）</td><td class="num">37 [16–65]</td><td class="num">40 [19–65]</td><td class="num">39 [16–65]</td></tr>
+<tr><td>动作步数预算（中位数 [范围]）</td><td class="num">3,000 [300–4,000]</td><td class="num">3,000 [250–3,000]</td><td class="num">3,000 [250–4,000]</td></tr>
+<tr><td>采用 3,000 步预算的任务数</td><td class="num">139 (70%)</td><td class="num">232 (77%)</td><td class="num">371 (74%)</td></tr>
+<tr><td>每题验证条件数（中位数 [IQR]，统计显式列出条件的 357 题）</td><td colspan="3" class="c">6 [5–8]</td></tr>
+</tbody></table></div>
+
+<h3 id="apC">C · 三类代理提示词要点</h3>
+<p>附录 C 完整公开了三段关键提示词：(1) <b>Rollout Agent（C.1）</b>——给出 Franka 与 AgileX 的 Harbor <code>instruction.md</code> 范本，强调先读 <code>describe()</code>、不预设关节数或夹爪方向、不自动追加静置步；(2) <b>Builder Agent（C.2）</b>——严禁凸包封堵可见开口、严禁缩小碰撞体或关闭碰撞、严禁吸附/瞬移物体或帧回放，要求先保存 <code>output/scene_design.png</code> 对照原视频修完轮廓与比例再调控制；(3) <b>QA Agent（C.3）</b>——要求在 <code>quality/alignment.md</code> 做指令与验证谓词的双向映射，编写可执行回归用例测试预解初态、错物、瞬时假成功与合法替代解，并强制核验最终修订版哈希与证据绑定。</p>
+
+<div class="note" id="n12"><span class="lab">注记 12 · 可确认的与待验证的</span><p><b>可确认：</b>10,807 规模与 18 个来源加总无误；表 2、表 3 共 104 格数字经反推整数题数全部精确自洽；表 6、表 7 比例无误（139/200 = 69.5%、232/300 = 77.3%、371/500 = 74.2%）；官方 Apache-2.0 代码仓库、HF 数据集与 <code>RoboUniverse-35B-A3B</code> 权重均已真实发布。<b>待验证：</b>(1) 全文未跑在线 RLVR 实验，RL 在万级环境上的真实收益曲线尚属空白；(2) 外部基准与真机迁移仅有定性案例，缺少定量成功率；(3) 单臂测试集 100% 源自 DROID，跨数据来源的泛化检验不足；(4) 自动生成场景的真实动力学保真度未做定量物理误差标定。</p></div>
+
+<h2 id="notes">注记汇总</h2>
+<ol class="notes">
+<li><a href="#n1">数据加总与来源集中度</a>：10,807 与 18 个来源全部自洽；单臂 DROID 占 62.7%（且 Verified 单臂 100% 源自 DROID），双臂前三大来源占 91.2%。</li>
+<li><a href="#n2">Verified 分层抽样偏移</a>：评测集显著上采样了可变形（21.2% → 34.0%；7.5% → 26.0%）与复合任务（1.9% → 9.5%）。</li>
+<li><a href="#n3">Harbor 接口边界</a>：仅暴露 RGB 与关节角、不提供 IK 且 <code>finish()</code> 不附加静置步，大幅拉高弱模型抓取门槛。</li>
+<li><a href="#n4">表 2/3 全部 104 格核对</a>：整数成功题数与总分 100% 吻合；开源前三名 Wilson 95% 区间重叠，RoboUniverse-35B-A3B 显著拉开。</li>
+<li><a href="#n5">Harness 与推理档位混杂</a>：GPT 系列跑 Codex，其余跑 Claude Code，且 <code>max/xhigh/high</code> 并存。</li>
+<li><a href="#n6">前沿模型双臂反超</a>：4 个前沿模型双臂均高于单臂（+2.2 至 +8.2 pp），弱模型与 SFT 模型双臂暴跌。</li>
+<li><a href="#n7">绕过审计分母线索</a>：304 / 11.4% ≈ 2,667 回合而非 3,500，推测审计仅覆盖部分弱模型子集。</li>
+<li><a href="#n8">Token、算力与表 4 分母</a>：均每轨迹 ~46.5k token；输出缩减 13.6×；表 4 基座分母 21 vs SFT 分母 22。</li>
+<li><a href="#n9">冻结视觉编码器的边界</a>：语言主干学会三段闭环程序，但视觉 3D 深度上限卡住双臂交接。</li>
+<li><a href="#n10">外部迁移缺定量指标</a>：LIBERO-MAX / RoboCasa / RoboTwin 2.0 / 真机 Franka 仅给单个成功案例。</li>
+<li><a href="#n11">尚未验证 RLVR 与物理误差</a>：本文仅完成离线 SFT，且缺少真实–仿真动力学误差定量评测。</li>
+<li><a href="#n12">可确认与待验证汇总</a>：内部数字与开源资产核实无误；RLVR、定量跨库与物理保真度仍待补证。</li>
+</ol>
+
+<h2 id="links">链接表</h2>
+<div class="tablewrap"><table class="t-links"><thead><tr><th>名称</th><th>说明</th><th>主页 / 仓库</th><th>论文</th></tr></thead><tbody>
+<tr><td>RoboUniverse-10K</td><td>本文：万级 Real2Sim 环境与开源模型</td><td><a href="https://lab.einsia.ai/robo-universe">项目页</a> · <a href="https://github.com/Einsia/RoboUniverse-10K">GitHub</a> · <a href="https://huggingface.co/datasets/Einsia/RoboUniverse-10K">HF 数据</a> · <a href="https://huggingface.co/Einsia/RoboUniverse-35B-A3B">35B-A3B</a></td><td><a href="https://arxiv.org/abs/2611.31002">arXiv 2611.31002</a></td></tr>
+<tr><td><a class="ds" href="https://github.com/harbor-framework/harbor">Harbor</a></td><td>容器化代理评测与优化框架（Terminal-Bench 使用）</td><td><a href="https://github.com/harbor-framework/harbor">harbor-framework/harbor</a></td><td>Terminal-Bench：<a href="https://arxiv.org/abs/2601.11868">2601.11868</a></td></tr>
+<tr><td><a class="ds" href="https://developer.nvidia.com/isaac/sim">Isaac Sim</a></td><td>RoboUniverse-10K 底层物理仿真引擎</td><td><a href="https://developer.nvidia.com/isaac/sim">NVIDIA Isaac Sim</a></td><td>–</td></tr>
+<tr><td>SAM 3 / DA3</td><td>Real2Sim 感知工具（分割与深度估计）</td><td>–</td><td><a href="https://arxiv.org/abs/2511.16719">SAM 3</a> · <a href="https://arxiv.org/abs/2511.10647">Depth Anything 3</a></td></tr>
+<tr><td>Embodied First Exam</td><td>编码代理隔离验证协议与外部探测格式来源</td><td>–</td><td><a href="https://arxiv.org/abs/2611.12177">arXiv 2611.12177</a></td></tr>
+<tr><td><a class="ds" href="https://huggingface.co/datasets/MeituanRobotics/RoboDesk">RoboDesk</a> / DROID</td><td>双臂与单臂最大真实视频来源数据集</td><td><a href="https://huggingface.co/datasets/MeituanRobotics/RoboDesk">RoboDesk</a></td><td><a href="https://arxiv.org/abs/2403.12945">DROID</a> · <a href="https://arxiv.org/abs/2611.08577">Meituan-Robotics-0</a></td></tr>
+<tr><td>Real2Worlds2Real</td><td>站内精读：编码代理单场景建孪生与策略训练</td><td><a href="real2worlds2real.html">站内精读页</a></td><td><a href="https://arxiv.org/abs/2611.31098">arXiv 2611.31098</a></td></tr>
+<tr><td>GPT-6-Astra 具身评测</td><td>站内精读：冻结知识包与 10× 步数评测报告</td><td><a href="gpt6-astra-embodied.html">站内精读页</a></td><td><a href="https://arxiv.org/abs/2610.22471">arXiv 2610.22471</a></td></tr>
+</tbody></table></div>
+
+<footer><p>本页为 arXiv 2611.31002v1 的学习整理与独立核对记录，非作者官方材料。原文：Jinkun Liu、Yingze Wang、Situ Wang、Deyao Hong、Mingju Gao 等，《RoboUniverse-10K: Toward the Scaling Era of Agentic Robotics via Real-to-Sim Environments》，arXiv 2026，采用 CC BY 4.0 许可。文内图 1–13 取自原文 PDF 裁切（仅作裁切缩放，沿用 CC BY 4.0）；交互图依据表 2、表 3、图 3 与附录 A.2 数据绘制。</p></footer>
+</div>
+<a class="totop" href="#toc">返回顶部</a>
+<script src="../assets/site.js" defer></script>
+<script src="robouniverse-10k/widgets.js" defer></script>
+</body>
+</html>
