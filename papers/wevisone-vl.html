@@ -5,22 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>WeVisOne-VL 论文精读 · Paper Reading Lab</title>
 <meta name="description" content="arXiv 2610.31329 WeVisOne-VL（微信视觉，腾讯）的中文精读：按原文章节逐节整理，含编号公式、主要结果表、裁切的原图（CC BY 4.0）、官方推理代码对照、9.6M 像素解码器参数核算、README 表格核对、11 幕 3D 框架动画和读者注。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-s{min-width:420px}.t-m{min-width:560px}.t-w{min-width:720px}.t-xw{min-width:980px}.t-links{min-width:640px}
 .t-xw td,.t-xw th{white-space:nowrap}
-.i3d{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:18px 0;background:var(--bg2)}
-.i3d .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 4px}
+.i3d{border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:22px 0;background:var(--surface)}
+.i3d .lab{font-family:var(--font-serif);font-size:14.5px;font-weight:700;color:var(--fg);margin:0 0 6px}
 .i3d p{max-width:none;font-size:14.5px}
-.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:8px;background:var(--bg)}
+.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:3px;background:var(--bg)}
 .i3d .go{margin:6px 0 0;font-size:14px}
 @media (max-width:760px){ .i3d iframe{height:900px} }
 .notes li{max-width:74ch}
-details.tbl{margin:12px 0;border:1px solid var(--line);border-radius:8px;padding:6px 12px;background:var(--bg2)}
+details.tbl{margin:12px 0;border:1px solid var(--line);border-radius:3px;padding:6px 12px;background:var(--bg2)}
 details.tbl summary{cursor:pointer;font-size:14px;color:var(--fg)}
 details.tbl[open] summary{margin-bottom:6px}
-pre.tok{font-family:var(--font-mono);font-size:13px;line-height:1.5;background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;overflow-x:auto;white-space:pre}
+pre.tok{font-family:var(--font-mono);font-size:13px;line-height:1.5;background:var(--bg2);border:1px solid var(--line);border-radius:3px;padding:8px 12px;overflow-x:auto;white-space:pre}
 </style>
 </head>
 <body>
@@ -36,7 +36,7 @@ pre.tok{font-family:var(--font-mono);font-size:13px;line-height:1.5;background:v
 
 <div class="callout">
 <p><b>关于这份精读。</b>这篇论文在 arXiv 上以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 发布（v1 2026-10-22，v2 2026-10-24，两版 PDF 同为 32,841 KB；这里读的是 v2）。PDF 里没有找到 “All rights reserved” 之类和它矛盾的声明。这里按原文顺序覆盖正文 9 节和附录 A、B，小节编号和原文一致，用自己的话整理，不是逐字翻译。公式按原文编号，表格数字照录原文。</p>
-<p>图 1 到图 13 从 arXiv PDF 裁切，作者是 Tianming Liang 等，许可 CC BY 4.0，只做了裁切、缩放和格式转换，没有改内容。“看原图”链接到 arXiv HTML 版对应的图。表 1 原文是六个环形图，这里改写成表格（数字照录）。图下的文字是我写的。“读者注”是整理时核算或对照的结果，不属于论文内容，页尾有汇总。</p>
+<p>图 1 到图 13 从 arXiv PDF 裁切，作者是 Tianming Liang 等，许可 CC BY 4.0，只做了裁切、缩放和格式转换，没有改内容。“看原图”链接到 arXiv HTML 版对应的图。表 1 原文是六个环形图，这里改写成表格（数字照录）。图注均为独立整理。“读者注”是整理时核算或对照的结果，不属于论文内容，页尾有汇总。</p>
 <p><b>代码。</b>官方代码是 <a href="https://github.com/Tencent/WeVisOne-VL/tree/9a6bcd85404505df0d05cfb5d97512ccacf35dee">Tencent/WeVisOne-VL 提交 9a6bcd8</a>（2026-10-25），Apache-2.0；LICENSE 文件开头另有腾讯惯用的一行 “Copyright (C) 2026 Tencent. All rights reserved.”，后面接 Apache-2.0 全文。另外看了 <a href="https://github.com/Tencent/WeVisOne-VL/tree/mask2alpha"><code>mask2alpha</code> 分支</a>（提交 2dfe851，2026-10-23，数据引擎里的抠图标注器）；这个分支里没有 LICENSE 文件，所以本页对它只引文件名和结构，不摘代码。两处都只读，没有运行。Hugging Face 上 2B、4B 两个模型的模型卡、<code>config.json</code>、<code>tokenizer.json</code> 和文件列表我读了，权重没有下载。</p>
 <p><b>项目主页</b>页脚写着 “© 2026 WeChat Vision, Tencent Inc. Code released under the Apache License 2.0”，没有给页面内容本身的许可。我只打开过一次看条款，没有抓取其中的图或数据，本页只链接它。Hugging Face Space 上的在线 demo 没有调用。</p>
 </div>
@@ -646,7 +646,7 @@ pre.tok{font-family:var(--font-mono);font-size:13px;line-height:1.5;background:v
 <p><b>Python 接口：</b><code>predict()</code> 返回 <code>InferenceResult</code>，字段是 <code>response</code>（上面那段原始文字）、<code>boxes</code>（0–1 归一化的框，只取后面跟着 <code>&lt;OBJ&gt;</code> 的）、<code>masks</code>（每个 <code>&lt;OBJ&gt;</code> 一张 [H, W] 图）、<code>latency_s</code>。</p>
 </section>
 
-<footer><p>精读是我读 arXiv 2610.31329 后的整理，不是作者的官方内容。原文：Tianming Liang、Junyi Pan、Yuxi Li 等（WeChat Vision, Tencent Inc.），《WeVisOne-VL: Unified Visual Perception from Objects to Pixels》，2026，以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 发布。图 1 到 13 从原文 PDF 裁切，只做了裁切、缩放和格式转换；表 1 由环形图改写成表格。表格数字照录原文；读者注、核算和动画是本页所加。代码对照基于 Tencent/WeVisOne-VL 提交 9a6bcd8（Apache-2.0）和 mask2alpha 分支提交 2dfe851。</p></footer>
+<footer><p>本页为 arXiv 2610.31329 的学习整理与独立核对记录，非作者官方材料。原文：Tianming Liang、Junyi Pan、Yuxi Li 等（WeChat Vision, Tencent Inc.），《WeVisOne-VL: Unified Visual Perception from Objects to Pixels》，2026，以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 发布。图 1 到 13 从原文 PDF 裁切，只做了裁切、缩放和格式转换；表 1 由环形图改写成表格。表格数字照录原文；读者注、核算和动画是本页所加。代码对照基于 Tencent/WeVisOne-VL 提交 9a6bcd8（Apache-2.0）和 mask2alpha 分支提交 2dfe851。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script>
@@ -657,5 +657,6 @@ window.MathJax = {
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

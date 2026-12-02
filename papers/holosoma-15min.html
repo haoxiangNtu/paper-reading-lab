@@ -5,23 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>15 分钟学会走路（FastSAC）论文精读 · Paper Reading Lab</title>
 <meta name="description" content="arXiv 2512.01996《Learning Sim-to-Real Humanoid Locomotion in 15 Minutes》（Amazon FAR，FastSAC / FastTD3）的中文精读：逐节整理、算法 1 的公式、矢量读数的结果表、裁切的原图、和官方 holosoma 代码逐项对照、复现要点、11 幕 3D 框架动画和读者注。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-hp{min-width:760px}.t-r3{min-width:720px}.t-r2{min-width:640px}.t-r5{min-width:640px}.t-rw{min-width:720px}.t-dr{min-width:720px}.t-links{min-width:640px}.t-cmp{min-width:680px}.t-time{min-width:620px}.t-iss{min-width:680px}
 .t-r3 td,.t-r3 th,.t-r2 td,.t-r2 th,.t-r5 td,.t-r5 th{white-space:nowrap}
-.i3d{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:18px 0;background:var(--bg2)}
-.i3d .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 4px}
+.i3d{border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:22px 0;background:var(--surface)}
+.i3d .lab{font-family:var(--font-serif);font-size:14.5px;font-weight:700;color:var(--fg);margin:0 0 6px}
 .i3d p{max-width:none;font-size:14.5px}
-.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:8px;background:var(--bg)}
+.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:3px;background:var(--bg)}
 .i3d .go{margin:6px 0 0;font-size:14px}
 @media (max-width:760px){ .i3d iframe{height:900px} }
-.algo{border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--bg2);font-size:14px;margin:14px 0;max-width:80ch;overflow-x:auto}
+.algo{border-top:1.5px solid var(--fg);border-bottom:1.5px solid var(--fg);border-left:0;border-right:0;border-radius:0;padding:8px 12px;background:var(--panel);font-size:14px;margin:14px 0;max-width:80ch;overflow-x:auto}
 .algo ol{margin:4px 0;padding-left:2.4em}
 .algo li{margin:2px 0;max-width:none}
 .algo .h{font-weight:600}
 .notes li{max-width:74ch}
-pre.cmd{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-family:var(--font-mono);font-size:12.5px;overflow-x:auto;max-width:100%;line-height:1.55}
+pre.cmd{background:var(--bg2);border:1px solid var(--line);border-radius:3px;padding:8px 12px;font-family:var(--font-mono);font-size:12.5px;overflow-x:auto;max-width:100%;line-height:1.55}
 .cv{font-family:var(--font-mono);font-size:12.5px}
 </style>
 </head>
@@ -38,8 +38,8 @@ pre.cmd{background:var(--bg2);border:1px solid var(--line);border-radius:8px;pad
 
 <div class="callout">
 <p><b>关于这份精读。</b>这篇论文在 arXiv 上以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 发布，只有 v1（2025-12-01）。我检查了 PDF 每一页的页脚，只有 arXiv 的侧边编号和页码，没有和 CC BY 矛盾的版权声明。这里按原文顺序覆盖摘要、正文五节和算法 1，小节标题和原文一致，用自己的话整理，不是逐字翻译。原文没有附录。</p>
-<p>图 1 到图 6 从 arXiv PDF 裁切，只做了裁切、缩放和格式转换，没有改内容；版权归作者，裁切件按 CC BY 4.0 使用，署名 Seo 等。图下的文字是我写的。原文<b>没有表格</b>，结果全在曲线图里；本页的数字表是我从 PDF 的矢量路径里读出来的（<code>pdftocairo -svg</code> 导出，按网格线标定，在指定时刻线性插值），表头都标了“矢量读数”，误差约 ±0.1 个刻度单位。“读者注”是整理时核算或对照发现的，不属于论文内容，页尾有汇总。</p>
-<p><b>代码。</b>官方代码是 <a class="ds" href="https://github.com/amazon-far/holosoma">amazon-far/holosoma</a>，Apache-2.0。我读的是当时最新的提交 <a href="https://github.com/amazon-far/holosoma/tree/78aeb23ed478de980c43e979f5e70be1b9699187">78aeb23</a>（2026-11-17），只读，没有运行。它比论文晚近一年，期间去掉了 Isaac Gym 后端（PR #231）、修过 C51 投影在 <code>torch.compile</code> 下的错误（PR #261）。我也对照了和论文同一天的首个公开提交 <a href="https://github.com/amazon-far/holosoma/tree/9c238cf80f531c0e65d818348c3c1a5cc2764f5b">9c238cf</a>（2025-12-01）：FastSAC 的全部超参数、G1 行走的奖励、随机化、课程、命令、观测在两个提交之间<b>逐字相同</b>，变的只有默认仿真器（Isaac Gym → Isaac Sim）和整体任务的环境数等。下文行号都指 78aeb23。代码和论文不一致的地方两边都写。</p>
+<p>图 1 到图 6 从 arXiv PDF 裁切，只做了裁切、缩放和格式转换，没有改内容；版权归作者，裁切件按 CC BY 4.0 使用，署名 Seo 等。图注均为独立整理。原文<b>没有表格</b>，结果全在曲线图里；本页的数字表是我从 PDF 的矢量路径里读出来的（<code>pdftocairo -svg</code> 导出，按网格线标定，在指定时刻线性插值），表头都标了“矢量读数”，误差约 ±0.1 个刻度单位。“读者注”是整理时核算或对照发现的，不属于论文内容，页尾有汇总。</p>
+<p><b>代码。</b>官方代码是 <a class="ds" href="https://github.com/amazon-far/holosoma">amazon-far/holosoma</a>，Apache-2.0。对照源码版本为提交 <a href="https://github.com/amazon-far/holosoma/tree/78aeb23ed478de980c43e979f5e70be1b9699187">78aeb23</a>（2026-11-17），只读，没有运行。它比论文晚近一年，期间去掉了 Isaac Gym 后端（PR #231）、修过 C51 投影在 <code>torch.compile</code> 下的错误（PR #261）。我也对照了和论文同一天的首个公开提交 <a href="https://github.com/amazon-far/holosoma/tree/9c238cf80f531c0e65d818348c3c1a5cc2764f5b">9c238cf</a>（2025-12-01）：FastSAC 的全部超参数、G1 行走的奖励、随机化、课程、命令、观测在两个提交之间<b>逐字相同</b>，变的只有默认仿真器（Isaac Gym → Isaac Sim）和整体任务的环境数等。下文行号都指 78aeb23。代码和论文不一致的地方两边都写。</p>
 </div>
 
 <nav class="toc" id="toc" aria-label="目录">
@@ -444,7 +444,7 @@ torchrun --nproc_per_node=4 src/holosoma/holosoma/train_agent.py exp:g1-29dof-wb
 <tr><td><a class="ds" href="https://github.com/leggedrobotics/rsl_rl">RSL-RL</a></td><td>常用 PPO 库，issue #10 的移植目标</td><td>github.com/leggedrobotics/rsl_rl</td><td><a href="https://arxiv.org/abs/2509.10771">2509.10771</a></td></tr>
 </tbody></table></div>
 
-<footer><p>精读是我读 arXiv 2512.01996 后的整理，不是作者的官方内容。原文：Younggyo Seo、Carmelo Sferrazza、Juyue Chen、Guanya Shi、Rocky Duan、Pieter Abbeel，《Learning Sim-to-Real Humanoid Locomotion in 15 Minutes》，Amazon FAR，2025，以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 发布。图 1 到 6 从原文 PDF 裁切，只做了裁切和格式转换。数字表是我从 PDF 矢量曲线读出的，不是原文表格。代码引用 amazon-far/holosoma（Apache-2.0）提交 78aeb23，只引文件名、行号和配置键。读者注和动画是本页所加。</p></footer>
+<footer><p>本页为 arXiv 2512.01996 的学习整理与独立核对记录，非作者官方材料。原文：Younggyo Seo、Carmelo Sferrazza、Juyue Chen、Guanya Shi、Rocky Duan、Pieter Abbeel，《Learning Sim-to-Real Humanoid Locomotion in 15 Minutes》，Amazon FAR，2025，以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 发布。图 1 到 6 从原文 PDF 裁切，只做了裁切和格式转换。数字表是我从 PDF 矢量曲线读出的，不是原文表格。代码引用 amazon-far/holosoma（Apache-2.0）提交 78aeb23，只引文件名、行号和配置键。读者注和动画是本页所加。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script>
@@ -455,5 +455,6 @@ window.MathJax = {
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

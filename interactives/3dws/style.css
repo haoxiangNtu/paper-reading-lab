@@ -5,7 +5,7 @@
 .top nav{flex-wrap:wrap}
 .intro .howto{max-width:78ch;color:var(--muted);font-size:14px}
 .lab{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;margin:18px 0 8px}
-.stagebox{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,var(--panel),var(--bg2) 70%)}
+.stagebox{position:relative;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:var(--surface)}
 .stage{height:min(72vh,680px);min-height:420px;touch-action:none;cursor:grab}
 .stage:active{cursor:grabbing}
 .stage canvas{display:block;width:100%;height:100%}
@@ -13,12 +13,12 @@
 .bar>*{pointer-events:auto}
 .bar.top-left{top:10px;left:10px;right:10px}
 .bar.bottom-left{bottom:10px;left:10px;right:10px}
-.bar button,.seg button{font:inherit;font-size:13px;color:var(--fg);background:color-mix(in srgb,var(--bg2) 88%,transparent);border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer;line-height:1.5}
+.bar button,.seg button{font:inherit;font-size:13px;color:var(--fg);background:color-mix(in srgb,var(--surface) 90%,transparent);border:1px solid var(--line);border-radius:3px;padding:4px 10px;cursor:pointer;line-height:1.5}
 .bar button:hover{border-color:var(--accent)}
-.seg{display:inline-flex;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.seg{display:inline-flex;border-radius:3px;overflow:hidden;border:1px solid var(--line)}
 .seg button{border:0;border-radius:0;border-right:1px solid var(--line)}
 .seg button:last-child{border-right:0}
-.seg button[aria-pressed="true"]{background:var(--accent);color:#06121e;font-weight:600}
+.seg button[aria-pressed="true"]{background:var(--accent);color:#ffffff;font-weight:600}
 .bar .sep{flex:0 0 6px}
 .chk{font-size:13px;display:inline-flex;align-items:center;gap:5px;background:color-mix(in srgb,var(--bg2) 88%,transparent);border:1px solid var(--line);border-radius:8px;padding:3px 10px}
 .mono{font-family:var(--font-mono);font-size:12.5px}

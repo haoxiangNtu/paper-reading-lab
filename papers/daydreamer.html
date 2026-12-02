@@ -5,19 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DayDreamer 论文精读 · Paper Reading Lab</title>
 <meta name="description" content="arXiv 2206.14176 DayDreamer（CoRL 2022）的中文精读：按原文章节逐节整理，含全部编号公式、超参数表、原图、官方代码对照、从矢量图和分数文件核算的数据、11 幕 3D 框架动画和 14 条读者注。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-cmp{min-width:680px}.t-code{min-width:660px}.t-g{min-width:560px}.t-links{min-width:600px}
-.i3d{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:18px 0;background:var(--bg2)}
-.i3d .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 4px}
+.i3d{border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:22px 0;background:var(--surface)}
+.i3d .lab{font-family:var(--font-serif);font-size:14.5px;font-weight:700;color:var(--fg);margin:0 0 6px}
 .i3d p{max-width:none;font-size:14.5px}
-.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:8px;background:var(--bg)}
+.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:3px;background:var(--bg)}
 .i3d .go{margin:6px 0 0;font-size:14px}
 @media (max-width:760px){ .i3d iframe{height:900px} }
-.viz{--viz-surface:#121a2b;--series-1:#3987e5;--series-2:#d95926;--series-3:#199e70;--series-4:#c98500;border:1px solid var(--line);border-radius:10px;background:var(--viz-surface);padding:10px 12px;margin:16px 0}
-@media (prefers-color-scheme: light){ :root:not([data-theme="dark"]) .viz{--viz-surface:#ffffff;--series-1:#2a78d6;--series-2:#eb6834;--series-3:#1baf7a;--series-4:#eda100} }
-:root[data-theme="light"] .viz{--viz-surface:#ffffff;--series-1:#2a78d6;--series-2:#eb6834;--series-3:#1baf7a;--series-4:#eda100}
+.viz{--viz-surface:#ffffff;--series-1:#2a78d6;--series-2:#eb6834;--series-3:#1baf7a;--series-4:#eda100;border:1px solid var(--line);border-radius:4px;background:var(--viz-surface);padding:16px 18px;margin:22px 0}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .viz{--viz-surface:#1a1916;--series-1:#3987e5;--series-2:#d95926;--series-3:#199e70;--series-4:#c98500} }
+:root[data-theme="dark"] .viz{--viz-surface:#1a1916;--series-1:#3987e5;--series-2:#d95926;--series-3:#199e70;--series-4:#c98500}
 .viz .cap{font-family:var(--font-mono);font-size:12px;color:var(--muted);margin:0 0 4px;max-width:none}
 .viz-legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--fg);margin:2px 0 4px}
 .viz-legend i,.viz-tip i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:.25em;margin-right:6px}
@@ -106,7 +106,7 @@
 <p>演员学习在每个隐状态上选动作，最大化未来预测奖励之和。评论家用时序差分学习预测这个和，这样能考虑 \(H=16\) 步规划窗口之外的奖励。回归目标如果选“N 步奖励加评论家预测”，N 的取值是任意的，所以用 λ 回报，即对所有 \(N\in[1,H-1]\) 做加权平均：</p>
 <div class="eq"><div class="m">\[V_t^\lambda\doteq r_t+\gamma\big((1-\lambda)v(s_{t+1})+\lambda V_{t+1}^\lambda\big),\qquad V_H^\lambda\doteq v(s_H).\]</div><span class="no">(3)</span></div>
 <div class="note" id="n2"><span class="lab">读者注 2 · H = 16 和 H = 15，以及 16K 怎么来</span>
-<p>第 2 节写 \(H=16\)，附录 D 写 15，代码 <code>imag_horizon: 15</code>。这不矛盾：代码的 <code>imagine</code> 把起点拼在前面，走 15 步后共有 16 个状态。“16K”也由此对上：每次更新有 B × T = 32 × 32 = 1024 个起点（<code>Agent.train</code> 把批次和时间维摊平），1024 × 16 = 16384。论文自己没写这个算式，是我算的。这个数是状态个数，不是一次传给网络的独立样本数。动画<a href="../interactives/daydreamer/index.html?scene=6&amp;p=0.9">第 6 幕</a>可以改 H 看总数。</p></div>
+<p>第 2 节写 \(H=16\)，附录 D 写 15，代码 <code>imag_horizon: 15</code>。这不矛盾：代码的 <code>imagine</code> 把起点拼在前面，走 15 步后共有 16 个状态。“16K”也由此对上：每次更新有 B × T = 32 × 32 = 1024 个起点（<code>Agent.train</code> 把批次和时间维摊平），1024 × 16 = 16384。该算式为独立推算，原论文未直接列出。这个数是状态个数，不是一次传给网络的独立样本数。动画<a href="../interactives/daydreamer/index.html?scene=6&amp;p=0.9">第 6 幕</a>可以改 H 看总数。</p></div>
 <div class="note" id="n3"><span class="lab">读者注 3 · 式 (3) 和代码一致</span>
 <p><code>agent.py</code> 的 <code>VFunction.target</code> 用 <code>impl='gve'</code>：<code>interm = r + disc * v[1:] * (1-λ)</code>，再倒着 <code>vals = interm + disc * λ * vals</code>。展开就是式 (3)，只是 γ 换成“γ × 预测的继续概率”。值 \(v\) 用目标网络，和论文说的慢更新副本一致。λ = 0.95、H = 15 时最长一项的权重是 \(0.95^{14}=0.488\)，这个算术和 <a href="dreamer.html#n4">Dreamer 页读者注 4</a> 相同。</p></div>
 <p>评论家回归 λ 回报，演员最大化它。策略梯度有几种估计：Reinforce（用对数概率乘回报，不需要环境可微）和重参数化（把回报的梯度直接穿过可微的动态网络）。按 Hafner 等 (2020)，连续控制用重参数化，离散动作用 Reinforce。此外鼓励高熵，防止策略塌缩成确定性并保持探索：</p>
@@ -321,7 +321,7 @@
 <tr><td><a class="ds" href="supermimic.html">SuperMimic</a></td><td>读这篇的起因</td><td>本站精读</td><td><a href="https://arxiv.org/abs/2610.28480">2610.28480</a></td></tr>
 </tbody></table></div>
 
-<footer><p>精读是我读 arXiv 2206.14176 和官方代码后的整理，不是作者的官方内容。原图来自 Wu、Escontrela、Hafner、Goldberg、Abbeel 的论文，按 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 使用，只做了裁切和格式转换。“重画”的图只用了官方仓库分数文件里的数值。</p></footer>
+<footer><p>本页为 arXiv 2206.14176 和官方代码的学习整理与独立核对记录，非作者官方材料。原图来自 Wu、Escontrela、Hafner、Goldberg、Abbeel 的论文，按 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 使用，只做了裁切和格式转换。“重画”的图只用了官方仓库分数文件里的数值。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script src="daydreamer/charts.js" defer></script>
@@ -333,5 +333,6 @@ window.MathJax = {
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>RGBench 论文精读 · Paper Reading Lab</title>
 <meta name="description" content="arXiv 2511.06434 RGBench（AAAI 2026）的中文精读：衣物网格库、GarmentDynamics 布料模拟器、用真实点云评测布料仿真的协议。逐节覆盖正文和附录 A 到 G，表格照录，图 4 从矢量数据重画，官方评测代码对照，和 GAUGE、Real-to-Sim、SIMPLER、DexGarmentLab 的对照，11 幕 3D 框架动画和 22 条读者注。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-t1{min-width:520px}.t-t2{min-width:640px}.t-t45{min-width:860px}.t-t3{min-width:700px}.t-cmp{min-width:700px}.t-code{min-width:660px}.t-links{min-width:620px}.t-sm{min-width:460px}
 .t-t45 td,.t-t2 td{font-size:12.5px}
-.i3d{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:18px 0;background:var(--bg2)}
-.i3d .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 4px}
+.i3d{border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:22px 0;background:var(--surface)}
+.i3d .lab{font-family:var(--font-serif);font-size:14.5px;font-weight:700;color:var(--fg);margin:0 0 6px}
 .i3d p{max-width:none;font-size:14.5px}
-.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:8px;background:var(--bg)}
+.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:3px;background:var(--bg)}
 .i3d .go{margin:6px 0 0;font-size:14px}
 @media (max-width:760px){ .i3d iframe{height:900px} }
-.viz{--viz-surface:#121a2b;--series-1:#3987e5;--series-2:#d95926;--series-3:#199e70;--series-4:#c98500;border:1px solid var(--line);border-radius:10px;background:var(--viz-surface);padding:10px 12px;margin:16px 0}
-@media (prefers-color-scheme: light){ :root:not([data-theme="dark"]) .viz{--viz-surface:#ffffff;--series-1:#2a78d6;--series-2:#eb6834;--series-3:#1baf7a;--series-4:#eda100} }
-:root[data-theme="light"] .viz{--viz-surface:#ffffff;--series-1:#2a78d6;--series-2:#eb6834;--series-3:#1baf7a;--series-4:#eda100}
+.viz{--viz-surface:#ffffff;--series-1:#2a78d6;--series-2:#eb6834;--series-3:#1baf7a;--series-4:#eda100;border:1px solid var(--line);border-radius:4px;background:var(--viz-surface);padding:16px 18px;margin:22px 0}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .viz{--viz-surface:#1a1916;--series-1:#3987e5;--series-2:#d95926;--series-3:#199e70;--series-4:#c98500} }
+:root[data-theme="dark"] .viz{--viz-surface:#1a1916;--series-1:#3987e5;--series-2:#d95926;--series-3:#199e70;--series-4:#c98500}
 .viz .cap{font-family:var(--font-mono);font-size:12px;color:var(--muted);margin:0 0 4px;max-width:none}
 .viz-legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--fg);margin:2px 0 4px}
 .viz-legend i,.viz-tip i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:.25em;margin-right:6px}
@@ -46,7 +46,7 @@
 <div class="meta"><a href="https://arxiv.org/abs/2511.06434">arXiv 原文</a><a href="https://arxiv.org/html/2511.06434v2">HTML 版</a><a href="https://arxiv.org/pdf/2511.06434v2">PDF</a><a href="https://rgbench.github.io/">项目主页</a><a href="https://github.com/hwk0809/RGBench">评测代码</a><a href="https://huggingface.co/datasets/RGBench/RGBench-Cloth-Sim2Real-v1">真实采集数据</a><span>正文加参考文献 9 页，补充材料第 10 到 20 页</span></div>
 
 <div class="callout">
-<p><b>关于这份精读。</b>这篇论文在 arXiv 上登记的是默认的非独占分发许可（arXiv nonexclusive-distrib 1.0），没有授权翻译或转载。PDF 页脚除了 arXiv 版本戳以外没有别的版权字样。所以本页不放任何原图，本地也没有保存；每张图用自己的话描述，“看原图”打开 arXiv HTML 版的对应位置。正文不逐字翻译。表格数字照录原文，表中的底色是我标的每组最小值（原文用粗体标，位置相同）。标“重画”的图是我从 PDF 的矢量数据读数后画的，不是原图。“读者注”是我核算或对照的结果，不属于论文内容，页尾有汇总。</p>
+<p><b>关于这份精读。</b>这篇论文在 arXiv 上登记的是默认的非独占分发许可（arXiv nonexclusive-distrib 1.0），没有授权翻译或转载。PDF 页脚除了 arXiv 版本戳以外没有别的版权字样。所以本页不放任何原图，本地也没有保存；每张图用自己的话描述，“看原图”打开 arXiv HTML 版的对应位置。正文不逐字翻译。表格数字照录原文，表中的底色是我标的每组最小值（原文用粗体标，位置相同）。标“重画”的图是我从 PDF 的矢量数据读数后画的，不是原图。“读者注”为独立核算与对照记录，不属于论文内容，页尾有汇总。</p>
 <p><b>版本。</b>v1 是 2025-11-09，v2 是 2025-11-12，用户给的是 v2。两版逐词比对，只差一处：v2 给 Wei Li 加了通讯作者标记（<a href="#n1">读者注 1</a>）。论文正文不分编号小节，本页沿用原文的小节标题；补充材料的 A.1 到 G 编号照原文。</p>
 <p><b>代码和数据。</b>官方仓库 <a href="https://github.com/hwk0809/RGBench">hwk0809/RGBench</a>，MIT 许可。我读的是提交 <a href="https://github.com/hwk0809/RGBench/tree/5cc3d07209362b3bfdbfbc067168dea9a791690a">5cc3d07</a>（2026-07-30），只读，没有运行。仓库只放了评测这一半：PyBullet、Isaac Sim、MuJoCo 三个基线的封装、指标、数据处理和论文表 4、表 5 的基线数字。<b>GarmentDynamics 模拟器没有公开</b>，README 写的是“正在准备单独发布”。真实采集数据在 Hugging Face 上，CC BY 4.0；衣物资产库只放了一个研究子集，用的是限制很严的项目专用非商业许可（只能用于和 RGBench 相关的研究），本页只链接，不下载、不引用其内容。完整的 4000 多件工业资产要找作者申请。代码是 MIT，下面个别地方引了配置值，都注明了文件。</p>
 </div>
@@ -453,7 +453,7 @@
 <tr><td>站内</td><td>对照阅读</td><td><a href="gauge.html">GAUGE</a>、<a href="real2sim-eval.html">Real-to-Sim</a>、<a href="phystwin.html">PhysTwin</a>、<a href="simpler.html">SIMPLER</a></td><td>–</td></tr>
 </tbody></table></div>
 
-<footer><p>精读是我读 arXiv 2511.06434 后的整理，不是作者的官方内容。原文：Wenkang Hu、Xincheng Tang、Yanzhi E、Yitong Li、Zhengjie Shu、Wei Li、Huamin Wang、Ruigang Yang，《Real Garment Benchmark (RGBench): A Comprehensive Benchmark for Robotic Garment Manipulation featuring a High-Fidelity Scalable Simulator》，arXiv 2511.06434 v2，AAAI 2026，arXiv 非独占分发许可。本页不含原图；图 4 是我从矢量数据重画的。表格数字照录原文；读者注和代码对照是我的核算，代码来自 hwk0809/RGBench（MIT）提交 5cc3d07。</p></footer>
+<footer><p>本页为 arXiv 2511.06434 的学习整理与独立核对记录，非作者官方材料。原文：Wenkang Hu、Xincheng Tang、Yanzhi E、Yitong Li、Zhengjie Shu、Wei Li、Huamin Wang、Ruigang Yang，《Real Garment Benchmark (RGBench): A Comprehensive Benchmark for Robotic Garment Manipulation featuring a High-Fidelity Scalable Simulator》，arXiv 2511.06434 v2，AAAI 2026，arXiv 非独占分发许可。本页不含原图；图 4 是我从矢量数据重画的。表格数字照录原文；读者注和代码对照是我的核算，代码来自 hwk0809/RGBench（MIT）提交 5cc3d07。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script src="rgbench/charts.js" defer></script>
@@ -465,5 +465,6 @@ window.MathJax = {
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

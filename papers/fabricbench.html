@@ -5,16 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FabricBench 论文精读 · Paper Reading Lab</title>
 <meta name="description" content="arXiv 2611.31577 FabricBench 的中文精读：基于 Newton 里 Style3D 布料求解器改的接触模型（三角形级 SDF 检测、锚定库仑摩擦、双向力耦合），6 个双臂布料任务，构型阶梯 C0–C2 和外观两条泛化轴，6 个策略的结果和 π0.5 的真机排序一致性。逐节覆盖正文和附录 A 到 H，表格照录，原图 1–6，三个重画或交互图加一张示意图，21 条读者注。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-sm{min-width:460px}.t-t1{min-width:640px}.t-t3{min-width:720px}.t-t4{min-width:820px}.t-cmp{min-width:680px}.t-links{min-width:640px}.t-t15{min-width:620px}.t-t14{min-width:760px}
 .t-t3 td,.t-t4 td,.t-t15 td,.t-t14 td{font-size:13px}
 td.hm{position:relative}
-.viz{--viz-surface:#121a2b;--p1:#5aa2f0;--p2:#f08a4b;--p3:#3cc48e;--p4:#d8a520;--p5:#b48cf0;--p6:#e06aa8;--ok:#3cc48e;--bad:#f0675a;border:1px solid var(--line);border-radius:10px;background:var(--viz-surface);padding:10px 12px;margin:16px 0}
-@media (prefers-color-scheme: light){ :root:not([data-theme="dark"]) .viz{--viz-surface:#ffffff;--p1:#1f6fc9;--p2:#d2571c;--p3:#12875c;--p4:#a87900;--p5:#7a4fd0;--p6:#c2407f;--ok:#12875c;--bad:#c8372b} }
-:root[data-theme="light"] .viz{--viz-surface:#ffffff;--p1:#1f6fc9;--p2:#d2571c;--p3:#12875c;--p4:#a87900;--p5:#7a4fd0;--p6:#c2407f;--ok:#12875c;--bad:#c8372b}
-.viz .cap{font-family:var(--font-mono);font-size:12px;color:var(--muted);margin:0 0 6px;max-width:none}
+.viz{--viz-surface:#ffffff;--p1:#1f6fc9;--p2:#d2571c;--p3:#12875c;--p4:#a87900;--p5:#7a4fd0;--p6:#c2407f;--ok:#12875c;--bad:#c8372b;border:1px solid var(--line);border-radius:4px;background:var(--viz-surface);padding:16px 18px;margin:22px 0}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .viz{--viz-surface:#1a1916;--p1:#5aa2f0;--p2:#f08a4b;--p3:#3cc48e;--p4:#d8a520;--p5:#b48cf0;--p6:#e06aa8;--ok:#3cc48e;--bad:#f0675a} }
+:root[data-theme="dark"] .viz{--viz-surface:#1a1916;--p1:#5aa2f0;--p2:#f08a4b;--p3:#3cc48e;--p4:#d8a520;--p5:#b48cf0;--p6:#e06aa8;--ok:#3cc48e;--bad:#f0675a}
+.viz .cap{font-family:var(--font-serif);font-size:15px;font-weight:700;color:var(--fg);margin:0 0 8px;max-width:none}
 .viz p{max-width:none;font-size:14.5px}
 .viz svg{display:block;width:100%;height:auto;touch-action:pan-y}
 .viz mjx-container svg{display:inline;width:auto;height:auto}
@@ -23,16 +23,16 @@ td.hm{position:relative}
 .viz-lab{fill:var(--fg);font:13px var(--font-body)}
 .viz-legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin:4px 0}
 .viz-legend i{display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:.25em;margin-right:6px}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:4px 8px 4px 0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:3px;overflow:hidden;margin:4px 8px 4px 0}
 .seg button{background:none;border:0;color:var(--fg);font:inherit;font-size:13.5px;padding:3px 13px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--panel);color:var(--accent);font-weight:600}
 .ctlrow{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font-size:14px;margin:6px 0}
 .ctlrow input[type=range]{width:min(260px,70vw);accent-color:var(--accent)}
 .ctlrow output{font-family:var(--font-mono);font-size:13px}
-.readout{font-family:var(--font-mono);font-size:13px;line-height:1.7;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:6px 0}
+.readout{font-family:var(--font-mono);font-size:13px;line-height:1.7;background:var(--bg);border:1px solid var(--line);border-radius:3px;padding:6px 10px;margin:6px 0}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media (max-width:720px){.two{grid-template-columns:1fr}}
-.dia{display:block;width:100%;height:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+.dia{display:block;width:100%;height:auto;background:var(--bg);border:1px solid var(--line);border-radius:3px}
 .dia text{font:13px var(--font-body);fill:var(--fg)}
 .dia .mu{fill:var(--muted);font-size:12px}
 .notes li{max-width:74ch}
@@ -52,7 +52,7 @@ details.more summary{cursor:pointer;color:var(--accent);font-size:14.5px}
 <div class="meta"><a href="https://arxiv.org/abs/2611.31577">arXiv 原文</a><a href="https://arxiv.org/html/2611.31577">HTML 版</a><a href="https://arxiv.org/pdf/2611.31577">PDF</a><a href="https://fabricbench.github.io/">项目主页</a><a href="https://fabricbench.github.io/leaderboard.html">排行榜</a><span>正文 10 页，附录 A 到 H 在第 14 到 24 页</span></div>
 
 <div class="callout">
-<p><b>关于这份精读。</b>这篇论文在 arXiv 上登记的是默认的非独占分发许可（arXiv nonexclusive-distrib 1.0），PDF 页脚除版本戳外没有其他版权字样。按本站一般规则这类论文不放原图；这一篇经站点作者决定放原图（2026-11-25），图 1 到图 6 从 PDF 裁切，只做了裁切和缩放，每张图注写明出处，“看原图”打开 arXiv HTML 版的对应位置。正文不逐字翻译。表格数字照录原文。标“重画”的图是我按表里的数字画的；标“示意”的图是我为了讲清机制画的，不是论文的图。“读者注”是我核算或对照的结果，不属于论文内容，页尾有汇总。</p>
+<p><b>关于这份精读。</b>这篇论文在 arXiv 上登记的是默认的非独占分发许可（arXiv nonexclusive-distrib 1.0），PDF 页脚除版本戳外没有其他版权字样。按本站一般规则这类论文不放原图；这一篇经站点作者决定放原图（2026-11-25），图 1 到图 6 从 PDF 裁切，只做了裁切和缩放，每张图注写明出处，“看原图”打开 arXiv HTML 版的对应位置。正文不逐字翻译。表格数字照录原文。标“重画”的图是我按表里的数字画的；标“示意”的图是我为了讲清机制画的，不是论文的图。“读者注”为独立核算与对照记录，不属于论文内容，页尾有汇总。</p>
 <p><b>版本和代码。</b>arXiv 只有 v1（2026-11-23）。项目主页写着代码“coming soon”，论文说会发布模拟器、资产、示范数据和评测代码，截至 2026-11-25 都还没有公开，所以本页没有代码对照。排行榜页（标注 2026.11.05 更新）我用无头浏览器渲染后读过，主表、泛化表和真机表的数字和论文表 3、表 4、表 9 逐格一致（<a href="#n1">读者注 1</a>）。项目主页没有标许可，只链接，不抓图。</p>
 </div>
 
@@ -560,7 +560,7 @@ details.more summary{cursor:pointer;color:var(--accent);font-size:14.5px}
 <tr><td>站内</td><td>对照阅读</td><td><a href="rgbench.html">RGBench</a>、<a href="daxbench.html">DaXBench</a>、<a href="gauge.html">GAUGE</a>、<a href="simpler.html">SIMPLER</a>、<a href="real2sim-eval.html">Real-to-Sim</a>、<a href="vla-design-space.html">VLA 设计空间</a></td><td>–</td></tr>
 </tbody></table></div>
 
-<footer><p>精读是我读 arXiv 2611.31577 后的整理，不是作者的官方内容。原文：Wenkang Hu、Haoran Wang、Liu Liu、Wenchao Huang、Yiji Chen、Mengao Zhao、Xincheng Tang、Zhengjie Shu、Lai Jiang、Wei Li、Zhendong Wang、Zhizhong Su、Huamin Wang、Ruigang Yang，《FabricBench: A Standardized Policy Benchmark for Bimanual Fabric Manipulation with a Contact-Driven Deformable Simulator》，arXiv 2026，许可为 arXiv 非独占分发；图 1 到图 6 是从原文裁切的原图，经站点作者决定放入。重画图和交互图是我按论文数字和公式画的。</p></footer>
+<footer><p>本页为 arXiv 2611.31577 的学习整理与独立核对记录，非作者官方材料。原文：Wenkang Hu、Haoran Wang、Liu Liu、Wenchao Huang、Yiji Chen、Mengao Zhao、Xincheng Tang、Zhengjie Shu、Lai Jiang、Wei Li、Zhendong Wang、Zhizhong Su、Huamin Wang、Ruigang Yang，《FabricBench: A Standardized Policy Benchmark for Bimanual Fabric Manipulation with a Contact-Driven Deformable Simulator》，arXiv 2026，许可为 arXiv 非独占分发；图 1 到图 6 是从原文裁切的原图，经站点作者决定放入。重画图和交互图是我按论文数字和公式画的。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script src="fabricbench/widgets.js" defer></script>
@@ -572,5 +572,6 @@ window.MathJax = {
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

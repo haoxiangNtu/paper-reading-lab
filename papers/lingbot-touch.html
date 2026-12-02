@@ -5,19 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>LingBot-Touch 论文精读 · Paper Reading Lab</title>
 <meta name="description" content="arXiv 2611.12806 LingBot-Touch（蚂蚁灵波）的中文精读：按原文章节逐节整理，含编号公式、主要结果表、裁切的原图（CC BY 4.0）、官方推理代码对照、新闻稿数字核对、11 幕 3D 框架动画和读者注。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-s{min-width:420px}.t-m{min-width:560px}.t-w{min-width:720px}.t-xw{min-width:980px}.t-links{min-width:640px}
 .t-xw td,.t-xw th{white-space:nowrap}
-.i3d{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:18px 0;background:var(--bg2)}
-.i3d .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 4px}
+.i3d{border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:22px 0;background:var(--surface)}
+.i3d .lab{font-family:var(--font-serif);font-size:14.5px;font-weight:700;color:var(--fg);margin:0 0 6px}
 .i3d p{max-width:none;font-size:14.5px}
-.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:8px;background:var(--bg)}
+.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:3px;background:var(--bg)}
 .i3d .go{margin:6px 0 0;font-size:14px}
 @media (max-width:760px){ .i3d iframe{height:900px} }
 .notes li{max-width:74ch}
-details.tbl{margin:12px 0;border:1px solid var(--line);border-radius:8px;padding:6px 12px;background:var(--bg2)}
+details.tbl{margin:12px 0;border:1px solid var(--line);border-radius:3px;padding:6px 12px;background:var(--bg2)}
 details.tbl summary{cursor:pointer;font-size:14px;color:var(--fg)}
 details.tbl[open] summary{margin-bottom:6px}
 </style>
@@ -35,7 +35,7 @@ details.tbl[open] summary{margin-bottom:6px}
 
 <div class="callout">
 <p><b>关于这份精读。</b>这篇论文在 arXiv 上以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 发布。PDF 里没有和它矛盾的版权声明。这里按原文顺序覆盖正文六节和附录 A 到 C，小节编号和原文一致，用自己的话整理，不是逐字翻译；<b>§3 是逐段翻译</b>，并附一张可点击的图 3 重画。公式按原文编号，表格数字照录原文。</p>
-<p>图 1 到图 16 从 arXiv PDF 裁切，作者是 Bing Han 等，许可 CC BY 4.0，只做了裁切、缩放和格式转换，没有改内容。这篇没有 arXiv HTML 版，“看原图”链接到 PDF 对应页。图下的文字是我写的。“读者注”是整理时核算或对照的结果，不属于论文内容，页尾有汇总。</p>
+<p>图 1 到图 16 从 arXiv PDF 裁切，作者是 Bing Han 等，许可 CC BY 4.0，只做了裁切、缩放和格式转换，没有改内容。这篇没有 arXiv HTML 版，“看原图”链接到 PDF 对应页。图注均为独立整理。“读者注”是整理时核算或对照的结果，不属于论文内容，页尾有汇总。</p>
 <p><b>代码。</b>官方代码是 <a href="https://github.com/robbyant/lingbot-touch/tree/dec8025b212e7099b235cc2ef13a4921a7e59545">robbyant/lingbot-touch 提交 dec8025</a>（2026-11-11），Apache-2.0，部分代码沿用 Meta 的 MIT 许可（见仓库 THIRD_PARTY_NOTICES.md）。只读，没有运行。仓库只有推理用的目标编码器和数据接口，没有训练代码，详见 <a href="#code">代码与使用要点</a>。Hugging Face 上两个模型的 <code>config.json</code> 我也读了（各 518 字节），权重没有下载。</p>
 <p><b>项目主页</b>页脚写着 “© 2026 Robbyant … All rights reserved”。我只打开过一次看它的使用条款，没有抓取其中的图、视频或数据，本页只链接它。</p>
 </div>
@@ -257,7 +257,7 @@ details.tbl[open] summary{margin-bottom:6px}
 .f3r{border:1px solid var(--line);border-radius:12px;background:var(--bg2);padding:12px 14px;margin:18px 0}
 .f3r .lab{font-size:13px;color:var(--muted);margin:0 0 8px}
 .f3r-ctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
-.f3r-ctl button{font:inherit;font-size:13px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:3px 10px;cursor:pointer}
+.f3r-ctl button{font:inherit;font-size:13px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:3px 10px;cursor:pointer}
 .f3r-ctl button[aria-pressed="true"]{background:var(--accent);color:#06121e;font-weight:600}
 .f3r-hint{font-size:13px;color:var(--muted)}
 .f3r-wrap{overflow-x:auto}
@@ -387,7 +387,7 @@ show('hatc');
 <p id="p-pert"><b>触点位置扰动。</b>为了抑制基于精确坐标模板的捷径，我们给标准触点位置加上以局部间距为界的偏移：</p>
 <div class="eq"><div class="m">\[ \mathbf p'_i=\mathbf p_i+\boldsymbol\delta_i,\qquad \|\boldsymbol\delta_i\|_2\le0.5\,d_i \]</div><span class="no">(5)</span></div>
 <p>其中 \(\mathbf p_i\) 是式 (1) 的标准坐标，\(d_i\) 是触点 \(i\) 到同一手指上最近的其他有效触点的距离。这个上界随局部采样密度缩放，保证每个位移都留在该触点自己的邻域内。偏移对每个训练片段重新采样，并且一个触点在所有时间窗之间、在上下文分支和目标分支之间共用同一个偏移，所以两个分支看到相同的几何，目标和上下文保持一致。扰动后的坐标替换地址中的 \(\mathbf p_i\)，得到 \(\mathbf a'_i=(t_i,f_i,\mathbf p'_i)\)。响应序列及其时间对应关系不受影响；只有位置编码看到一个邻近但不同的布局。数据增广的消融见<a href="#t1">表 1</a>。结果表明，数据增广显著提升了 LingBot-Touch 在下游触觉理解任务上的表现。</p>
-<p class="tcap">[译注] 为什么上界取 \(0.5\,d_i\)：两个相邻触点各自最多移动半个间距，最坏情况是正好移到同一点，但不会“越过”对方交换位置，所以触点之间的相对顺序大体保留。这是我的理解，原文只说“留在自己的邻域内”。</p>
+<p class="tcap">[译注] 为什么上界取 \(0.5\,d_i\)：两个相邻触点各自最多移动半个间距，最坏情况是正好移到同一点，但不会“越过”对方交换位置，所以触点之间的相对顺序大体保留。此条属延伸解读，原文只说“留在自己的邻域内”。</p>
 
 <h2 id="s4"><span class="no">4</span>实验：探测触觉表征</h2>
 <p>这一节始终冻结预训练编码器，只训练轻量探针，所以数字衡量的是表征本身。三个问题：表征是否暴露了接触物理，在没见过的传感器上也是否如此（§4.2）；时长、传感器种类、模型大小怎样影响它（§4.3）；哪些设计重要（§4.4、§4.5）。最后看隐空间本身（§4.6）。</p>
@@ -947,13 +947,13 @@ show('hatc');
 <p><b>4. EMA 做什么。</b>“标准答案”也是网络算出来的。如果目标编码器也直接用梯度训练，两边可以一起输出常数，损失为零，什么都没学到（表示塌缩）。所以目标编码器不接梯度（图里的 stop grad），参数只按 \(\bar\theta\leftarrow m\bar\theta+(1-m)\theta\) 慢慢跟上上下文编码器，\(m\) 从 0.999 升到 1.0。表 1 里起点改成 0.998 就塌缩了。细节和小演示见<a href="#qa-ema">问 1</a>。</p>
 <p class="tcap">一句话串起来：tokenizer 把不同传感器翻成同一种 token → 遮掉 80% → HaT 只理解剩下的 20% → 在空位放带地址的掩码 token → 预测器填空 → 和 EMA 目标编码器看完整片段给出的答案比 L1 距离。训练完只留 tokenizer + HaT。</p>
 <style>
-.ctx-tool{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:14px 0;background:var(--bg2)}
+.ctx-tool{border:1px solid var(--line);border-radius:4px;padding:12px 14px;margin:14px 0;background:var(--bg2)}
 .ctx-tool .lab{font-size:13px;color:var(--muted);margin:0 0 8px}
 .ctx-btns{display:flex;flex-wrap:wrap;gap:6px}
-.ctx-btns button{font:inherit;font-size:13px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:3px 9px;cursor:pointer}
+.ctx-btns button{font:inherit;font-size:13px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:3px 9px;cursor:pointer}
 .ctx-btns button[aria-pressed="true"]{background:var(--accent);color:#06121e;font-weight:600}
 .ctx-row{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 6px;min-height:58px;align-items:center}
-.ctx-c{width:44px;height:44px;border-radius:8px;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:12px;font-family:var(--font-mono);background:var(--panel);transition:all .25s}
+.ctx-c{width:44px;height:44px;border-radius:3px;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:12px;font-family:var(--font-mono);background:var(--panel);transition:all .25s}
 .ctx-c.v{border-color:#3b82c4;background:rgba(59,130,196,.15)}
 .ctx-c.m{border-color:#d04545;background:rgba(208,69,69,.12);color:#d04545}
 .ctx-c.e{border-color:#3b82c4;background:rgba(59,130,196,.38);font-weight:600}
@@ -1145,7 +1145,7 @@ draw(0);
 </ul>
 </section>
 <style>
-.ema-tool{border:1px solid var(--line,#ddd);border-radius:10px;padding:12px 14px;margin:14px 0}
+.ema-tool{border:1px solid var(--line,#ddd);border-radius:4px;padding:12px 14px;margin:14px 0}
 .ema-tool label{font-size:14px;display:flex;gap:8px;align-items:center}
 .ema-tool svg{width:100%;height:auto;display:block;margin-top:6px}
 </style>
@@ -1174,7 +1174,7 @@ draw(0);
 })();
 </script>
 
-<footer><p>精读是我读 arXiv 2611.12806 后的整理，不是作者的官方内容。原文：Bing Han、Yichuan Peng、Haoyu Dong 等（Robbyant），《Learning Heterogeneous Tactile Representation for General Dexterous Manipulation》，2026，以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 发布。图 1 到 16 从原文 PDF 裁切，只做了裁切、缩放和格式转换。§3 为原文的中文翻译（改编），其余各节为摘要式整理；图 3 另有自己的重画。表格数字照录原文；读者注、核算和动画是本页所加。代码对照基于 robbyant/lingbot-touch 提交 dec8025（Apache-2.0）。</p></footer>
+<footer><p>本页为 arXiv 2611.12806 的学习整理与独立核对记录，非作者官方材料。原文：Bing Han、Yichuan Peng、Haoyu Dong 等（Robbyant），《Learning Heterogeneous Tactile Representation for General Dexterous Manipulation》，2026，以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 发布。图 1 到 16 从原文 PDF 裁切，只做了裁切、缩放和格式转换。§3 为原文的中文翻译（改编），其余各节为摘要式整理；图 3 另有自己的重画。表格数字照录原文；读者注、核算和动画是本页所加。代码对照基于 robbyant/lingbot-touch 提交 dec8025（Apache-2.0）。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script>
@@ -1185,5 +1185,6 @@ window.MathJax = {
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>V-JEPA 2.1 论文精读 · Paper Reading Lab</title>
 <meta name="description" content="arXiv 2603.14482 V-JEPA 2.1 的中文精读：按原文章节逐节整理，含全部编号公式、结果表、裁切的原图、官方代码（facebookresearch/vjepa2）对照、在 OpenWAM 里怎么接、11 幕 3D 框架动画和 27 条读者注。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-w{min-width:640px}.t-m{min-width:520px}.t-s{min-width:420px}.t-xw{min-width:860px}.t-links{min-width:660px}.t-code{min-width:700px}
 .t-xw td,.t-xw th{white-space:nowrap}
-.i3d{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:18px 0;background:var(--bg2)}
-.i3d .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 4px}
+.i3d{border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:22px 0;background:var(--surface)}
+.i3d .lab{font-family:var(--font-serif);font-size:14.5px;font-weight:700;color:var(--fg);margin:0 0 6px}
 .i3d p{max-width:none;font-size:14.5px}
-.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:8px;background:var(--bg)}
+.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:3px;background:var(--bg)}
 .i3d .go{margin:6px 0 0;font-size:14px}
 @media (max-width:760px){ .i3d iframe{height:900px} }
 details.tbl{margin:12px 0}
@@ -38,7 +38,7 @@ td.ok{color:#4fc98a}td.no{color:#ff7a59}td.un{color:var(--muted)}
 
 <div class="callout">
 <p><b>关于这份精读。</b>这篇论文在 arXiv 上以 <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/">CC BY-NC-ND 4.0</a> 发布（署名、非商业、禁止演绎）。PDF 上没有和它矛盾的版权声明。这里按原文顺序覆盖正文五节和附录 A 到 D，小节编号和原文一致，用自己的话整理，不是逐字翻译。公式按原文编号，表格数字照录原文（读的是 v3，2026-06-11；v1 是 2026-03-15）。</p>
-<p>图 1 到图 15 从 arXiv PDF 裁切，<b>只做了裁切和格式转换</b>，没有改图内容，版权归作者。ND 许可不允许演绎，按惯例这类论文本站只用文字描述；这一批是<b>经站点作者决定放原图</b>，每张图注都写了出处、许可和看原图链接。图下的文字是我写的。本页的“读者注”是整理时核算或对照发现的，不属于论文内容，页尾有汇总。</p>
+<p>图 1 到图 15 从 arXiv PDF 裁切，<b>只做了裁切和格式转换</b>，没有改图内容，版权归作者。ND 许可不允许演绎，按惯例这类论文本站只用文字描述；这一批是<b>经站点作者决定放原图</b>，每张图注都写了出处、许可和看原图链接。图注均为独立整理。文内“读者注”为独立核算与对照记录，不属于论文内容，页尾有汇总。</p>
 <p><b>代码。</b>官方代码在 <a href="https://github.com/facebookresearch/vjepa2">facebookresearch/vjepa2</a>，和 V-JEPA 2 同一个仓库，2.1 的训练代码在 <code>app/vjepa_2_1/</code>，配置在 <code>configs/train_2_1/</code> 和 <code>configs/eval_2_1/</code>，加载入口在 <code>src/hub/backbones.py</code>。许可大部分是 MIT，三个数据增强文件是 Apache 2.0。我读的是 <a href="https://github.com/facebookresearch/vjepa2/tree/204698b45b3712590f06245fbfba32d3be539812">204698b</a>（2026-03-23，当时最新），只读，没有运行。OpenWAM 仓库里带了一份改写的推理用实现（<code>vjepa21_src/</code>），我也逐函数对照了，见<a href="#code">代码对照</a>。</p>
 </div>
 
@@ -567,7 +567,7 @@ td.ok{color:#4fc98a}td.no{color:#ff7a59}td.un{color:var(--muted)}
 <tr><td><a class="ds" href="https://robotwin-platform.github.io/">RoboTwin 2.0</a></td><td>OpenWAM §4.1.2 的评测基准</td><td>robotwin-platform.github.io</td><td><a href="https://arxiv.org/abs/2506.18088">2506.18088</a></td></tr>
 </tbody></table></div>
 
-<footer><p>精读是我读 arXiv 2603.14482 后的整理，不是作者的官方内容。原文：Lorenzo Mur-Labadia、Matthew Muckley、Amir Bar、Mido Assran、Koustuv Sinha、Mike Rabbat、Yann LeCun、Nicolas Ballas、Adrien Bardes，《V-JEPA 2.1: Unlocking Dense Features in Video Self-Supervised Learning》，arXiv 2603.14482v3，以 <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/">CC BY-NC-ND 4.0</a> 发布。图 1 到 15 从原文 PDF 裁切，只做了裁切和格式转换，没有改内容，经站点作者决定放原图，非商业使用。表格数字照录原文；读者注、代码对照和动画是本页所加。代码对照基于 facebookresearch/vjepa2（MIT，部分文件 Apache 2.0）commit 204698b 和 OpenWAM-Official/OpenWAM commit 1dcaeea。</p></footer>
+<footer><p>本页为 arXiv 2603.14482 的学习整理与独立核对记录，非作者官方材料。原文：Lorenzo Mur-Labadia、Matthew Muckley、Amir Bar、Mido Assran、Koustuv Sinha、Mike Rabbat、Yann LeCun、Nicolas Ballas、Adrien Bardes，《V-JEPA 2.1: Unlocking Dense Features in Video Self-Supervised Learning》，arXiv 2603.14482v3，以 <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/">CC BY-NC-ND 4.0</a> 发布。图 1 到 15 从原文 PDF 裁切，只做了裁切和格式转换，没有改内容，经站点作者决定放原图，非商业使用。表格数字照录原文；读者注、代码对照和动画是本页所加。代码对照基于 facebookresearch/vjepa2（MIT，部分文件 Apache 2.0）commit 204698b 和 OpenWAM-Official/OpenWAM commit 1dcaeea。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script>
@@ -578,5 +578,6 @@ window.MathJax = {
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

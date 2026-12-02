@@ -5,16 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cosmos-Transfer1 论文精读 · Paper Reading Lab</title>
 <meta name="description" content="arXiv 2503.14492 Cosmos-Transfer1 的中文精读：多模态 ControlNet 分支、按时空变化的控制权重图、机器人 Sim2Real 和自动驾驶数据增强、GB200 NVL72 上的实时推理。逐节整理，含原图、结果表、官方代码对照、11 幕 3D 框架动画和读者注。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-t1{min-width:760px}.t-t2{min-width:880px}.t-t3{min-width:780px}.t-t4{min-width:560px}.t-t5{min-width:560px}.t-code{min-width:720px}.t-links{min-width:640px}.t-mod{min-width:640px}
 .t-t1 td,.t-t1 th,.t-t2 td,.t-t2 th,.t-t3 td,.t-t3 th{white-space:nowrap}
 .t-t2 th,.t-t2 td{padding-left:6px;padding-right:6px}
-.i3d{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:18px 0;background:var(--bg2)}
-.i3d .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 4px}
+.i3d{border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:22px 0;background:var(--surface)}
+.i3d .lab{font-family:var(--font-serif);font-size:14.5px;font-weight:700;color:var(--fg);margin:0 0 6px}
 .i3d p{max-width:none;font-size:14.5px}
-.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:8px;background:var(--bg)}
+.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:3px;background:var(--bg)}
 .i3d .go{margin:6px 0 0;font-size:14px}
 @media (max-width:760px){ .i3d iframe{height:900px} }
 .notes li{max-width:74ch}
@@ -34,7 +34,7 @@
 
 <div class="callout">
 <p><b>关于这份精读。</b>我读的是 <b>arXiv v2（2025 年 4 月 1 日）</b>，v1 是 2025 年 3 月 18 日。按原文顺序覆盖正文 8 节和附录 A、B，小节编号和原文一致，用自己的话写，不是逐字翻译。原文只有两个编号公式 (1)(2)，照原编号排；表 1 到表 5 的数字照录（原文的粗体和下划线没有照搬）。</p>
-<p><b>许可和原图。</b>arXiv 摘要页登记的许可是 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。但 PDF 第 1 页页脚印着 “© 2025 NVIDIA. All rights reserved.”，两者字面上矛盾（见<a href="#n1">读者注 1</a>）。这一批 Cosmos 系列的页面由站点作者决定放原图：图 1 到图 12 从 arXiv PDF 用 200 dpi 渲染后裁切，转成 webp，没有改图的内容。每张图下写了作者、出处、许可和看原图的链接。图下的文字是我写的。</p>
+<p><b>许可和原图。</b>arXiv 摘要页登记的许可是 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。但 PDF 第 1 页页脚印着 “© 2025 NVIDIA. All rights reserved.”，两者字面上矛盾（见<a href="#n1">读者注 1</a>）。这一批 Cosmos 系列的页面由站点作者决定放原图：图 1 到图 12 从 arXiv PDF 用 200 dpi 渲染后裁切，转成 webp，没有改图的内容。每张图下写了作者、出处、许可和看原图的链接。图注均为独立整理。</p>
 <p><b>代码。</b>官方仓库 <a href="https://github.com/nvidia-cosmos/cosmos-transfer1">nvidia-cosmos/cosmos-transfer1</a>，我读的是 commit <a href="https://github.com/nvidia-cosmos/cosmos-transfer1/tree/5005e823dbd478ad8e51f6bc28a913a13a994b5f"><code>5005e82</code></a>（2026-06-07），只读，没有运行，也没有下载权重。代码是 Apache 2.0，权重是 NVIDIA Open Model License。这个提交比论文晚一年多，README 已经声明仓库不再积极开发、建议迁到 Cosmos 3（见 <a href="cosmos3.html">Cosmos 3 精读</a>），中间还加了关键点控制、蒸馏版、多视角等后续功能。论文和代码不一致的地方两边都写。</p>
 <p>标成“读者注”的框是我核算或对照的结果，不属于论文，页尾有汇总。</p>
 </div>
@@ -373,7 +373,7 @@
 </tbody></table></div>
 <p>本批相关页：<a href="cosmos.html">Cosmos 平台</a> · <a href="cosmos-predict25.html">Cosmos-Predict2.5</a> · <a href="cosmos-reason1.html">Cosmos-Reason1</a> · <a href="cosmos3.html">Cosmos 3</a> · <a href="gr00t.html">GR00T N1</a>。</p>
 
-<footer><p>精读是我读 arXiv 2503.14492 后的整理，不是作者的官方内容。原文：NVIDIA（Hassan Abu Alhaija 等 39 位作者），《Cosmos-Transfer1: Conditional World Generation with Adaptive Multimodal Control》，arXiv 2503.14492v2，2025，arXiv 登记许可 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>（PDF 页脚另印 “© 2025 NVIDIA. All rights reserved.”）。图 1 到 12 从原文 PDF 裁切，只做了裁切和格式转换，经站点作者决定放原图。表格数字照录原文；读者注、问答和动画是本页所加。代码对照基于 nvidia-cosmos/cosmos-transfer1 commit 5005e82（Apache 2.0）。</p></footer>
+<footer><p>本页为 arXiv 2503.14492 的学习整理与独立核对记录，非作者官方材料。原文：NVIDIA（Hassan Abu Alhaija 等 39 位作者），《Cosmos-Transfer1: Conditional World Generation with Adaptive Multimodal Control》，arXiv 2503.14492v2，2025，arXiv 登记许可 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>（PDF 页脚另印 “© 2025 NVIDIA. All rights reserved.”）。图 1 到 12 从原文 PDF 裁切，只做了裁切和格式转换，经站点作者决定放原图。表格数字照录原文；读者注、问答和动画是本页所加。代码对照基于 nvidia-cosmos/cosmos-transfer1 commit 5005e82（Apache 2.0）。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script>
@@ -384,5 +384,6 @@ window.MathJax = {
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

@@ -5,22 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DINOv3 论文精读 · Paper Reading Lab</title>
 <meta name="description" content="arXiv 2508.10104 DINOv3（Meta，2025）的中文精读：按原文章节逐节整理正文和附录 A 到 D，含编号公式、主要结果表、裁切原图、官方代码对照、11 幕 3D 框架动画、读者注，以及它在 OpenWAM 里怎样被用作视频编码器。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-w{min-width:640px}.t-xw{min-width:820px}.t-m{min-width:520px}.t-s{min-width:420px}.t-links{min-width:640px}
 .t-xw td,.t-xw th{white-space:nowrap}
-.i3d{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:18px 0;background:var(--bg2)}
-.i3d .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 4px}
+.i3d{border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:22px 0;background:var(--surface)}
+.i3d .lab{font-family:var(--font-serif);font-size:14.5px;font-weight:700;color:var(--fg);margin:0 0 6px}
 .i3d p{max-width:none;font-size:14.5px}
-.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:8px;background:var(--bg)}
+.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:3px;background:var(--bg)}
 .i3d .go{margin:6px 0 0;font-size:14px}
 @media (max-width:760px){ .i3d iframe{height:900px} }
 details.tbl{margin:12px 0}
 details.tbl summary{cursor:pointer;font-size:14.5px;color:var(--accent)}
 details.tbl > *:not(summary){margin-top:8px}
 .notes li{max-width:74ch}
-.flow{border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--bg2);font-size:14px;margin:14px 0;max-width:74ch}
+.flow{border:1px solid var(--line);border-radius:3px;padding:8px 12px;background:var(--bg2);font-size:14px;margin:14px 0;max-width:74ch}
 .flow ol{margin:4px 0;padding-left:2.2em}
 .flow li{margin:2px 0;max-width:none}
 </style>
@@ -37,7 +37,7 @@ details.tbl > *:not(summary){margin-top:8px}
 <div class="meta"><a href="https://arxiv.org/abs/2508.10104">arXiv 原文</a><a href="https://arxiv.org/pdf/2508.10104v1">PDF</a><a href="https://arxiv.org/html/2508.10104v1">HTML 版</a><a href="https://ai.meta.com/dinov3/">项目主页</a><a href="https://github.com/facebookresearch/dinov3">官方代码</a><span>正文 37 页，参考文献到第 52 页，附录到第 67 页</span></div>
 
 <div class="callout">
-<p><b>关于这份精读。</b>这篇论文在 arXiv 上登记的许可是 <a href="https://arxiv.org/licenses/nonexclusive-distrib/1.0/license.html">arXiv 非独占分发许可</a>（nonexclusive-distrib 1.0），版权归作者，PDF 上没有别的版权声明。按站点的默认规则这类论文不放原图；<b>这一批（OpenWAM §4.1.2 的上游模型）站点作者决定放原图</b>，所以图 1 到图 22 都从 arXiv PDF v1 裁切（250 dpi 渲染，只做了裁切和缩放，转成 webp），没有改内容。每张图注写了出处页码和“看原图”链接；图下文字是我写的。</p>
+<p><b>关于这份精读。</b>这篇论文在 arXiv 上登记的许可是 <a href="https://arxiv.org/licenses/nonexclusive-distrib/1.0/license.html">arXiv 非独占分发许可</a>（nonexclusive-distrib 1.0），版权归作者，PDF 上没有别的版权声明。按站点的默认规则这类论文不放原图；<b>这一批（OpenWAM §4.1.2 的上游模型）站点作者决定放原图</b>，所以图 1 到图 22 都从 arXiv PDF v1 裁切（250 dpi 渲染，只做了裁切和缩放，转成 webp），没有改内容。每张图注写了出处页码和“看原图”链接；图注均为独立整理。</p>
 <p>正文第 1 到 10 节逐节覆盖，小节编号同原文；附录 A 到 D 也都覆盖，长的实验细节（D.1 到 D.13）折叠起来。公式按原文编号（式 1 到 5），结果表照录原文数字。用自己的话写，不逐字翻译。“读者注”是我核算或对照代码的结果，不属于论文，页尾有汇总。</p>
 <p><b>代码。</b>官方代码 <a class="ds" href="https://github.com/facebookresearch/dinov3">facebookresearch/dinov3</a>，许可是 Meta 自定义的 <b>DINOv3 License</b>（2025-08-19 版）：允许使用、复制、修改、再分发，但再分发须附同一协议，发表用到它的研究须注明，另有贸易管制和禁止军事用途等条款。它不是常见的开源许可，所以本页只引文件名、行号和配置键，不复制代码。我读的是提交 <a href="https://github.com/facebookresearch/dinov3/tree/6876159a11b4df116f30f667f8c9888617df0751">6876159</a>（2026-07-15），只读没跑。Hugging Face 上的 ViT-B/16 权重需要登录申请，我用 OpenWAM 下载脚本列出的 ModelScope 镜像读到了它的 <code>config.json</code>，和代码里的模型定义对上了（<a href="#n21">读者注 21</a>）。</p>
 </div>
@@ -840,7 +840,7 @@ details.tbl > *:not(summary){margin-top:8px}
 <tr><td><a href="openwam.html">OpenWAM</a></td><td>本站精读，DINOv3 在那里当视频编码器</td><td>本站</td><td>arXiv 2609.07398</td></tr>
 </tbody></table></div>
 
-<footer><p>精读是我读 arXiv 2508.10104 后的整理，不是作者的官方内容。原文：Oriane Siméoni、Huy V. Vo、Maximilian Seitzer、Federico Baldassarre、Maxime Oquab 等，《DINOv3》，Meta AI Research，2025，在 arXiv 以非独占分发许可（nonexclusive-distrib 1.0）发布，版权归作者。图 1 到 22 从原文 PDF 裁切，只做了裁切和缩放，经站点作者决定放原图。表格数字照录原文；读者注、代码对照和动画是本页所加。代码对照基于 facebookresearch/dinov3（DINOv3 License），只引文件名、行号和配置键。</p></footer>
+<footer><p>本页为 arXiv 2508.10104 的学习整理与独立核对记录，非作者官方材料。原文：Oriane Siméoni、Huy V. Vo、Maximilian Seitzer、Federico Baldassarre、Maxime Oquab 等，《DINOv3》，Meta AI Research，2025，在 arXiv 以非独占分发许可（nonexclusive-distrib 1.0）发布，版权归作者。图 1 到 22 从原文 PDF 裁切，只做了裁切和缩放，经站点作者决定放原图。表格数字照录原文；读者注、代码对照和动画是本页所加。代码对照基于 facebookresearch/dinov3（DINOv3 License），只引文件名、行号和配置键。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script>
@@ -851,5 +851,6 @@ window.MathJax = {
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

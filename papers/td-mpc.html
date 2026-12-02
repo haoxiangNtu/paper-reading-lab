@@ -5,18 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TD-MPC 论文精读 · Paper Reading Lab</title>
 <meta name="description" content="arXiv 2203.04955 TD-MPC（ICML 2022）的中文精读：按原文章节逐节整理，含全部编号公式、结果表、原图、官方代码对照、和 SuperMimic 训练好策略的对比、11 幕 3D 动画和读者注。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-min{min-width:520px}.t-wide{min-width:680px}
-.i3d{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:18px 0;background:var(--bg2)}
-.i3d .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 4px}
+.i3d{border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:22px 0;background:var(--surface)}
+.i3d .lab{font-family:var(--font-serif);font-size:14.5px;font-weight:700;color:var(--fg);margin:0 0 6px}
 .i3d p{max-width:none;font-size:14.5px}
-.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:8px;background:var(--bg)}
+.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:3px;background:var(--bg)}
 .i3d .go{margin:6px 0 0;font-size:14px}
 @media (max-width:760px){ .i3d iframe{height:900px} }
 .notes li{max-width:74ch}
-pre.algo{font-family:var(--font-mono);font-size:13px;line-height:1.7;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;overflow-x:auto;white-space:pre;max-width:74ch}
+pre.algo{font-family:var(--font-mono);font-size:13px;line-height:1.7;background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:10px 14px;overflow-x:auto;white-space:pre;max-width:74ch}
 </style>
 </head>
 <body>
@@ -481,7 +481,7 @@ Q1,Q2: Linear(Z+A,512) LayerNorm Tanh Linear(512,512) ELU Linear(512,1)</pre>
 </tbody></table></div>
 <p>其他基线的链接在 <a href="#s5">§5</a> 第一次出现的位置。</p>
 
-<footer><p>精读是我读 arXiv 2203.04955 和官方代码后的整理，不是作者的官方内容。论文版权归作者所有，按 CC BY 4.0 许可使用，图片只做了裁剪。</p></footer>
+<footer><p>本页为 arXiv 2203.04955 和官方代码的学习整理与独立核对记录，非作者官方材料。论文版权归作者所有，按 CC BY 4.0 许可使用，图片只做了裁剪。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script>
@@ -492,5 +492,6 @@ window.MathJax = {
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

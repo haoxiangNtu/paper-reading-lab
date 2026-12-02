@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cosmos 3 精读 · Paper Reading Lab</title>
 <meta name="description" content="arXiv 2606.02800 Cosmos 3（NVIDIA 全模态世界模型）中文精读：语言、图像、视频、音频、动作五种模态共用一个双塔 Mixture-of-Transformers；编码器、token 排列、3D MRoPE 绝对时间轴、推理塔和生成塔的分阶段训练、动作中训练和 DROID 策略后训练、基础设施和评测逐节整理；对照 NVIDIA/cosmos-framework 代码和 HF 权重文件头；写明 OpenWAM 怎样接 Cosmos3-Edge；11 幕 3D 框架动画和读者注。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-w{min-width:640px}.t-m{min-width:520px}.t-s{min-width:420px}.t-xw{min-width:860px}.t-links{min-width:660px}.t-r10{min-width:1180px}
@@ -13,10 +13,10 @@
 .t-r10 th,.t-r10 td{font-size:12.5px;padding:3px 5px}
 .t-r10 .us{background:color-mix(in srgb,var(--accent) 12%,transparent)}
 .t-r10 tr.avg td{font-weight:600;border-top:1px solid var(--line)}
-.i3d{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:18px 0;background:var(--bg2)}
-.i3d .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 4px}
+.i3d{border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:22px 0;background:var(--surface)}
+.i3d .lab{font-family:var(--font-serif);font-size:14.5px;font-weight:700;color:var(--fg);margin:0 0 6px}
 .i3d p{max-width:none;font-size:14.5px}
-.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:8px;background:var(--bg)}
+.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:3px;background:var(--bg)}
 .i3d .go{margin:6px 0 0;font-size:14px}
 @media (max-width:760px){ .i3d iframe{height:900px} }
 details.tbl{margin:12px 0}
@@ -882,7 +882,7 @@ figure.pfig.half img{max-width:460px}
 <tr><td><a class="ds" href="https://huggingface.co/nvidia/Cosmos3-Edge">Cosmos3-Edge</a></td><td>OpenWAM 支持的尺寸</td><td>huggingface.co/nvidia</td><td>—</td></tr>
 </tbody></table></div>
 
-<footer><p>精读是我读 arXiv 2606.02800 后的整理，不是作者的官方内容。原文：NVIDIA（Cosmos 团队），《Cosmos 3: Omnimodal World Models for Physical AI》，arXiv 2606.02800v4，以 CC BY 4.0 许可发布；文中原图从 PDF 裁切，只做了裁切和格式转换，经站点作者决定放原图，版权归原作者。代码引用自 NVIDIA/cosmos 和 NVIDIA/cosmos-framework（OpenMDW-1.1）以及 OpenWAM 仓库。表格数字照录原文；读者注、代码对照和动画是本页所加。</p></footer>
+<footer><p>本页为 arXiv 2606.02800 的学习整理与独立核对记录，非作者官方材料。原文：NVIDIA（Cosmos 团队），《Cosmos 3: Omnimodal World Models for Physical AI》，arXiv 2606.02800v4，以 CC BY 4.0 许可发布；文中原图从 PDF 裁切，只做了裁切和格式转换，经站点作者决定放原图，版权归原作者。代码引用自 NVIDIA/cosmos 和 NVIDIA/cosmos-framework（OpenMDW-1.1）以及 OpenWAM 仓库。表格数字照录原文；读者注、代码对照和动画是本页所加。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script>
@@ -893,5 +893,6 @@ window.MathJax = {
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

@@ -5,17 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>LIBERO 论文精读 · Paper Reading Lab</title>
 <meta name="description" content="arXiv 2306.03310 LIBERO（NeurIPS 2023 数据集与基准）的中文精读：按原文章节逐节整理，含全部编号公式、结果表和核算、裁切的原图、官方代码（8f1084e）对照、11 幕 3D 框架动画、读者注，以及 LIBERO 在 VLA 论文里怎么用。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-r1{min-width:860px}.t-r1 td,.t-r1 th{white-space:nowrap}
 .t-r8{min-width:1180px}.t-r8 td,.t-r8 th{white-space:nowrap}
 .t-w{min-width:640px}.t-m{min-width:520px}.t-s{min-width:420px}.t-links{min-width:660px}.t-e3{min-width:640px}
 .t-e3 td:first-child{white-space:nowrap;font-size:12.5px}
-.i3d{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:18px 0;background:var(--bg2)}
-.i3d .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 4px}
+.i3d{border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:22px 0;background:var(--surface)}
+.i3d .lab{font-family:var(--font-serif);font-size:14.5px;font-weight:700;color:var(--fg);margin:0 0 6px}
 .i3d p{max-width:none;font-size:14.5px}
-.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:8px;background:var(--bg)}
+.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:3px;background:var(--bg)}
 .i3d .go{margin:6px 0 0;font-size:14px}
 @media (max-width:760px){ .i3d iframe{height:900px} }
 details.tbl{margin:12px 0}
@@ -24,7 +24,7 @@ details.tbl summary{cursor:pointer;font-size:14.5px;color:var(--accent)}
 .find{border-left:3px solid var(--accent);padding:4px 12px;margin:14px 0;background:var(--bg2);border-radius:0 8px 8px 0}
 .find p{margin:4px 0}
 .repro td:first-child{white-space:nowrap}
-pre.bddl{font-family:var(--font-mono);font-size:12.5px;line-height:1.5;background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-x:auto;max-width:100%}
+pre.bddl{font-family:var(--font-mono);font-size:12.5px;line-height:1.5;background:var(--bg2);border:1px solid var(--line);border-radius:3px;padding:10px 12px;overflow-x:auto;max-width:100%}
 td.ok{color:#4fc98a}td.no{color:#ff7a59}
 </style>
 </head>
@@ -41,7 +41,7 @@ td.ok{color:#4fc98a}td.no{color:#ff7a59}
 
 <div class="callout">
 <p><b>关于这份精读。</b>这篇论文在 arXiv 上以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 发布（署名即可使用）。我对照了 PDF：页脚只有页码和 NeurIPS 2023 数据集与基准赛道的说明，没有与之矛盾的版权声明。这里读的是 v2（2023-10-14）。按原文顺序覆盖正文 7 节、清单之后的附录 A 到 E，小节编号和原文一致，用自己的话整理，不逐字翻译。公式按原文编号，表格数字照录原文。</p>
-<p>图 1 到 11、图 13、图 21 从 arXiv PDF 裁切，<b>只做了裁切、缩放和格式转换</b>，没有改内容，版权归作者，按 CC BY 4.0 使用；每张图注都有“看原图”链接。其余图（12、14 到 20、22 到 26）用文字描述。图下的文字是我写的。本页的“读者注”是整理时核算或对照发现的，不属于论文内容，页尾有汇总。</p>
+<p>图 1 到 11、图 13、图 21 从 arXiv PDF 裁切，<b>只做了裁切、缩放和格式转换</b>，没有改内容，版权归作者，按 CC BY 4.0 使用；每张图注都有“看原图”链接。其余图（12、14 到 20、22 到 26）用文字描述。图注均为独立整理。文内“读者注”为独立核算与对照记录，不属于论文内容，页尾有汇总。</p>
 <p><b>代码。</b>官方代码是 <a href="https://github.com/Lifelong-Robot-Learning/LIBERO">Lifelong-Robot-Learning/LIBERO</a>，代码 MIT 许可，数据集 CC BY 4.0。我读的是提交 <a href="https://github.com/Lifelong-Robot-Learning/LIBERO/tree/8f1084e3132a39270c3a13ebe37270a43ece2a01">8f1084e</a>（2025-03-15，也是 OpenWAM 固定的版本），只读，没有运行，没有加载里面的 <code>.init</code>/<code>.pruned_init</code> 文件（只用 <code>pickletools</code> 静态读了数组形状）。代码和论文不一致的地方两边都写；集中的对照在 <a href="#code">代码对照</a> 一节。</p>
 </div>
 
@@ -565,7 +565,7 @@ td.ok{color:#4fc98a}td.no{color:#ff7a59}
 <tr><td>STUDY SCENE4</td><td>pick up the book on the right and place it under the cabinet shelf</td><td class="n">0.15</td><td class="n">0.10</td><td class="n">0.05</td></tr>
 <tr class="grp"><td colspan="2">90 个任务的平均（我算的）</td><td class="n">0.154</td><td class="n">0.168</td><td class="n">0.156</td></tr>
 </tbody></table></div>
-<p class="tcap">原文第 34–35 页。最后一行的平均是我算的。所有数都是 0.05 的整数倍，和每任务 20 个回合一致。</p>
+<p class="tcap">原文第 34–35 页。末行均值为独立复算结果。所有数都是 0.05 的整数倍，和每任务 20 个回合一致。</p>
 </details>
 <div class="note" id="n19"><span class="lab">读者注 19 · LIBERO-90 多任务的成功率很低（我算的）</span><p>90 个任务平均：ResNet-RNN 0.154、ResNet-T 0.168、ViT-T 0.156。成功率为 0 的任务分别有 34、30、36 个，三种架构都是 0 的有 10 个；达到 0.5 的只有 7、6、9 个。按场景分：厨房 46 个任务平均 0.240 / 0.193 / 0.265，客厅 27 个 0.028 / 0.124 / 0.028，书房 17 个 0.121 / 0.168 / 0.062。客厅的抓放进篮子、托盘任务几乎全军覆没（LIVING_ROOM_SCENE1、2 的 9 个任务三种架构全是 0 或 0.05）。</p>
 <p>这解释了 §5.2 Q6 的一部分：用来初始化下游学习的“预训练模型”本身在 LIBERO-90 上只有 15% 到 17% 的成功率，“预训练有害”是在这样弱的预训练模型上得出的。这是我的解读，论文没这么说。</p></div>
@@ -707,7 +707,7 @@ td.ok{color:#4fc98a}td.no{color:#ff7a59}
 <tr><td><a class="ds" href="https://github.com/openvla/openvla">OpenVLA</a></td><td>LIBERO 评测脚本的常用参照</td><td>github.com/openvla/openvla</td><td><a href="https://arxiv.org/abs/2406.09246">2406.09246</a></td></tr>
 </tbody></table></div>
 
-<footer><p>精读是我读 arXiv 2306.03310 后的整理，不是作者的官方内容。原文：Bo Liu、Yifeng Zhu、Chongkai Gao、Yihao Feng、Qiang Liu、Yuke Zhu、Peter Stone，《LIBERO: Benchmarking Knowledge Transfer for Lifelong Robot Learning》，NeurIPS 2023 数据集与基准赛道，arXiv 2306.03310v2，以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 发布。图 1 到 11、13、21 从原文 PDF 裁切，只做了裁切、缩放和格式转换，按 CC BY 4.0 使用。表格数字照录原文；读者注、复现要点和动画是本页所加。代码对照基于 Lifelong-Robot-Learning/LIBERO（MIT）commit 8f1084e。</p></footer>
+<footer><p>本页为 arXiv 2306.03310 的学习整理与独立核对记录，非作者官方材料。原文：Bo Liu、Yifeng Zhu、Chongkai Gao、Yihao Feng、Qiang Liu、Yuke Zhu、Peter Stone，《LIBERO: Benchmarking Knowledge Transfer for Lifelong Robot Learning》，NeurIPS 2023 数据集与基准赛道，arXiv 2306.03310v2，以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 发布。图 1 到 11、13、21 从原文 PDF 裁切，只做了裁切、缩放和格式转换，按 CC BY 4.0 使用。表格数字照录原文；读者注、复现要点和动画是本页所加。代码对照基于 Lifelong-Robot-Learning/LIBERO（MIT）commit 8f1084e。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script>
@@ -718,5 +718,6 @@ window.MathJax = {
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

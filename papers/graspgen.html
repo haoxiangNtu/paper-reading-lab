@@ -1,16 +1,16 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GraspGen：扩散生成、成功率判别与 GAN 的区别 · Paper Reading Lab</title><meta name="description" content="arXiv 2507.13097 GraspGen 的中文逐节精读：含附录、公式、全部结果表和原图，23 条读者注，11 幕当场计算的 3D 动画；同时保留 PTv3、噪声头、判别器、On-Generator 的结构拆解，以及为什么这不是传统 GAN。"><link rel="stylesheet" href="../assets/site.css"><link rel="stylesheet" href="../assets/grasp-lab.css"><script src="../assets/grasp-lab.js" defer></script>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GraspGen：扩散生成、成功率判别与 GAN 的区别 · Paper Reading Lab</title><meta name="description" content="arXiv 2507.13097 GraspGen 的中文逐节精读：含附录、公式、全部结果表和原图，23 条读者注，11 幕当场计算的 3D 动画；同时保留 PTv3、噪声头、判别器、On-Generator 的结构拆解，以及为什么这不是传统 GAN。"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap"><link rel="stylesheet" href="../assets/site.css"><link rel="stylesheet" href="../assets/grasp-lab.css"><script src="../assets/grasp-lab.js" defer></script>
 <style>
-.i3d{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:18px 0;background:var(--bg2)}
-.i3d .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 4px}
+.i3d{border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:22px 0;background:var(--surface)}
+.i3d .lab{font-family:var(--font-serif);font-size:14.5px;font-weight:700;color:var(--fg);margin:0 0 6px}
 .i3d p{max-width:none;font-size:14.5px}
-.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:8px;background:var(--bg)}
+.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:3px;background:var(--bg)}
 .i3d .go{margin:6px 0 0;font-size:14px}
 @media (max-width:760px){.i3d iframe{height:900px}}
 .lab-wrap .pfig figcaption{max-width:78ch}
 .t-wide{min-width:660px}
 .notes li{max-width:78ch;margin:8px 0}
-.algo{border:1px solid var(--line);border-radius:10px;background:var(--bg2);padding:12px 16px;margin:16px 0;font-size:14.5px}
+.algo{border-top:1.5px solid var(--fg);border-bottom:1.5px solid var(--fg);border-left:0;border-right:0;border-radius:0;background:var(--panel);padding:12px 16px;margin:16px 0;font-size:14.5px}
 .algo ol{margin:6px 0 2px}
 .algo .lab{font-family:var(--font-mono);font-size:12px;color:var(--muted)}
 .lab-wrap h3[id],.lab-wrap h2[id]{scroll-margin-top:12px}
@@ -276,7 +276,7 @@ D：s = Dφ(x, ĝ)
 <p id="s6-6-2"><b>6.6.2 判别器。</b>和 6-DOF GraspNet 的判别器架构比（图 11）。AUC 高 6.7%，判别分数的 mAP 高 5.87%，同批大小显存少 21 倍。原因：6-DOF GraspNet 把抓取 \(g\in SE(3)\) 变成抓取点云 \(X\in\mathbb R^{N\times3}\)（\(N=5\)，夹爪上的预定义点），带分割标记（区分夹爪和物体）输入 PointNet++，显存按 \(\mathcal O(N\times B)\) 增长。GraspGen 直接传位姿，按 \(\mathcal O(B)\) 增长，也不复制点云；还复用了编码器（网络中最大的部分）的权重，不再训练。</p>
 <figure class="pfig narrow"><img src="graspgen/fig11.webp" width="1207" height="495" alt="图 11：三组柱状图，比较 6-DOF GraspNet 和 GraspGen 的 AUC、mAP 和显存" loading="lazy"><figcaption><span class="lab">图 11 · 原文第 18 页 · <a href="https://arxiv.org/html/2507.13097v1#S6.F11">看网页版</a></span>抓取性能、判别性能、显存使用三组对比。</figcaption></figure>
 <div class="note" id="n18"><span class="lab">读者注 18 · 图 11 的柱高</span><p>柱子是矢量矩形，按刻度读（我的读数）：AUC 0.839 对 0.896，相对高 6.8%，和 6.7% 相符；mAP 0.872 对 0.933，相对高 7.0%，差 0.061，和 5.87% 略有出入；显存 34,053 对 1,611 MiB，比值 21.1，相符。</p>
-<p>批大小论文没写，所以 34 GB 这个绝对值无从比较。\(N=5\) 也解释不了 21 倍：\(\mathcal O(N\times B)\) 里的 \(N\) 只有 5。6-DOF GraspNet 那边是把物体点云和夹爪点一起按候选复制，所以真正的倍数来自点云大小，这是我的理解，论文的 \(N\) 只数了夹爪点。这个数比较的也只是判别器阶段。公开的组合模型里 G 和 D 各有一个编码器实例（见<a href="#discriminator">判别器结构</a>）。</p></div>
+<p>批大小论文没写，所以 34 GB 这个绝对值无从比较。\(N=5\) 也解释不了 21 倍：\(\mathcal O(N\times B)\) 里的 \(N\) 只有 5。6-DOF GraspNet 那边是把物体点云和夹爪点一起按候选复制，所以真正的倍数来自点云大小，此条属延伸解读，论文的 \(N\) 只数了夹爪点。这个数比较的也只是判别器阶段。公开的组合模型里 G 和 D 各有一个编码器实例（见<a href="#discriminator">判别器结构</a>）。</p></div>
 <p id="s6-6-3"><b>6.6.3 旋转表示。</b>比较三种（表 4）。所有输入先缩放到 \([-1,1]\)。6D 表示是拼接旋转矩阵的前两列。三者表现相当，说明适当的归一化才是大规模抓取数据上扩散学习的关键。其他实验都用李代数。</p>
 <div class="tablewrap" id="tab4"><table><caption>表 4：旋转表示的消融（原文第 19 页）</caption><thead><tr><th>表示</th><th>范围</th><th>平移误差 (cm)</th><th>旋转误差 (rad)</th><th>覆盖率 (%)</th></tr></thead><tbody>
 <tr><td>6D</td><td>[−1, 1]</td><td>3.126 (± 0.0372)</td><td>0.557 (± 0.003)</td><td>84.86 (± 0.301)</td></tr>
@@ -374,4 +374,5 @@ window.MathJax = {
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
 </body></html>

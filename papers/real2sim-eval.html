@@ -5,24 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Real-to-Sim 策略评测论文精读 · Paper Reading Lab</title>
 <meta name="description" content="arXiv 2511.04665 Real-to-Sim Robot Policy Evaluation with Gaussian Splatting Simulation of Soft-Body Interactions 的中文精读：逐节整理正文和附录，含全部编号公式、8 张表、11 张裁切原图、官方代码对照、和 SIMPLER / PhysTwin 的对照、11 幕 3D 框架动画和 20 条读者注。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght400;500;700&family=JetBrains+Mono:wght400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght400;500;700&family=JetBrains+Mono:wght400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-t1{min-width:640px}.t-v12{min-width:640px}.t-cmp{min-width:700px}.t-pts{min-width:720px}.t-links{min-width:640px}.t-sm{min-width:460px}.t-t5{min-width:620px}.t-t6{min-width:660px}.t-t8{min-width:600px}.t-code{min-width:640px}.t-mmrv{min-width:640px}
 .t-pts td{font-family:var(--font-mono);font-size:12.5px}
-.i3d{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:18px 0;background:var(--bg2)}
-.i3d .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 4px}
+.i3d{border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:22px 0;background:var(--surface)}
+.i3d .lab{font-family:var(--font-serif);font-size:14.5px;font-weight:700;color:var(--fg);margin:0 0 6px}
 .i3d p{max-width:none;font-size:14.5px}
-.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:8px;background:var(--bg)}
+.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:3px;background:var(--bg)}
 .i3d .go{margin:6px 0 0;font-size:14px}
 media (max-width:760px){ .i3d iframe{height:900px} }
-.algo{border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--bg2);font-size:14px;margin:14px 0;max-width:74ch;overflow-x:auto}
+.algo{border-top:1.5px solid var(--fg);border-bottom:1.5px solid var(--fg);border-left:0;border-right:0;border-radius:0;padding:8px 12px;background:var(--panel);font-size:14px;margin:14px 0;max-width:74ch;overflow-x:auto}
 .algo ol{margin:4px 0;padding-left:2.4em}
 .algo li{margin:2px 0;max-width:none}
 .algo .h{font-weight:600}
 .algo .in{padding-left:1.4em}.algo .in2{padding-left:2.8em}.algo .in3{padding-left:4.2em}
 .notes li{max-width:74ch}
-.qa-tool{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:16px 0;background:var(--bg2)}
+.qa-tool{border:1px solid var(--line);border-radius:4px;padding:10px 12px;margin:16px 0;background:var(--bg2)}
 .qa-tool .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 6px}
 .qa-ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--muted);margin:0 0 8px}
 .qa-ctl button{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:2px 9px;cursor:pointer}
@@ -30,7 +30,7 @@ media (max-width:760px){ .i3d iframe{height:900px} }
 .qa-grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;align-items:center}
 .qa-sl label{display:flex;gap:8px;align-items:center;font-size:13.5px;margin:6px 0;flex-wrap:wrap}
 .qa-sl input{flex:1;min-width:120px}
-.qa-tool canvas{max-width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.qa-tool canvas{max-width:100%;height:auto;border:1px solid var(--line);border-radius:3px;background:var(--bg)}
 .qa-out{font-size:13.5px;margin:8px 0 0;max-width:none}
 .qa-mt td,.qa-mt th{text-align:center}.qa-mt td:first-child{text-align:left}
 .qa-mt td.qa-bad{color:#ff5d6c}.qa-mt td.qa-top{color:#ff5d6c;font-weight:700;background:rgba(255,93,108,.1)}
@@ -51,7 +51,7 @@ media (max-width:760px){ .i3d iframe{height:900px} }
 
 <div class="callout">
 <p><b>关于这份精读。</b>这篇论文在 arXiv 上以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 发布。我查了 PDF 每一页的页脚，除 arXiv 的版本戳外没有别的版权声明，和登记的许可不矛盾。本页按原文顺序覆盖正文五节和附录 I、II，小节编号和原文一致，用自己的话整理，不是逐字翻译。公式按原文编号，表格数字照录原文 v2。</p>
-<p>图 1 到图 11 从 arXiv v2 PDF 裁切，作者 Kaifeng Zhang 等，CC BY 4.0；只做了裁切、缩放和格式转换，没有改内容。图下的文字是我写的。本页的“读者注”是整理时核算或对照发现的，不属于论文内容，页尾有汇总。</p>
+<p>图 1 到图 11 从 arXiv v2 PDF 裁切，作者 Kaifeng Zhang 等，CC BY 4.0；只做了裁切、缩放和格式转换，没有改内容。图注均为独立整理。文内“读者注”为独立核算与对照记录，不属于论文内容，页尾有汇总。</p>
 <p><b>版本。</b>v1 是 2025-11-06，v2 是 2025-11-10。用户提供的 PDF 和 arXiv 上的 v2 逐字节相同。两版的差别见 <a href="#n19">读者注 19</a>，最大的一处是表 I、图 9、图 10 的 MMRV 全部换了数。</p>
 <p><b>代码。</b>官方代码 <a href="https://github.com/kywind/real2sim-eval">kywind/real2sim-eval</a>，MIT 许可。我读的是提交 <a href="https://github.com/kywind/real2sim-eval/tree/8bd70918307aa23d0ebdd3c231aac18300533dab">8bd7091</a>（2025-11-10，和 v2 同一天），只读，没有运行。策略训练是子模块 <a href="https://github.com/shuosha/policy_training/tree/32abb1a86ed73073c8e93fa8c484e75de2298933">shuosha/policy_training</a>（提交 32abb1a，2025-11-08，MIT）。仓库里的 <code>third-party/diff-gaussian-rasterization-w-depth</code> 是 Inria 的非商业许可，本页不引它的代码。代码是 MIT，所以下面个别地方引了几行配置值；引用都注明了文件。</p>
 </div>
@@ -1038,7 +1038,7 @@ media (max-width:760px){ .i3d iframe{height:900px} }
 <tr><td>LBM 评测 [12]</td><td>评测次数与不确定度、按块位置归一化的出处</td><td>–</td><td><a href="https://arxiv.org/abs/2507.05331">2507.05331</a></td></tr>
 </tbody></table></div>
 
-<footer><p>精读是我读 arXiv 2511.04665 后的整理，不是作者的官方内容。原文：Kaifeng Zhang、Shuo Sha、Hanxiao Jiang、Matthew Loper、Hyunjong Song、Guangyan Cai、Zhuo Xu、Xiaochen Hu、Changxi Zheng、Yunzhu Li，《Real-to-Sim Robot Policy Evaluation with Gaussian Splatting Simulation of Soft-Body Interactions》，arXiv 2511.04665 v2，以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 发布。图 1 到 11 从原文 PDF 裁切，只做了裁切、缩放和格式转换。表格数字照录原文；读者注和代码对照是我的核算，代码来自 kywind/real2sim-eval（MIT）提交 8bd7091。</p></footer>
+<footer><p>本页为 arXiv 2511.04665 的学习整理与独立核对记录，非作者官方材料。原文：Kaifeng Zhang、Shuo Sha、Hanxiao Jiang、Matthew Loper、Hyunjong Song、Guangyan Cai、Zhuo Xu、Xiaochen Hu、Changxi Zheng、Yunzhu Li，《Real-to-Sim Robot Policy Evaluation with Gaussian Splatting Simulation of Soft-Body Interactions》，arXiv 2511.04665 v2，以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 发布。图 1 到 11 从原文 PDF 裁切，只做了裁切、缩放和格式转换。表格数字照录原文；读者注和代码对照是我的核算，代码来自 kywind/real2sim-eval（MIT）提交 8bd7091。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script>
@@ -1049,5 +1049,6 @@ window.MathJax = {
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

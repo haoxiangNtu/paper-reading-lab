@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PhysicsVAE 论文精读 · Paper Reading Lab</title>
 <meta name="description" content="Won、Gopinath、Hodgins 的 Physics-based Character Controllers Using Conditional VAEs（ACM TOG 41(4)，SIGGRAPH 2022，SuperMimic 里叫 PhysicsVAE）的中文精读：按原文章节逐节整理，含全部编号公式、表 1 和表 2、11 张图的文字描述、图 9 的位图读数、官方代码对照、和 SuperMimic 表 1 的核对、11 幕 3D 框架动画和 21 条读者注。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-a{min-width:560px}.t-b{min-width:680px}.t-c{min-width:440px}.t-links{min-width:640px}
-.i3d{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:18px 0;background:var(--bg2)}
-.i3d .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 4px}
+.i3d{border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:22px 0;background:var(--surface)}
+.i3d .lab{font-family:var(--font-serif);font-size:14.5px;font-weight:700;color:var(--fg);margin:0 0 6px}
 .i3d p{max-width:none;font-size:14.5px}
-.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:8px;background:var(--bg)}
+.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:3px;background:var(--bg)}
 .i3d .go{margin:6px 0 0;font-size:14px}
 @media (max-width:760px){ .i3d iframe{height:900px} }
 .notes li{max-width:74ch}
@@ -328,7 +328,7 @@
 <tr><td><a href="supermimic.html">SuperMimic</a></td><td>读这篇的起因</td><td>本站精读</td><td><a href="https://arxiv.org/abs/2610.28480">2610.28480</a></td></tr>
 </tbody></table></div>
 
-<footer><p>精读是我读 Meta Research 发布的 PDF（ACM TOG 41(4) Article 96，doi 10.1145/3528223.3530067，这篇没有 arXiv 版）和官方代码后的整理，不是作者的官方内容。原文作者 Jungdam Won、Deepak Gopinath、Jessica Hodgins；版权归作者所有，许可只允许个人和课堂使用，所以这页没有复制原图，也没有逐字翻译。图 9 的表是我从原文位图量出的读数。</p></footer>
+<footer><p>本页为 Meta Research 发布的 PDF（ACM TOG 41(4) Article 96，doi 10.1145/3528223.3530067，这篇没有 arXiv 版）和官方代码的学习整理与独立核对记录，非作者官方材料。原文作者 Jungdam Won、Deepak Gopinath、Jessica Hodgins；版权归作者所有，许可只允许个人和课堂使用，所以这页没有复制原图，也没有逐字翻译。图 9 的表是我从原文位图量出的读数。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script>
@@ -339,5 +339,6 @@ window.MathJax = {
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

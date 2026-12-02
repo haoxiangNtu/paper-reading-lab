@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>WALL-SS 论文精读 · Paper Reading Lab</title>
 <meta name="description" content="arXiv 2608.26239 WALL-SS（自变量机器人 X Square Robot）的中文精读：从 InfinityStar 初始化的按尺度逐级自回归、动作可控的长时程机器人世界模型。逐节覆盖第 1 到 7 节（论文没有附录），全部 12 个编号公式和 3 张表，图 9、10、11、12、14 按矢量读数重画，闭环评估数字逐项复算，README 和论文对照，代码未发布时的复现要点，11 幕 3D 框架动画和读者注。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-t1{min-width:1060px;font-size:13px}.t-t1 td,.t-t1 th{padding:5px 6px}
 .t-cmp{min-width:820px}.t-links{min-width:640px}.t-rep{min-width:700px}.t-t3{min-width:760px}.t-small{min-width:420px}.t-t2{min-width:560px}
-.i3d{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:18px 0;background:var(--bg2)}
-.i3d .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 4px}
+.i3d{border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:22px 0;background:var(--surface)}
+.i3d .lab{font-family:var(--font-serif);font-size:14.5px;font-weight:700;color:var(--fg);margin:0 0 6px}
 .i3d p{max-width:none;font-size:14.5px}
-.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:8px;background:var(--bg)}
+.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:3px;background:var(--bg)}
 .i3d .go{margin:6px 0 0;font-size:14px}
 @media (max-width:760px){ .i3d iframe{height:900px} }
-.viz{--viz-surface:#121a2b;--series-1:#a78bfa;--series-2:#3987e5;--series-3:#d95926;--series-4:#199e70;--series-5:#c98500;--series-6:#e05d9a;border:1px solid var(--line);border-radius:10px;background:var(--viz-surface);padding:10px 12px;margin:16px 0}
-@media (prefers-color-scheme: light){ :root:not([data-theme="dark"]) .viz{--viz-surface:#ffffff;--series-1:#7c3aed;--series-2:#2a78d6;--series-3:#eb6834;--series-4:#1baf7a;--series-5:#c98500;--series-6:#d0467f} }
-:root[data-theme="light"] .viz{--viz-surface:#ffffff;--series-1:#7c3aed;--series-2:#2a78d6;--series-3:#eb6834;--series-4:#1baf7a;--series-5:#c98500;--series-6:#d0467f}
+.viz{--viz-surface:#ffffff;--series-1:#7c3aed;--series-2:#2a78d6;--series-3:#eb6834;--series-4:#1baf7a;--series-5:#c98500;--series-6:#d0467f;border:1px solid var(--line);border-radius:4px;background:var(--viz-surface);padding:16px 18px;margin:22px 0}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .viz{--viz-surface:#1a1916;--series-1:#a78bfa;--series-2:#3987e5;--series-3:#d95926;--series-4:#199e70;--series-5:#c98500;--series-6:#e05d9a} }
+:root[data-theme="dark"] .viz{--viz-surface:#1a1916;--series-1:#a78bfa;--series-2:#3987e5;--series-3:#d95926;--series-4:#199e70;--series-5:#c98500;--series-6:#e05d9a}
 .viz .cap{font-family:var(--font-mono);font-size:12px;color:var(--muted);margin:0 0 4px;max-width:none}
 .viz-legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--fg);margin:8px 0 4px}
 .viz-legend i,.viz-tip i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:.25em;margin-right:6px}
@@ -495,7 +495,7 @@ td.best{font-weight:700}
 <tr><td><a href="cosmos-interactive.html">Cosmos Interactive</a></td><td>扩散路线的流式模拟器</td><td>本站精读</td><td><a href="https://arxiv.org/abs/2611.06627">2611.06627</a></td></tr>
 </tbody></table></div>
 
-<footer><p>精读是我读 arXiv 2608.26239（v1）后的整理，不是作者的官方内容。原文版权归 X Square Robot Team（自变量机器人）所有，arXiv 许可为非独占分发，这里没有复制论文 PDF 里的图，也没有逐字翻译。图 1、图 3 两张图取自 GitHub 仓库 X-Square-Robot/wall-ss（MIT 许可，Copyright 2026 X Square Robot Team），只做了缩放。“按原图读数重画”的图只用了从原文矢量数据读出的数值。仓库没有发布代码。</p></footer>
+<footer><p>本页为 arXiv 2608.26239（v1）的学习整理与独立核对记录，非作者官方材料。原文版权归 X Square Robot Team（自变量机器人）所有，arXiv 许可为非独占分发，这里没有复制论文 PDF 里的图，也没有逐字翻译。图 1、图 3 两张图取自 GitHub 仓库 X-Square-Robot/wall-ss（MIT 许可，Copyright 2026 X Square Robot Team），只做了缩放。“按原图读数重画”的图只用了从原文矢量数据读出的数值。仓库没有发布代码。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script src="wall-ss/charts.js" defer></script>
@@ -507,5 +507,6 @@ window.MathJax = {
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

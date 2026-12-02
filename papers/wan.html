@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Wan 技术报告精读 · Paper Reading Lab</title>
 <meta name="description" content="arXiv 2503.20314 Wan（Wan2.1 技术报告）的中文精读：数据管线、Wan-VAE、DiT、流匹配训练、并行与推理加速、评测和扩展应用逐节整理；对照 Wan2.1 / Wan2.2 官方代码；补充 Wan2.2 的 MoE、Wan2.2-VAE 和 TI2V-5B，以及 FLUX.2-VAE；11 幕 3D 框架动画和读者注。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-w{min-width:640px}.t-m{min-width:520px}.t-s{min-width:420px}.t-xw{min-width:820px}.t-links{min-width:660px}.t-wb{min-width:760px}
 .t-xw td,.t-xw th,.t-wb td,.t-wb th{white-space:nowrap}
-.i3d{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:18px 0;background:var(--bg2)}
-.i3d .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 4px}
+.i3d{border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:22px 0;background:var(--surface)}
+.i3d .lab{font-family:var(--font-serif);font-size:14.5px;font-weight:700;color:var(--fg);margin:0 0 6px}
 .i3d p{max-width:none;font-size:14.5px}
-.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:8px;background:var(--bg)}
+.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:3px;background:var(--bg)}
 .i3d .go{margin:6px 0 0;font-size:14px}
 @media (max-width:760px){ .i3d iframe{height:900px} }
 details.tbl{margin:12px 0}
@@ -547,7 +547,7 @@ figure.pfig.half img{max-width:420px}
 <tr><td><a class="ds" href="https://github.com/hkchengrex/MMAudio">MMAudio</a></td><td>5.7 节的对比方法</td><td>github.com/hkchengrex/MMAudio</td><td><a href="https://arxiv.org/abs/2412.15322">2412.15322</a></td></tr>
 </tbody></table></div>
 
-<footer><p>精读是我读 arXiv 2503.20314 后的整理，不是作者的官方内容。原文：Wan Team（阿里巴巴集团），《Wan: Open and Advanced Large-Scale Video Generative Models》，arXiv 2503.20314v2，以 arXiv 非独占分发许可发布；文中原图从 PDF 裁切，只做了裁切和格式转换，经站点作者决定放原图，版权归原作者。Wan2.2 的图来自 Wan-Video/Wan2.2 仓库（Apache-2.0）。表格数字照录原文；读者注、代码对照和动画是本页所加。</p></footer>
+<footer><p>本页为 arXiv 2503.20314 的学习整理与独立核对记录，非作者官方材料。原文：Wan Team（阿里巴巴集团），《Wan: Open and Advanced Large-Scale Video Generative Models》，arXiv 2503.20314v2，以 arXiv 非独占分发许可发布；文中原图从 PDF 裁切，只做了裁切和格式转换，经站点作者决定放原图，版权归原作者。Wan2.2 的图来自 Wan-Video/Wan2.2 仓库（Apache-2.0）。表格数字照录原文；读者注、代码对照和动画是本页所加。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script>
@@ -558,5 +558,6 @@ window.MathJax = {
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

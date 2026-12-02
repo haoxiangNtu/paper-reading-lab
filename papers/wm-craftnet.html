@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>WM-Craftnet 论文精读 · Paper Reading Lab</title>
 <meta name="description" content="arXiv 2609.07002《WM-Craftnet: World Synesthesia Model for Generalizable and Robust Dexterous In-Hand Manipulation》（Sharpa，CoRL 2026）的中文精读：逐节整理、公式 1–10、表 1–10 照录、裁切原图、和官方代码 a1e825a 逐项对照、复现要点、它和 CraftNet 三层系统的关系、11 幕 3D 框架动画和读者注。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-r5{min-width:780px}.t-r6{min-width:820px}.t-r3{min-width:720px}.t-cfg{min-width:720px}.t-cmp{min-width:720px}.t-links{min-width:640px}.t-io{min-width:640px}.t-wm{min-width:760px}
 .t-r5 td,.t-r5 th,.t-r6 td,.t-r6 th,.t-r3 td,.t-r3 th{white-space:nowrap}
 .t-r5 tr.sep td{border-top:2px solid var(--line)}
-.i3d{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:18px 0;background:var(--bg2)}
-.i3d .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 4px}
+.i3d{border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:22px 0;background:var(--surface)}
+.i3d .lab{font-family:var(--font-serif);font-size:14.5px;font-weight:700;color:var(--fg);margin:0 0 6px}
 .i3d p{max-width:none;font-size:14.5px}
-.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:8px;background:var(--bg)}
+.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:3px;background:var(--bg)}
 .i3d .go{margin:6px 0 0;font-size:14px}
 @media (max-width:760px){ .i3d iframe{height:900px} }
 .notes li{max-width:74ch}
-pre.cmd{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-family:var(--font-mono);font-size:12.5px;overflow-x:auto;max-width:100%;line-height:1.55}
+pre.cmd{background:var(--bg2);border:1px solid var(--line);border-radius:3px;padding:8px 12px;font-family:var(--font-mono);font-size:12.5px;overflow-x:auto;max-width:100%;line-height:1.55}
 .cv{font-family:var(--font-mono);font-size:12.5px}
 .ok{color:#4fc98a;font-weight:600}.bad{color:#ff7a59;font-weight:600}
 figure.pfig.mid{max-width:720px}
@@ -38,8 +38,8 @@ figure.pfig.small{max-width:480px}
 
 <div class="callout">
 <p><b>关于这份精读。</b>这篇论文在 arXiv 摘要页登记的许可是 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>（2026-11-23 用脚本查摘要页），只有 v1（2026-09-07）。<b>但 PDF 第 1 页页脚印着“© 2026 Sharpa. All rights reserved.”</b>，和 CC BY 4.0 矛盾；其他 14 页没有这句。这和本站 SONIC、GraspGen 两页遇到的情况一样。按用户这次的要求，我仍按 arXiv 登记的 CC BY 4.0 放裁切图，并在这里写明矛盾（<a href="#n1">读者注 1</a>）。如果作者方面提出异议，应撤图改成文字描述。</p>
-<p><b>图的处理。</b>图 1 到图 9、表 1、表 2、表 4、表 5、表 6 旁边的物体图和小曲线，共 12 张，从 arXiv PDF 裁切（<span class="cv">pdftoppm</span> 渲染；原文里的图是高分辨率位图，小图按需要提高渲染分辨率，让宽度在约 1400 px 内），只做了裁切、缩放和格式转换（webp），没有改内容。图 3、4、5 在原文里并排，我裁成一张。版权归作者，署名 Yin 等（Sharpa）。图下的文字是我写的。表格是照录原文数字。原文的曲线都是位图，<b>没法做矢量读数</b>，文中凡是从曲线上读的数都标了“目测”。“读者注”是整理时核算或对照发现的，不属于论文内容，页尾有汇总。</p>
-<p><b>代码。</b>官方代码 <a href="https://github.com/sharpa-robotics/WM-Craftnet">sharpa-robotics/WM-Craftnet</a>，我读的是最新提交 <a href="https://github.com/sharpa-robotics/WM-Craftnet/tree/a1e825acaf50ade298e30b0b13c6671627af3a1e">a1e825a</a>（2026-10-29；首个提交 b29fae1 是 2026-09-11），只读，没有运行。许可是 Apache-2.0，“Copyright 2026 Sharpa Group”，带 <span class="cv">NOTICE</span> 和 <span class="cv">THIRD_PARTY_NOTICES.md</span>。按这两个文件：<span class="cv">isaacgymenvs/</span> 来自 NVIDIA IsaacGymEnvs（BSD-3，任务文件和 <span class="cv">dr_utils.py</span> 保留 NVIDIA 文件头）；<span class="cv">wsm/</span> 改自 NM512 的 dreamerv3-torch（MIT，文件头保留 MIT 全文）；<span class="cv">rl_games/</span> 来自 rl_games（MIT）；“世界模型当条件”的接法参照字节的 WMP（Apache-2.0）；任务结构参照 Robot Synesthesia 的 in-hand-rotation（MIT）。<span class="cv">deploy/sharpa_sdk/</span> 下的二进制是厂商 SDK，另有条款。两份声明里<b>没有提到 HORA</b>（<a href="#n2">读者注 2</a>）。本页对代码只引文件名、行号和配置键，不抄代码。路径相对仓库根目录。</p>
+<p><b>图的处理。</b>图 1 到图 9、表 1、表 2、表 4、表 5、表 6 旁边的物体图和小曲线，共 12 张，从 arXiv PDF 裁切（<span class="cv">pdftoppm</span> 渲染；原文里的图是高分辨率位图，小图按需要提高渲染分辨率，让宽度在约 1400 px 内），只做了裁切、缩放和格式转换（webp），没有改内容。图 3、4、5 在原文里并排，我裁成一张。版权归作者，署名 Yin 等（Sharpa）。图注均为独立整理。表格是照录原文数字。原文的曲线都是位图，<b>没法做矢量读数</b>，文中凡是从曲线上读的数都标了“目测”。“读者注”是整理时核算或对照发现的，不属于论文内容，页尾有汇总。</p>
+<p><b>代码。</b>官方代码 <a href="https://github.com/sharpa-robotics/WM-Craftnet">sharpa-robotics/WM-Craftnet</a>，对照源码版本为提交 <a href="https://github.com/sharpa-robotics/WM-Craftnet/tree/a1e825acaf50ade298e30b0b13c6671627af3a1e">a1e825a</a>（2026-10-29；首个提交 b29fae1 是 2026-09-11），只读，没有运行。许可是 Apache-2.0，“Copyright 2026 Sharpa Group”，带 <span class="cv">NOTICE</span> 和 <span class="cv">THIRD_PARTY_NOTICES.md</span>。按这两个文件：<span class="cv">isaacgymenvs/</span> 来自 NVIDIA IsaacGymEnvs（BSD-3，任务文件和 <span class="cv">dr_utils.py</span> 保留 NVIDIA 文件头）；<span class="cv">wsm/</span> 改自 NM512 的 dreamerv3-torch（MIT，文件头保留 MIT 全文）；<span class="cv">rl_games/</span> 来自 rl_games（MIT）；“世界模型当条件”的接法参照字节的 WMP（Apache-2.0）；任务结构参照 Robot Synesthesia 的 in-hand-rotation（MIT）。<span class="cv">deploy/sharpa_sdk/</span> 下的二进制是厂商 SDK，另有条款。两份声明里<b>没有提到 HORA</b>（<a href="#n2">读者注 2</a>）。本页对代码只引文件名、行号和配置键，不抄代码。路径相对仓库根目录。</p>
 </div>
 
 <div class="note" id="n1"><span class="lab">读者注 1 · 许可矛盾</span><p>arXiv 摘要页（2026-11-23 用脚本取）给出的许可链接是 creativecommons.org/licenses/by/4.0/。PDF 第 1 页左下脚注区有“10th Conference on Robot Learning (CoRL 2026), Austin TX, USA.”和“© 2026 Sharpa. All rights reserved.”两行（<span class="cv">pdftotext</span> 逐页检索，只有第 1 页有）。两者矛盾：CC BY 允许再分发和改编，“All rights reserved”不允许。本页按 arXiv 登记的许可和用户的要求放了裁切图，并保留署名和原图链接。Sharpa 官网同名研究文章页脚也是“© Sharpa Pte Ltd. All rights reserved.”，本页只链接它，没有用其中的图或视频。</p></div>
@@ -587,7 +587,7 @@ python deploy/examples/wm_craftnet_infer.py</pre>
 <tr><td>rl_games</td><td>PPO 后端</td><td><a href="https://github.com/Denys88/rl_games">Denys88/rl_games</a></td><td>–</td></tr>
 </tbody></table></div>
 
-<footer><p>精读是我读 arXiv 2609.07002 后的整理，不是作者的官方内容。原文：Jie Yin、Zeyuan Zhao、Xiaojing Tan、Yang Liu、Chiyu Wang、Xinyang Gu，《WM-Craftnet: World Synesthesia Model for Generalizable and Robust Dexterous In-Hand Manipulation》，Sharpa Robotics，CoRL 2026，arXiv 登记许可 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>（PDF 第 1 页另有“© 2026 Sharpa. All rights reserved.”，见读者注 1）。图从原文 PDF 裁切，只做了裁切、缩放和格式转换。代码引用 sharpa-robotics/WM-Craftnet（Apache-2.0，Copyright 2026 Sharpa Group）提交 a1e825a，只引文件名、行号和配置键。读者注和动画是本页所加。</p></footer>
+<footer><p>本页为 arXiv 2609.07002 的学习整理与独立核对记录，非作者官方材料。原文：Jie Yin、Zeyuan Zhao、Xiaojing Tan、Yang Liu、Chiyu Wang、Xinyang Gu，《WM-Craftnet: World Synesthesia Model for Generalizable and Robust Dexterous In-Hand Manipulation》，Sharpa Robotics，CoRL 2026，arXiv 登记许可 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>（PDF 第 1 页另有“© 2026 Sharpa. All rights reserved.”，见读者注 1）。图从原文 PDF 裁切，只做了裁切、缩放和格式转换。代码引用 sharpa-robotics/WM-Craftnet（Apache-2.0，Copyright 2026 Sharpa Group）提交 a1e825a，只引文件名、行号和配置键。读者注和动画是本页所加。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script>
@@ -598,5 +598,6 @@ window.MathJax = {
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cosmos 交互式世界模拟 论文精读 · Paper Reading Lab</title>
 <meta name="description" content="arXiv 2611.06627《Interactive World Simulation with Cosmos for Physical AI》的中文精读：怎样把双向视频扩散模型 Cosmos 3 改成块因果、4 步、流式的交互模拟器；三个例子（机器人/相机动作、仿真器驱动的视频迁移、多视角加 LiDAR 驾驶）的结构、训练、延迟和结果；含裁切原图、官方代码对照、11 幕 3D 动画和 23 条读者注。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-w5{min-width:640px}.t-w6{min-width:700px}.t-w7{min-width:760px}.t-w9{min-width:860px}.t-links{min-width:680px}.t-cmp{min-width:680px}.t-sm{min-width:420px}
 .t-w9 td,.t-w9 th,.t-w7 td,.t-w7 th{white-space:nowrap}
-.i3d{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:18px 0;background:var(--bg2)}
-.i3d .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 4px}
+.i3d{border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:22px 0;background:var(--surface)}
+.i3d .lab{font-family:var(--font-serif);font-size:14.5px;font-weight:700;color:var(--fg);margin:0 0 6px}
 .i3d p{max-width:none;font-size:14.5px}
-.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:8px;background:var(--bg)}
+.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:3px;background:var(--bg)}
 .i3d .go{margin:6px 0 0;font-size:14px}
 @media (max-width:760px){ .i3d iframe{height:900px} }
 details.tbl{margin:12px 0}
@@ -34,7 +34,7 @@ details.tbl summary{cursor:pointer;font-size:14.5px;color:var(--accent)}
 
 <div class="callout">
 <p><b>关于这份精读。</b>arXiv 摘要页登记的许可是 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>，但 PDF 第 1 页页脚写着 “© 2026 NVIDIA. All rights reserved.”，两者矛盾（<a href="#n1">读者注 1</a>）。这一批论文的原图由站点作者决定放上来：18 张图从 arXiv PDF 裁切，只做了裁切、缩放和格式转换，没有改内容。这篇没有 arXiv HTML 版，“看原图”链接到 PDF 的对应页。</p>
-<p>正文按原文顺序覆盖第 1 到 9 节和附录 A 到 D，小节编号同原文，用自己的话写，不是逐字翻译。公式按原文编号；主要结果表照录数字，长表和超参放在折叠里。“读者注”是我核算或对照的结果，不属于论文，页尾有汇总。</p>
+<p>正文按原文顺序覆盖第 1 到 9 节和附录 A 到 D，小节编号同原文，用自己的话写，不是逐字翻译。公式按原文编号；主要结果表照录数字，长表和超参放在折叠里。“读者注”为独立核算与对照记录，不属于论文，页尾有汇总。</p>
 <p><b>代码。</b>论文给了 <a class="ds" href="https://github.com/NVIDIA/cosmos-framework">NVIDIA/cosmos-framework</a>（训练和推理，OpenMDW-1.1 许可，读的是 <a href="https://github.com/NVIDIA/cosmos-framework/tree/e40831fa068fd171894b6cfb269308b441e80a85">e40831f</a>，2026-11-16）、<a class="ds" href="https://github.com/NVIDIA/cosmos">NVIDIA/cosmos</a>（文档和示例入口，OpenMDW-1.1，<a href="https://github.com/NVIDIA/cosmos/tree/540106233a1a834f00fddd368dd6e3e818575696">5401062</a>，2026-11-11）和驾驶演示用的 <a class="ds" href="https://github.com/NVIDIA/flashdreams">NVIDIA/flashdreams</a>（Apache-2.0，<a href="https://github.com/NVIDIA/flashdreams/tree/5b23817a1edd78b14196c00138b2f7e4a24da7de">5b23817</a>，2026-11-13）。只读，没有运行。OpenMDW-1.1 是宽松许可，但本页仍只引文件名和配置键，不复制代码。四个权重在 Hugging Face 上也是 OpenMDW-1.1。</p>
 </div>
 
@@ -754,7 +754,7 @@ details.tbl summary{cursor:pointer;font-size:14.5px;color:var(--accent)}
 <tr><td><a class="ds" href="https://arxiv.org/abs/2508.15761">Waver</a></td><td>mode 采样的出处</td><td>–</td><td><a href="https://arxiv.org/abs/2508.15761">2508.15761</a></td></tr>
 </tbody></table></div>
 
-<footer><p>精读是我读 arXiv 2611.06627 后的整理，不是作者的官方内容。原文：NVIDIA（贡献者见原文附录 A），《Interactive World Simulation with Cosmos for Physical AI》，arXiv 2611.06627v1，arXiv 登记许可 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>（PDF 页脚另有 “© 2026 NVIDIA. All rights reserved.”）。图 1–7、9、11、13、14、16、17、19、20、22、24、27 从原文 PDF 裁切，只做了裁切和格式转换，经站点作者决定放原图。表格数字照录原文；读者注、问答和动画是本页所加。代码对照基于 NVIDIA/cosmos-framework（OpenMDW-1.1）commit e40831f。</p></footer>
+<footer><p>本页为 arXiv 2611.06627 的学习整理与独立核对记录，非作者官方材料。原文：NVIDIA（贡献者见原文附录 A），《Interactive World Simulation with Cosmos for Physical AI》，arXiv 2611.06627v1，arXiv 登记许可 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>（PDF 页脚另有 “© 2026 NVIDIA. All rights reserved.”）。图 1–7、9、11、13、14、16、17、19、20、22、24、27 从原文 PDF 裁切，只做了裁切和格式转换，经站点作者决定放原图。表格数字照录原文；读者注、问答和动画是本页所加。代码对照基于 NVIDIA/cosmos-framework（OpenMDW-1.1）commit e40831f。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script>
@@ -765,5 +765,6 @@ window.MathJax = {
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

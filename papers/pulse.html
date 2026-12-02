@@ -5,18 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PULSE 论文精读 · Paper Reading Lab</title>
 <meta name="description" content="arXiv 2310.04582 PULSE（ICLR 2024 spotlight）的中文精读：按原文章节逐节整理，含全部编号公式、结果表、裁切的原图、官方代码对照、11 幕 3D 框架动画和读者注。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-r1{min-width:760px}.t-r2{min-width:1040px}.t-r3{min-width:720px}.t-r4{min-width:780px}.t-r5{min-width:600px}.t-r6{min-width:760px}.t-links{min-width:640px}.t-cmp{min-width:640px}.t-sm{min-width:640px}
 .t-r1 td,.t-r1 th,.t-r2 td,.t-r2 th,.t-r4 td,.t-r4 th{white-space:nowrap}
-.i3d{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:18px 0;background:var(--bg2)}
-.i3d .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 4px}
+.i3d{border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:22px 0;background:var(--surface)}
+.i3d .lab{font-family:var(--font-serif);font-size:14.5px;font-weight:700;color:var(--fg);margin:0 0 6px}
 .i3d p{max-width:none;font-size:14.5px}
-.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:8px;background:var(--bg)}
+.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:3px;background:var(--bg)}
 .i3d .go{margin:6px 0 0;font-size:14px}
 @media (max-width:760px){ .i3d iframe{height:900px} }
-.algo{border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--bg2);font-size:14px;margin:14px 0;max-width:74ch;overflow-x:auto}
+.algo{border-top:1.5px solid var(--fg);border-bottom:1.5px solid var(--fg);border-left:0;border-right:0;border-radius:0;padding:8px 12px;background:var(--panel);font-size:14px;margin:14px 0;max-width:74ch;overflow-x:auto}
 .algo ol{margin:4px 0;padding-left:2.4em}
 .algo li{margin:2px 0;max-width:none}
 .algo .h{font-weight:600}
@@ -36,8 +36,8 @@
 
 <div class="callout">
 <p><b>关于这份精读。</b>这篇论文在 arXiv 上以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a> 发布（署名、非商业、相同方式共享），PDF 页脚只有“Published as a conference paper at ICLR 2024”，没有和这个许可矛盾的字样。我读的是最新的 v2（2024 年 4 月 12 日）。这里按原文顺序覆盖正文六节和附录 A 到 C，小节编号和原文一致，用自己的话整理，不是逐字翻译。公式按原文编号，表格数字照录原文。</p>
-<p>图 1 到图 6 从 arXiv PDF 裁切，只做了裁切和格式转换，没有改内容，版权归作者。图下的文字是我写的。<b>按相同方式共享的要求，本页文字和裁切图都按 CC BY-NC-SA 4.0 提供</b>，仅限非商业使用。本页的“读者注”是整理时核算或对照发现的，不属于论文内容，页尾有汇总。</p>
-<p><b>代码。</b>官方代码是 <a class="ds" href="https://github.com/ZhengyiLuo/PULSE">ZhengyiLuo/PULSE</a>。我读的是当时最新的提交 <a href="https://github.com/ZhengyiLuo/PULSE/tree/166598584d043ee7566883a82d9c617d7d26062c">1665985</a>（2025-02-08），只读，没有运行。<b>这个仓库没有许可证文件</b>，GitHub 也识别不出许可；README 只说“请遵守上面几个仓库的许可”（IsaacGymEnvs、PHC、SMPL-X）。没有许可证就默认保留全部权利，所以本页只引用文件名、行号和配置项名称，不搬代码。仓库首个提交在 2024 年 3 月，比论文 v1 晚五个月，后来还加了 PULSE-X，默认配置不一定是论文实验所用。代码和论文不一致的地方两边都写。</p>
+<p>图 1 到图 6 从 arXiv PDF 裁切，只做了裁切和格式转换，没有改内容，版权归作者。图注均为独立整理。<b>按相同方式共享的要求，本页文字和裁切图都按 CC BY-NC-SA 4.0 提供</b>，仅限非商业使用。文内“读者注”为独立核算与对照记录，不属于论文内容，页尾有汇总。</p>
+<p><b>代码。</b>官方代码是 <a class="ds" href="https://github.com/ZhengyiLuo/PULSE">ZhengyiLuo/PULSE</a>。对照源码版本为提交 <a href="https://github.com/ZhengyiLuo/PULSE/tree/166598584d043ee7566883a82d9c617d7d26062c">1665985</a>（2025-02-08），只读，没有运行。<b>这个仓库没有许可证文件</b>，GitHub 也识别不出许可；README 只说“请遵守上面几个仓库的许可”（IsaacGymEnvs、PHC、SMPL-X）。没有许可证就默认保留全部权利，所以本页只引用文件名、行号和配置项名称，不搬代码。仓库首个提交在 2024 年 3 月，比论文 v1 晚五个月，后来还加了 PULSE-X，默认配置不一定是论文实验所用。代码和论文不一致的地方两边都写。</p>
 </div>
 
 <nav class="toc" id="toc" aria-label="目录">
@@ -423,7 +423,7 @@
 <tr><td><a class="ds" href="https://github.com/NVIDIA-Omniverse/IsaacGymEnvs">IsaacGymEnvs</a></td><td>代码框架来源</td><td>github.com/NVIDIA-Omniverse/IsaacGymEnvs</td><td>–</td></tr>
 </tbody></table></div>
 
-<footer><p>精读是我读 arXiv 2310.04582 后的整理，不是作者的官方内容。原文：Zhengyi Luo、Jinkun Cao、Josh Merel、Alexander Winkler、Jing Huang、Kris Kitani、Weipeng Xu，《Universal Humanoid Motion Representations for Physics-Based Control》，ICLR 2024（spotlight），以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a> 发布。图 1 到 6 从原文 PDF 裁切，只做了裁切和格式转换。本页文字和裁切图按 CC BY-NC-SA 4.0 提供，非商业使用。表格数字照录原文；读者注和动画是本页所加。</p></footer>
+<footer><p>本页为 arXiv 2310.04582 的学习整理与独立核对记录，非作者官方材料。原文：Zhengyi Luo、Jinkun Cao、Josh Merel、Alexander Winkler、Jing Huang、Kris Kitani、Weipeng Xu，《Universal Humanoid Motion Representations for Physics-Based Control》，ICLR 2024（spotlight），以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a> 发布。图 1 到 6 从原文 PDF 裁切，只做了裁切和格式转换。本页文字和裁切图按 CC BY-NC-SA 4.0 提供，非商业使用。表格数字照录原文；读者注和动画是本页所加。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script>
@@ -434,5 +434,6 @@ window.MathJax = {
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

@@ -5,19 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Wall-OSS-0.5 技术报告精读 · Paper Reading Lab</title>
 <meta name="description" content="arXiv 2605.30877《Wall-OSS-0.5 Technical Report: Pretrain Once, Act Anywhere》（X Square Robot / 自变量机器人）的中文精读：逐节整理正文和附录 A.1–A.5，6 个编号公式，全部结果表照录并核算，12 张裁切原图，和官方 wall-x 代码（1.1.0 / ce2a1ae）及 Hugging Face 检查点逐项对照，复现要点，WALL-OSS 1.0 模型卡核对，11 幕 3D 框架动画和 21 条读者注。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-res{min-width:560px}.t-zs{min-width:680px}.t-ft{min-width:520px}.t-mm{min-width:720px}.t-mt{min-width:560px}.t-rub{min-width:760px}.t-links{min-width:680px}.t-code{min-width:760px}.t-cmp{min-width:720px}.t-w10{min-width:700px}.t-ds{min-width:640px}
 .t-res td,.t-res th,.t-zs td,.t-zs th,.t-ft td,.t-ft th,.t-mt td,.t-mt th{white-space:nowrap}
-.i3d{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:18px 0;background:var(--bg2)}
-.i3d .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 4px}
+.i3d{border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:22px 0;background:var(--surface)}
+.i3d .lab{font-family:var(--font-serif);font-size:14.5px;font-weight:700;color:var(--fg);margin:0 0 6px}
 .i3d p{max-width:none;font-size:14.5px}
-.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:8px;background:var(--bg)}
+.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:3px;background:var(--bg)}
 .i3d .go{margin:6px 0 0;font-size:14px}
 @media (max-width:760px){ .i3d iframe{height:900px} }
 .notes li{max-width:74ch}
-pre.cmd{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-family:var(--font-mono);font-size:12.5px;overflow-x:auto;max-width:100%;line-height:1.55}
+pre.cmd{background:var(--bg2);border:1px solid var(--line);border-radius:3px;padding:8px 12px;font-family:var(--font-mono);font-size:12.5px;overflow-x:auto;max-width:100%;line-height:1.55}
 .cv{font-family:var(--font-mono);font-size:12.5px}
 td.b{font-weight:700}
 </style>
@@ -698,7 +698,7 @@ CHECKPOINT_PATH=... TRAIN_CONFIG_PATH=my_libero.yml TASK_SUITE_NAME=libero_spati
 <tr><td><a class="ds" href="https://arxiv.org/abs/2509.11766">WALL-OSS 原版</a></td><td>前作；<a href="wall-oss.html">本站精读</a></td><td>–</td><td><a href="https://arxiv.org/abs/2509.11766">2509.11766</a></td></tr>
 </tbody></table></div>
 
-<footer><p>精读是我读 arXiv 2605.30877 后的整理，不是作者的官方内容。原文：X Square Robot Team（Ryan Yu、Pushi Zhang 等 27 人），《Wall-OSS-0.5 Technical Report: Pretrain Once, Act Anywhere》，2026，以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 发布。图 1 到 12 从原文 PDF 裁切，只做了裁切和格式转换。表 1 到 10 照录原文数字。代码引用 X-Square-Robot/wall-x（Apache-2.0）提交 ce2a1ae（对应 0.5 的版本从 72834e7 起），只引文件名、行号和配置键；WALL-OSS 1.0 一节只依据 Hugging Face 模型卡。读者注和动画是本页所加。</p></footer>
+<footer><p>本页为 arXiv 2605.30877 的学习整理与独立核对记录，非作者官方材料。原文：X Square Robot Team（Ryan Yu、Pushi Zhang 等 27 人），《Wall-OSS-0.5 Technical Report: Pretrain Once, Act Anywhere》，2026，以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 发布。图 1 到 12 从原文 PDF 裁切，只做了裁切和格式转换。表 1 到 10 照录原文数字。代码引用 X-Square-Robot/wall-x（Apache-2.0）提交 ce2a1ae（对应 0.5 的版本从 72834e7 起），只引文件名、行号和配置键；WALL-OSS 1.0 一节只依据 Hugging Face 模型卡。读者注和动画是本页所加。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script>
@@ -709,5 +709,6 @@ window.MathJax = {
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

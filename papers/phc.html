@@ -5,18 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PHC 论文精读 · Paper Reading Lab</title>
 <meta name="description" content="arXiv 2305.06456 PHC（ICCV 2023）的中文精读：按原文章节逐节整理，含全部编号公式、结果表、裁切的原图、官方代码对照、11 幕 3D 框架动画和读者注。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-r1{min-width:880px}.t-r2{min-width:560px}.t-r3{min-width:620px}.t-r4{min-width:620px}.t-r5{min-width:520px}.t-r6{min-width:720px}.t-links{min-width:640px}.t-cmp{min-width:640px}.t-read{min-width:520px}
 .t-r1 td,.t-r1 th{white-space:nowrap}
-.i3d{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:18px 0;background:var(--bg2)}
-.i3d .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 4px}
+.i3d{border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:22px 0;background:var(--surface)}
+.i3d .lab{font-family:var(--font-serif);font-size:14.5px;font-weight:700;color:var(--fg);margin:0 0 6px}
 .i3d p{max-width:none;font-size:14.5px}
-.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:8px;background:var(--bg)}
+.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:3px;background:var(--bg)}
 .i3d .go{margin:6px 0 0;font-size:14px}
 @media (max-width:760px){ .i3d iframe{height:900px} }
-.algo{border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--bg2);font-size:14px;margin:14px 0;max-width:74ch;overflow-x:auto}
+.algo{border-top:1.5px solid var(--fg);border-bottom:1.5px solid var(--fg);border-left:0;border-right:0;border-radius:0;padding:8px 12px;background:var(--panel);font-size:14px;margin:14px 0;max-width:74ch;overflow-x:auto}
 .algo ol{margin:4px 0;padding-left:2.4em}
 .algo li{margin:2px 0;max-width:none}
 .algo .h{font-weight:600}
@@ -36,8 +36,8 @@
 
 <div class="callout">
 <p><b>关于这份精读。</b>这篇论文在 arXiv 上以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a> 发布（署名、非商业、相同方式共享）。这里按原文顺序覆盖正文五节和附录 A 到 D，小节编号和原文一致，用自己的话整理，不是逐字翻译。公式按原文编号，表格数字照录原文。</p>
-<p>图 1 到图 7 从 arXiv PDF 裁切，只做了裁切和格式转换，没有改内容，版权归作者，裁切件沿用同一许可。图下的文字是我写的。本页的“读者注”是整理时核算或对照发现的，不属于论文内容，页尾有汇总。</p>
-<p><b>代码。</b>官方代码是 <a class="ds" href="https://github.com/ZhengyiLuo/PHC">ZhengyiLuo/PHC</a>，BSD 3-Clause Clear 许可。我读的是当时最新的提交 <a href="https://github.com/ZhengyiLuo/PHC/tree/846988d433ce1f341e85ac6fbd2cd51911bb3341">846988d</a>（2025-08-21），只读，没有运行。这个提交比论文晚近两年，加了后续模型，默认配置不一定是论文实验所用；代码和论文不一致的地方两边都写，3D 动画里也可以切换。</p>
+<p>图 1 到图 7 从 arXiv PDF 裁切，只做了裁切和格式转换，没有改内容，版权归作者，裁切件沿用同一许可。图注均为独立整理。文内“读者注”为独立核算与对照记录，不属于论文内容，页尾有汇总。</p>
+<p><b>代码。</b>官方代码是 <a class="ds" href="https://github.com/ZhengyiLuo/PHC">ZhengyiLuo/PHC</a>，BSD 3-Clause Clear 许可。对照源码版本为提交 <a href="https://github.com/ZhengyiLuo/PHC/tree/846988d433ce1f341e85ac6fbd2cd51911bb3341">846988d</a>（2025-08-21），只读，没有运行。这个提交比论文晚近两年，加了后续模型，默认配置不一定是论文实验所用；代码和论文不一致的地方两边都写，3D 动画里也可以切换。</p>
 </div>
 
 <nav class="toc" id="toc" aria-label="目录">
@@ -168,7 +168,7 @@
 <p>倒地状态按 <a href="https://arxiv.org/abs/2205.01906">ASE</a> 的办法，开局随机扔到地上。远离状态是在离参考 2 到 5 m 的地方初始化。恢复奖励：</p>
 <div class="eq"><div class="m">\[ r^{\text{g-recover}}_t=\mathcal R^{\rm recover}(s_t,\hat q_t)=0.5\,r^{\text{g-point}}_t+0.5\,r^{\rm amp}_t+0.1\,r^{\rm energy}_t \]</div><span class="no">(4)</span></div>
 <p>点目标奖励 \(r^{\text{g-point}}_t=d_{t-1}-d_t\)，\(d_t\) 是参考根部和仿真根部的距离。训练 \(\mathcal P^{(F)}\) 用从 AMASS 手选的子集 \(Q^{\rm loco}\)，主要是走路和跑步，这让判别器和 AMP 奖励偏向简单步态。训练 primitive 时不新建价值函数和判别器，持续微调。</p>
-<div class="note" id="n9"><span class="lab">读者注 9 · 恢复部分的数值</span><p>代码（846988d）的默认值和论文不同：close_distance 默认 0.25 m（humanoid.py:328），只有 demo 里是 0.5；far_distance 默认 3 m，紧邻的注释却写着“&gt; 5 meters”；点目标奖励是 <code>clamp(d_{t-1}-d_t, max=1/3)*9</code>（humanoid_im.py:897 附近）；并且 d ≤ 0.25 时在点目标奖励之上再加 0.5 倍模仿奖励。代码这些默认值都可以被配置覆盖，我不知道论文实验用的是哪组。再有 getup_schedule：epoch ≤ getup_udpate_epoch 时任务奖励权重置 0、判别器权重 1、全部从倒地开始（amp_agent.py:519-525），论文没写这个分阶段。</p><p>还有一点：式 (3) 只看根部 3D 距离，没有单独的“倒地”判据。按代码也是 <code>torch.norm(root_pos - ref_root)</code>。倒地时根部的高度差本身就可能超过阈值，所以这个式子能把倒地也算进去，但这是我的理解，论文没有明说。第 8 幕的 d 这样画，高度差取 0.72 m（我设的）。</p></div>
+<div class="note" id="n9"><span class="lab">读者注 9 · 恢复部分的数值</span><p>代码（846988d）的默认值和论文不同：close_distance 默认 0.25 m（humanoid.py:328），只有 demo 里是 0.5；far_distance 默认 3 m，紧邻的注释却写着“&gt; 5 meters”；点目标奖励是 <code>clamp(d_{t-1}-d_t, max=1/3)*9</code>（humanoid_im.py:897 附近）；并且 d ≤ 0.25 时在点目标奖励之上再加 0.5 倍模仿奖励。代码这些默认值都可以被配置覆盖，我不知道论文实验用的是哪组。再有 getup_schedule：epoch ≤ getup_udpate_epoch 时任务奖励权重置 0、判别器权重 1、全部从倒地开始（amp_agent.py:519-525），论文没写这个分阶段。</p><p>还有一点：式 (3) 只看根部 3D 距离，没有单独的“倒地”判据。按代码也是 <code>torch.norm(root_pos - ref_root)</code>。倒地时根部的高度差本身就可能超过阈值，所以这个式子能把倒地也算进去，此条属延伸解读，原论文未明说。第 8 幕的 d 这样画，高度差取 0.72 m（我设的）。</p></div>
 <p><b>乘性控制。</b>现在有了 \(\{\mathcal P^{(1)}\cdots\mathcal P^{(K)},\mathcal P^{(F)}\}\)，每个能模仿数据的一部分。PNN 里任务切换是手动的，但动作的难易边界是模糊的，所以用 <a class="ds" href="https://arxiv.org/abs/1905.09808">MCP</a>（Multiplicative Control Policy）训练一个 composer \(\mathcal C\)，动态组合 primitive。\(\mathcal C(w^{1:K+1}_t|s_t)\) 输入和 primitive 相同，输出权重。PHC 的输出分布：</p>
 <div class="eq"><div class="m">\[ \pi_{\rm PHC}(a_t\mid s_t)=\frac{1}{\mathcal C(s_t)}\prod_i^k\mathcal P^{(i)}(a^{(i)}_t\mid s_t)^{\mathcal C(s_t)},\quad\mathcal C(s_t)\ge0 \]</div><span class="no">(5)</span></div>
 <p>每个 \(\mathcal P^{(k)}\) 是独立高斯，所以动作分布是：</p>
@@ -296,7 +296,7 @@
 <img src="phc/fig6.webp" width="1075" height="1291" alt="图 6：上半是带侧向连接的 PNN，下半是带权重共享的 PNN，状态输入到 composer 和各 primitive，再由门控函数产生动作" loading="lazy" style="max-width:560px">
 <figcaption><span class="lab">图 6 · 原文第 12 页 · 从 PDF 裁切，CC BY-NC-SA 4.0 · <a href="https://arxiv.org/html/2305.06456#A2.F6">HTML 里看 ↗</a></span>上下两张结构图。状态 \(s_t\) 分别进入 composer 和每个 primitive，每列两层隐藏层 \(h_1,h_2\)。上图列之间是蓝色的侧向连接，下图是灰色的权重共享箭头。composer 的权重和各列输出进入门控函数，得到动作 \(a_t\)。</figcaption>
 </figure>
-<div class="note" id="n21"><span class="lab">读者注 21 · 代码里的侧向连接</span><p>pnn.py 的侧向连接只作用到第二层：输出层那部分被注释掉了（“disable action space transfer”），实际只有从 \(h_1\) 到 \(h_2\) 的矩阵。和式 (7) 的“每一层”相比少了输出层。按它算，每对列多一个 \(1024\times512\) 矩阵，4 列 6 对，多 3,145,728 个参数，约 12 MiB。第 7 幕会把总大小算给你看。这个数是我算的，论文没给。默认配置 has_lateral: False。</p></div>
+<div class="note" id="n21"><span class="lab">读者注 21 · 代码里的侧向连接</span><p>pnn.py 的侧向连接只作用到第二层：输出层那部分被注释掉了（“disable action space transfer”），实际只有从 \(h_1\) 到 \(h_2\) 的矩阵。和式 (7) 的“每一层”相比少了输出层。按它算，每对列多一个 \(1024\times512\) 矩阵，4 列 6 对，多 3,145,728 个参数，约 12 MiB。第 7 幕会把总大小算给你看。该数值为独立复算结果，原论文未直接给出。默认配置 has_lateral: False。</p></div>
 
 <h2 id="apC"><span class="no">C</span>附录 C：补充结果</h2>
 <h3 id="apC1"><span class="no">C.1</span>遗忘问题</h3>
@@ -406,7 +406,7 @@
 <tr><td><a class="ds" href="https://zhengyiluo.github.io/PULSE/">PULSE</a></td><td>作者后续工作，README 的 PHC+ 来自这里</td><td><a href="https://github.com/ZhengyiLuo/PULSE">代码</a></td><td><a href="https://arxiv.org/abs/2310.04582">2310.04582</a></td></tr>
 </tbody></table></div>
 
-<footer><p>精读是我读 arXiv 2305.06456 后的整理，不是作者的官方内容。原文：Zhengyi Luo、Jinkun Cao、Alexander Winkler、Kris Kitani、Weipeng Xu，《Perpetual Humanoid Control for Real-time Simulated Avatars》，ICCV 2023，以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a> 发布。图 1 到 7 从原文 PDF 裁切，只做了裁切和格式转换，裁切件沿用同一许可，非商业使用。表格数字照录原文；读者注和动画是本页所加。</p></footer>
+<footer><p>本页为 arXiv 2305.06456 的学习整理与独立核对记录，非作者官方材料。原文：Zhengyi Luo、Jinkun Cao、Alexander Winkler、Kris Kitani、Weipeng Xu，《Perpetual Humanoid Control for Real-time Simulated Avatars》，ICCV 2023，以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a> 发布。图 1 到 7 从原文 PDF 裁切，只做了裁切和格式转换，裁切件沿用同一许可，非商业使用。表格数字照录原文；读者注和动画是本页所加。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script>
@@ -417,5 +417,6 @@ window.MathJax = {
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

@@ -5,19 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>NPMP 论文精读 · Paper Reading Lab</title>
 <meta name="description" content="arXiv 1811.11711 NPMP（Neural Probabilistic Motor Primitives，ICLR 2019）的中文精读：按原文章节逐节整理，含全部编号公式、图的文字描述、从矢量图读出的数据和重画、第三方复现对照、11 幕 3D 框架动画和 20 条读者注。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-cmp{min-width:680px}.t-f3{min-width:720px}.t-sm{min-width:680px}.t-links{min-width:600px}.t-code{min-width:660px}
-.i3d{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:18px 0;background:var(--bg2)}
-.i3d .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 4px}
+.i3d{border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:22px 0;background:var(--surface)}
+.i3d .lab{font-family:var(--font-serif);font-size:14.5px;font-weight:700;color:var(--fg);margin:0 0 6px}
 .i3d p{max-width:none;font-size:14.5px}
-.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:8px;background:var(--bg)}
+.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:3px;background:var(--bg)}
 .i3d .go{margin:6px 0 0;font-size:14px}
 @media (max-width:760px){ .i3d iframe{height:900px} }
-.viz{--viz-surface:#121a2b;--series-1:#3987e5;--series-2:#d95926;--series-3:#199e70;--series-4:#c98500;border:1px solid var(--line);border-radius:10px;background:var(--viz-surface);padding:10px 12px;margin:16px 0}
-@media (prefers-color-scheme: light){ :root:not([data-theme="dark"]) .viz{--viz-surface:#ffffff;--series-1:#2a78d6;--series-2:#eb6834;--series-3:#1baf7a;--series-4:#eda100} }
-:root[data-theme="light"] .viz{--viz-surface:#ffffff;--series-1:#2a78d6;--series-2:#eb6834;--series-3:#1baf7a;--series-4:#eda100}
+.viz{--viz-surface:#ffffff;--series-1:#2a78d6;--series-2:#eb6834;--series-3:#1baf7a;--series-4:#eda100;border:1px solid var(--line);border-radius:4px;background:var(--viz-surface);padding:16px 18px;margin:22px 0}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .viz{--viz-surface:#1a1916;--series-1:#3987e5;--series-2:#d95926;--series-3:#199e70;--series-4:#c98500} }
+:root[data-theme="dark"] .viz{--viz-surface:#1a1916;--series-1:#3987e5;--series-2:#d95926;--series-3:#199e70;--series-4:#c98500}
 .viz .cap{font-family:var(--font-mono);font-size:12px;color:var(--muted);margin:0 0 4px;max-width:none}
 .viz-legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--fg);margin:2px 0 4px}
 .viz-legend i,.viz-tip i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:.25em;margin-right:6px}
@@ -289,7 +289,7 @@
 <tr><td><a class="ds" href="supermimic.html">SuperMimic</a></td><td>读这篇的起因</td><td>本站精读</td><td><a href="https://arxiv.org/abs/2610.28480">2610.28480</a></td></tr>
 </tbody></table></div>
 
-<footer><p>精读是我读 arXiv 1811.11711 后的整理，不是作者的官方内容。原文：Josh Merel、Leonard Hasenclever、Alexandre Galashov、Arun Ahuja、Vu Pham、Greg Wayne、Yee Whye Teh、Nicolas Heess，《Neural Probabilistic Motor Primitives for Humanoid Control》，ICLR 2019；arXiv 登记为非独占分发许可（nonexclusive-distrib 1.0），原文和原图版权归作者所有，这里没有复制原图。“重画”的图只用了从原文矢量数据读出的数值。</p></footer>
+<footer><p>本页为 arXiv 1811.11711 的学习整理与独立核对记录，非作者官方材料。原文：Josh Merel、Leonard Hasenclever、Alexandre Galashov、Arun Ahuja、Vu Pham、Greg Wayne、Yee Whye Teh、Nicolas Heess，《Neural Probabilistic Motor Primitives for Humanoid Control》，ICLR 2019；arXiv 登记为非独占分发许可（nonexclusive-distrib 1.0），原文和原图版权归作者所有，这里没有复制原图。“重画”的图只用了从原文矢量数据读出的数值。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script src="npmp/charts.js" defer></script>
@@ -301,5 +301,6 @@ window.MathJax = {
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

@@ -5,19 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FTP-1 跨传感器触觉基础策略 论文精读 · Paper Reading Lab</title>
 <meta name="description" content="arXiv 2606.13102《FTP-1: A Generalist Foundation Tactile Policy Across Tactile Sensors for Contact-Rich Manipulation》（CoRL 2026）的中文精读：逐节整理和附录、结果表照录、裁切的原图、和官方代码 ftp1-policy 及公开权重的逐项对照、复现要点、和 LingBot-Touch 的对比、11 幕 3D 框架动画和读者注。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-res{min-width:760px}.t-real{min-width:720px}.t-un{min-width:520px}.t-small{min-width:420px}.t-data{min-width:720px}.t-code{min-width:720px}.t-links{min-width:640px}.t-cmp{min-width:720px}.t-rel{min-width:640px}.t-map{min-width:520px}.t-probe{min-width:620px}
 .t-res td,.t-res th,.t-real td,.t-real th,.t-un td,.t-un th,.t-small td,.t-small th,.t-probe td,.t-probe th{white-space:nowrap}
-.i3d{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:18px 0;background:var(--bg2)}
-.i3d .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 4px}
+.i3d{border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:22px 0;background:var(--surface)}
+.i3d .lab{font-family:var(--font-serif);font-size:14.5px;font-weight:700;color:var(--fg);margin:0 0 6px}
 .i3d p{max-width:none;font-size:14.5px}
-.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:8px;background:var(--bg)}
+.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:3px;background:var(--bg)}
 .i3d .go{margin:6px 0 0;font-size:14px}
 @media (max-width:760px){ .i3d iframe{height:900px} }
 .notes li{max-width:74ch}
-pre.cmd{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-family:var(--font-mono);font-size:12.5px;overflow-x:auto;max-width:100%;line-height:1.55}
+pre.cmd{background:var(--bg2);border:1px solid var(--line);border-radius:3px;padding:8px 12px;font-family:var(--font-mono);font-size:12.5px;overflow-x:auto;max-width:100%;line-height:1.55}
 .cv{font-family:var(--font-mono);font-size:12.5px}
 td.dn{color:var(--warn)}
 td b.best{color:var(--accent)}
@@ -37,7 +37,7 @@ td b.best{color:var(--accent)}
 <div class="callout">
 <p><b>关于这份精读。</b>这篇论文在 arXiv 上以 <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> 发布（2026-11-23 查摘要页）。PDF 首页页脚只有会议名“10th Conference on Robot Learning (CoRL 2026), Austin, Texas, USA”，没有和这个许可矛盾的版权声明。<b>按 ShareAlike 条款，本页的文字和裁切图同样按 CC BY-SA 4.0 提供</b>，署名 Yuan 等。</p>
 <p><b>版本。</b>我读的是本地 PDF，页眉写 <span class="cv">arXiv:2606.13102v4 [cs.RO] 27 Oct 2026</span>。摘要页的提交历史：v1 2026-06-11，v2 2026-06-19，v3 2026-10-13，v4 2026-10-27。约稿时说的是 v2，但手上的文件是 v4，所以本页按 v4 写，“看原图”也链到 v4。v2 和 v4 的差别我没有逐字比对（<b>未核实</b>）；从文件大小看 v1、v2 都是 23,063 KB，v4 是 24,103 KB，可能加了附录内容。</p>
-<p><b>图。</b>图 1–7、图 9–16 从 PDF 裁切（pdftoppm 250 dpi 渲染，用 <span class="cv">pdftotext -bbox</span> 定位，只裁切，再用 PIL 转 webp，宽 360–1394 px），没有改动内容；图下文字是我写的。<b>图 8 没有放</b>：原文说它“取自 UniDex 原论文”，是第三方的图，我只用文字描述。原文没有编号公式，§2 和附录 B 的几个式子我照原文写出，不编号；代码里的式子标“代码”。表 1–4、表 7–12 照录原文数字，表 5、表 6 是文字表，我压缩成中文。“读者注”是整理时核算或对照得到的，不属于论文内容，页尾有汇总。</p>
+<p><b>图。</b>图 1–7、图 9–16 从 PDF 裁切（pdftoppm 250 dpi 渲染，用 <span class="cv">pdftotext -bbox</span> 定位，只裁切，再用 PIL 转 webp，宽 360–1394 px），没有改动内容；图注均为独立整理。<b>图 8 没有放</b>：原文说它“取自 UniDex 原论文”，是第三方的图，我只用文字描述。原文没有编号公式，§2 和附录 B 的几个式子我照原文写出，不编号；代码里的式子标“代码”。表 1–4、表 7–12 照录原文数字，表 5、表 6 是文字表，我压缩成中文。“读者注”是整理时核算或对照得到的，不属于论文内容，页尾有汇总。</p>
 <p><b>代码和权重。</b>官方代码 <a href="https://github.com/michaelyuancb/ftp1-policy">michaelyuancb/ftp1-policy</a>，我读的是提交 <span class="cv">89fa681</span>（2026-07-15），只读没有运行。根目录 LICENSE 是 Apache-2.0，另有 <span class="cv">LICENSE_GEMMA.txt</span>（Gemma 使用条款，来自 openpi 的 PaliGemma 权重）。仓库里的 <span class="cv">UniVTAC/</span> 是第三方基准的拷贝，子目录许可不一，其中 libuipc 的 Python 绑定是 GPL-3.0（见<a href="#repro">代码与复现要点</a>）。本页只引文件名、行号和配置键，不复制代码。Hugging Face 上预训练权重 <span class="cv">ftp1_v0426_50kstep</span> 我只下载了几个小的 JSON 和 <span class="cv">model.safetensors</span> 的文件头（约 180 KB，只含张量名和形状），没有下载权重本身；模型卡和数据集卡都没有写许可。</p>
 </div>
 
@@ -637,7 +637,7 @@ cd UniVTAC &amp;&amp; bash scripts/shell/eval_ftp1_batch.sh     # 结果在 UniV
 <tr><td><a href="lingbot-touch.html">LingBot-Touch</a></td><td>本站精读；异构触觉编码器，拿 FTP-1 做基线</td><td>–</td><td><a href="https://arxiv.org/abs/2611.12806">2611.12806</a></td></tr>
 </tbody></table></div>
 
-<footer><p>精读是我读 arXiv 2606.13102（v4）后的整理，不是作者的官方内容。原文：Chengbo Yuan、Zicheng Zhang、Mingjie Zhou、Wendi Chen、Yi Wang、Zhuoyang Liu、Dantong Niu、Shuo Wang、Hui Zhang、Wenkang Zhang、Yingdong Hu、Yuanqing Gong、Wanli Xing、Chuan Wen、Cewu Lu、Kaifeng Zhang、Yang Gao，《FTP-1: A Generalist Foundation Tactile Policy Across Tactile Sensors for Contact-Rich Manipulation》，CoRL 2026，以 <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> 发布。<b>本页文字和裁切图按同一许可（CC BY-SA 4.0）提供。</b>图 1–7、9–16 从原文 PDF 裁切，只做了裁切和格式转换；图 8 取自 UniDex，未转载。表 1–4、7–12 照录原文，表 5、6 为压缩改写。代码引用 michaelyuancb/ftp1-policy（Apache-2.0，另含 Gemma 使用条款）提交 89fa681，只引文件名、行号和配置键；公开权重只读了配置和文件头。读者注和动画是本页所加。</p></footer>
+<footer><p>本页为 arXiv 2606.13102（v4）的学习整理与独立核对记录，非作者官方材料。原文：Chengbo Yuan、Zicheng Zhang、Mingjie Zhou、Wendi Chen、Yi Wang、Zhuoyang Liu、Dantong Niu、Shuo Wang、Hui Zhang、Wenkang Zhang、Yingdong Hu、Yuanqing Gong、Wanli Xing、Chuan Wen、Cewu Lu、Kaifeng Zhang、Yang Gao，《FTP-1: A Generalist Foundation Tactile Policy Across Tactile Sensors for Contact-Rich Manipulation》，CoRL 2026，以 <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> 发布。<b>本页文字和裁切图按同一许可（CC BY-SA 4.0）提供。</b>图 1–7、9–16 从原文 PDF 裁切，只做了裁切和格式转换；图 8 取自 UniDex，未转载。表 1–4、7–12 照录原文，表 5、6 为压缩改写。代码引用 michaelyuancb/ftp1-policy（Apache-2.0，另含 Gemma 使用条款）提交 89fa681，只引文件名、行号和配置键；公开权重只读了配置和文件头。读者注和动画是本页所加。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script>
@@ -648,5 +648,6 @@ window.MathJax = {
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

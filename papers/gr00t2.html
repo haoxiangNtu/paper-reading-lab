@@ -5,19 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>GR00T 2 白皮书精读 · Paper Reading Lab</title>
 <meta name="description" content="NVIDIA GR00T 2 白皮书（2026-11，135 页）的中文精读：基于 Cosmos-Predict2.5-2B 的世界-动作模型（同时预测多视角未来视频和动作）、Human-1M 人类视频 + UMI-10K + 2.35 万小时遥操作的三阶段预训练、Dexter-50 零样本与少样本、无遥操作的跨具身迁移（手套、Gripper UMI、DexUMI、人类视频到仿真）、真机 RL、智能体编排和视觉引导、Turbo + SONIC 人形全身操作、GearArena 盲测排行榜、推理加速；正文 §1–§5 逐节，附录 A–K 逐节概括；和 GR00T N1.x 的对照；LIBERO-PRO 引导实验的可比性；11 幕 3D 框架动画和读者注。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-s{min-width:420px}.t-m{min-width:540px}.t-w{min-width:680px}.t-xw{min-width:860px}.t-links{min-width:660px}.t-ver{min-width:820px}
 .t-xw td,.t-xw th{white-space:nowrap}
 .t-ver td{vertical-align:top}
-.i3d{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:18px 0;background:var(--bg2)}
-.i3d .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 4px}
+.i3d{border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:22px 0;background:var(--surface)}
+.i3d .lab{font-family:var(--font-serif);font-size:14.5px;font-weight:700;color:var(--fg);margin:0 0 6px}
 .i3d p{max-width:none;font-size:14.5px}
-.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:8px;background:var(--bg)}
+.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:3px;background:var(--bg)}
 .i3d .go{margin:6px 0 0;font-size:14px}
 @media (max-width:760px){ .i3d iframe{height:900px} }
-details.tbl{margin:12px 0;border:1px solid var(--line);border-radius:8px;padding:6px 12px;background:var(--bg2)}
+details.tbl{margin:12px 0;border:1px solid var(--line);border-radius:3px;padding:6px 12px;background:var(--bg2)}
 details.tbl summary{cursor:pointer;font-size:14.5px;color:var(--accent)}
 details.tbl[open] summary{margin-bottom:6px}
 .notes li{max-width:74ch}
@@ -1291,7 +1291,7 @@ td.best{font-weight:700}
 </tbody></table></div>
 <p class="src">站内相关页：<a href="gr00t.html">GR00T N1–N1.7</a>、<a href="cosmos-predict25.html">Cosmos-Predict2.5</a>、<a href="cosmos-reason1.html">Cosmos-Reason1</a>、<a href="cosmos3.html">Cosmos 3</a>（MolmoSpaces 表里的 Cosmos3-Nano-Policy）、<a href="wan.html">Wan</a>（视频 VAE）、<a href="sonic.html">SONIC</a>（全身控制器）、<a href="simpler.html">SIMPLER</a> 和 <a href="real2sim-eval.html">Real-to-Sim 评测</a>（MMRV 和仿真-真机相关）、<a href="openwam.html">OpenWAM</a>（另一个 WAM）、<a href="libero.html">LIBERO</a>。</p>
 
-<footer><p>精读是我读 NVIDIA GR00T 2 白皮书（2026 年 11 月，135 页，无 arXiv 版）后的整理，不是作者的官方内容。原文：NVIDIA，《GR00T 2: Scaling Robot Foundation Models for Generalization, Dexterity, and Adaptation》，research.nvidia.com/labs/gear/gr00t-2；PDF 每页印“© 2026 NVIDIA. All rights reserved.”，没有开放许可。文中 33 张原图从 PDF 裁切，只做了裁切、缩放和格式转换，经站点作者决定放原图，版权归 NVIDIA。代码部分只引用 NVIDIA/Isaac-GR00T 的文件名和配置键（main 为 Apache-2.0；开发分支为 NVIDIA Software and Model Evaluation License，未运行、未抄录）。表格数字照录原文；读者注、N1.x 对照、使用要点和动画是本页所加。</p></footer>
+<footer><p>本页为 NVIDIA GR00T 2 白皮书（2026 年 11 月，135 页，无 arXiv 版）的学习整理与独立核对记录，非作者官方材料。原文：NVIDIA，《GR00T 2: Scaling Robot Foundation Models for Generalization, Dexterity, and Adaptation》，research.nvidia.com/labs/gear/gr00t-2；PDF 每页印“© 2026 NVIDIA. All rights reserved.”，没有开放许可。文中 33 张原图从 PDF 裁切，只做了裁切、缩放和格式转换，经站点作者决定放原图，版权归 NVIDIA。代码部分只引用 NVIDIA/Isaac-GR00T 的文件名和配置键（main 为 Apache-2.0；开发分支为 NVIDIA Software and Model Evaluation License，未运行、未抄录）。表格数字照录原文；读者注、N1.x 对照、使用要点和动画是本页所加。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script>
@@ -1302,5 +1302,6 @@ window.MathJax = {
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

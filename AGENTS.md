@@ -18,7 +18,8 @@
 index.html                 首页：每篇一张卡片（新的在前）+ 架构专题 + 外站链接
 README.md                  论文总表（每篇一行）+ 每篇“读后要点” + 文件说明
 AGENTS.md                  本文件
-assets/site.css            全站样式和颜色变量（深色优先，880px 正文列，figure.pfig 等）
+assets/site.css            全站样式和颜色变量（学术出版物风格：暖白纸感与暖灰深色双主题、820px 正文列、宽屏左侧吸顶目录、booktabs 表格等）
+assets/site.js             全站共享脚本（浅色/深色主题切换与持久化、同源 3D 嵌框主题同步、宽屏目录滚动高亮）
 assets/lab3d.js            所有 3D 动画共用的 three.js 工具（相机、标签、线、方块）
 assets/grasp-lab.css/js    抓取类架构专题页用的样式和交互
 papers/<slug>.html         精读页，引用 ../assets/site.css，页面专用的表格宽度写在页内 <style>

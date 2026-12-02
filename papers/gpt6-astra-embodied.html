@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>GPT-6-Astra 具身评测报告精读 · Paper Reading Lab</title>
 <meta name="description" content="arXiv 2610.22471 v2《Has GPT-6-Astra Achieved Embodied Intelligence?》的中文精读：不训练、只靠上下文学习和 10 倍步数预算，一个通用大模型在 12 个机器人基准上的表现；System 2 与 VLA 的协作和动作接口消融；8 台真机零样本实验；以及下一代具身基准的三条原则。逐节覆盖正文和附录，表 2、13、14 照录，三张交互图，14 条读者注（样本量、置信区间、几处口径不一致）。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-t2{min-width:720px}.t-t13{min-width:760px}.t-t14{min-width:720px}.t-sm{min-width:460px}.t-c{min-width:760px}.t-links{min-width:640px}.t-ci{min-width:560px}
 .t-t2 td,.t-t2 th,.t-t13 td,.t-t13 th,.t-t14 td,.t-t14 th,.t-c td,.t-c th{font-size:13px}
-.viz{--viz-surface:#121a2b;--p1:#5aa2f0;--p2:#f08a4b;--p3:#3cc48e;--p4:#d8a520;--p5:#b48cf0;--p6:#e06aa8;border:1px solid var(--line);border-radius:10px;background:var(--viz-surface);padding:10px 12px;margin:16px 0}
-@media (prefers-color-scheme: light){ :root:not([data-theme="dark"]) .viz{--viz-surface:#ffffff;--p1:#1f6fc9;--p2:#d2571c;--p3:#12875c;--p4:#a87900;--p5:#7a4fd0;--p6:#c2407f} }
-:root[data-theme="light"] .viz{--viz-surface:#ffffff;--p1:#1f6fc9;--p2:#d2571c;--p3:#12875c;--p4:#a87900;--p5:#7a4fd0;--p6:#c2407f}
-.viz .cap{font-family:var(--font-mono);font-size:12px;color:var(--muted);margin:0 0 6px;max-width:none}
+.viz{--viz-surface:#ffffff;--p1:#1f6fc9;--p2:#d2571c;--p3:#12875c;--p4:#a87900;--p5:#7a4fd0;--p6:#c2407f;border:1px solid var(--line);border-radius:4px;background:var(--viz-surface);padding:16px 18px;margin:22px 0}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .viz{--viz-surface:#1a1916;--p1:#5aa2f0;--p2:#f08a4b;--p3:#3cc48e;--p4:#d8a520;--p5:#b48cf0;--p6:#e06aa8} }
+:root[data-theme="dark"] .viz{--viz-surface:#1a1916;--p1:#5aa2f0;--p2:#f08a4b;--p3:#3cc48e;--p4:#d8a520;--p5:#b48cf0;--p6:#e06aa8}
+.viz .cap{font-family:var(--font-serif);font-size:15px;font-weight:700;color:var(--fg);margin:0 0 8px;max-width:none}
 .viz p{max-width:none;font-size:14.5px}
 .viz svg{display:block;width:100%;height:auto;touch-action:pan-y}
 .viz-grid{stroke:var(--line);stroke-width:1;opacity:.7}
@@ -26,10 +26,10 @@
 .ctl input[type=number]{width:5.5em;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:2px 6px;font:13px var(--font-mono)}
 .ctl select{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:3px 6px;font:inherit;font-size:13.5px;max-width:100%}
 .readout{font-family:var(--font-mono);font-size:12.5px;color:var(--muted);margin:4px 0 0}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:4px 8px 4px 0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:3px;overflow:hidden;margin:4px 8px 4px 0}
 .seg button{background:none;border:0;color:var(--fg);font:inherit;font-size:13.5px;padding:3px 13px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--panel);color:var(--accent);font-weight:600}
-.dia{display:block;width:100%;height:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+.dia{display:block;width:100%;height:auto;background:var(--bg);border:1px solid var(--line);border-radius:3px}
 .dia text{font:13px var(--font-body);fill:var(--fg)}
 .dia .mu{fill:var(--muted);font-size:12px}
 .dia .bx{fill:var(--panel);stroke:var(--line)}
@@ -55,7 +55,7 @@ td.num{font-family:var(--font-mono);text-align:right}
 <div class="meta"><a href="https://arxiv.org/abs/2610.22471">arXiv 摘要页</a><a href="https://arxiv.org/pdf/2610.22471v2">PDF（v2）</a><a href="https://arxiv.org/html/2610.22471v2">arXiv HTML</a><a href="https://www.sensenova.ai/has-gpt-6-astra-achieved-embodied-intelligence">项目主页</a><a href="https://github.com/OpenSenseNova/SenseNova-RoboRSI">RoboRSI（基线框架）</a><span>正文 18 页，附录到第 66 页；12 个基准、8 台真机</span></div>
 
 <div class="callout">
-<p><b>关于这份精读。</b>arXiv 摘要页登记的许可是非独占分发（nonexclusive-distrib 1.0），按本站规则<b>不放原图</b>。21 张图都用文字描述，“看原图”链接到 PDF 的对应页。表格是数据，表 2、表 13、表 14 照录数字。图 1 和图 7 我按表 2、表 13 的数字重画成交互图，图注标“重画”。正文不逐字翻译。“读者注”是我核算或对照的结果，不属于论文内容，页尾有汇总。</p>
+<p><b>关于这份精读。</b>arXiv 摘要页登记的许可是非独占分发（nonexclusive-distrib 1.0），按本站规则<b>不放原图</b>。21 张图都用文字描述，“看原图”链接到 PDF 的对应页。表格是数据，表 2、表 13、表 14 照录数字。图 1 和图 7 我按表 2、表 13 的数字重画成交互图，图注标“重画”。正文不逐字翻译。“读者注”为独立核算与对照记录，不属于论文内容，页尾有汇总。</p>
 <p><b>代码。</b>论文没有发布这次评测的代码、知识包或回合记录。第 3 节消融用的基线框架 <a href="https://github.com/OpenSenseNova/SenseNova-RoboRSI">OpenSenseNova/SenseNova-RoboRSI</a> 是公开仓库，这次没有读它的代码。</p>
 <p><b>先说结论。</b>这篇报告的结论比标题克制：作者认为 GPT-6-Astra 在基准上已经基本跨过“具身能力”的门槛，但还没有到“实用的具身智能”。最强的数字依赖两个条件：允许从训练集示范里做上下文学习，以及把步数预算放宽到 10 倍。这两样在真机上都不免费。读的时候最值得留意的是样本量：多数基准上 GPT-6-Astra 每个任务只跑 3–5 次，基线往往跑 50 次（读者注 3）。</p>
 </div>
@@ -438,9 +438,10 @@ td.num{font-family:var(--font-mono);text-align:right}
 <tr><td>LHPR-VLN</td><td>长程多目标导航</td><td>–</td><td><a href="https://openaccess.thecvf.com/content/CVPR2025/html/Song_Towards_Long-Horizon_Vision-Language_Navigation_Platform_Benchmark_and_Method_CVPR_2025_paper.html">CVPR 2025</a></td></tr>
 </tbody></table></div>
 
-<footer><p>精读是我读 arXiv 2610.22471 v2 后的整理，不是作者的官方内容。原文：Joint Research Team（项目负责人 Zhongang Cai、Zhonghua Wu、Qingyi Tao 等），《Has GPT-6-Astra Achieved Embodied Intelligence?》，arXiv 2610.22471，2026；arXiv 许可为非独占分发。本页不含原图；交互图 1、2 是我按表 2、表 13 的数字重画的，示意图是我按图 2 画的；置信区间、标准误和检验是我按论文给出的回合数现算的。</p></footer>
+<footer><p>本页为 arXiv 2610.22471 v2 的学习整理与独立核对记录，非作者官方材料。原文：Joint Research Team（项目负责人 Zhongang Cai、Zhonghua Wu、Qingyi Tao 等），《Has GPT-6-Astra Achieved Embodied Intelligence?》，arXiv 2610.22471，2026；arXiv 许可为非独占分发。本页不含原图；交互图 1、2 是我按表 2、表 13 的数字重画的，示意图是我按图 2 画的；置信区间、标准误和检验是我按论文给出的回合数现算的。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script src="gpt6-astra-embodied/widgets.js" defer></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

@@ -5,16 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>GR00T N1 论文精读 · Paper Reading Lab</title>
 <meta name="description" content="arXiv 2503.14734 GR00T N1（NVIDIA）的中文精读：双系统 VLA（Eagle-2 VLM + 流匹配 DiT 动作头）、具身专用编解码、数据金字塔（真机、人类视频、仿真、神经生成轨迹、LAPA 与 IDM 伪标签）、训练、RoboCasa / DexMimicGen / GR-1 仿真基准和真机结果逐节整理；对照 Isaac-GR00T 官方代码和权重文件头；补充 N1.5 / N1.6 / N1.7 的版本变化和与 OpenWAM 的关系；11 幕 3D 框架动画和读者注。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-w{min-width:640px}.t-m{min-width:520px}.t-s{min-width:420px}.t-xw{min-width:820px}.t-links{min-width:660px}.t-ver{min-width:900px}
 .t-xw td,.t-xw th{white-space:nowrap}
 .t-ver td{vertical-align:top}
-.i3d{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:18px 0;background:var(--bg2)}
-.i3d .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 4px}
+.i3d{border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:22px 0;background:var(--surface)}
+.i3d .lab{font-family:var(--font-serif);font-size:14.5px;font-weight:700;color:var(--fg);margin:0 0 6px}
 .i3d p{max-width:none;font-size:14.5px}
-.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:8px;background:var(--bg)}
+.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:3px;background:var(--bg)}
 .i3d .go{margin:6px 0 0;font-size:14px}
 @media (max-width:760px){ .i3d iframe{height:900px} }
 details.tbl{margin:12px 0}
@@ -595,7 +595,7 @@ figure.pfig.half img{max-width:440px}
 <tr><td><a href="https://huggingface.co/nvidia/GR00T-N1.7-3B">GR00T-N1.7-3B</a></td><td>N1.7 base 权重</td><td>huggingface.co/nvidia</td><td>无论文；第三方 <a href="https://arxiv.org/abs/2609.18108">2609.18108</a></td></tr>
 </tbody></table></div>
 
-<footer><p>精读是我读 arXiv 2503.14734 后的整理，不是作者的官方内容。原文：NVIDIA（Johan Bjorck、Linxi “Jim” Fan、Yuke Zhu 等），《GR00T N1: An Open Foundation Model for Generalist Humanoid Robots》，arXiv 2503.14734v2；arXiv 登记许可为 CC BY 4.0，PDF 页脚另印“© 2025 NVIDIA. All rights reserved.”。文中原图从 PDF 裁切，只做了裁切和格式转换，经站点作者决定放原图，版权归原作者。代码引用来自 NVIDIA/Isaac-GR00T（Apache-2.0）。表格数字照录原文；读者注、代码对照、版本对照和动画是本页所加。</p></footer>
+<footer><p>本页为 arXiv 2503.14734 的学习整理与独立核对记录，非作者官方材料。原文：NVIDIA（Johan Bjorck、Linxi “Jim” Fan、Yuke Zhu 等），《GR00T N1: An Open Foundation Model for Generalist Humanoid Robots》，arXiv 2503.14734v2；arXiv 登记许可为 CC BY 4.0，PDF 页脚另印“© 2025 NVIDIA. All rights reserved.”。文中原图从 PDF 裁切，只做了裁切和格式转换，经站点作者决定放原图，版权归原作者。代码引用来自 NVIDIA/Isaac-GR00T（Apache-2.0）。表格数字照录原文；读者注、代码对照、版本对照和动画是本页所加。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script>
@@ -606,5 +606,6 @@ window.MathJax = {
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

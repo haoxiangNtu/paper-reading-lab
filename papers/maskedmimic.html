@@ -5,18 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MaskedMimic 论文精读 · Paper Reading Lab</title>
 <meta name="description" content="arXiv 2409.14393 MaskedMimic（ACM TOG 43(6)，SIGGRAPH Asia 2024）的中文精读：按原文章节逐节整理，含全部编号公式、结果表、裁切的原图、论文时官方代码对照、11 幕 3D 框架动画和读者注。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-r1{min-width:560px}.t-r2{min-width:560px}.t-r3{min-width:520px}.t-r4{min-width:560px}.t-r5{min-width:440px}.t-r6{min-width:440px}.t-links{min-width:680px}.t-cmp{min-width:640px}.t-code{min-width:720px}.t-kn{min-width:620px}
 .t-r1 td,.t-r1 th,.t-r2 td,.t-r2 th{white-space:nowrap}
-.i3d{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:18px 0;background:var(--bg2)}
-.i3d .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 4px}
+.i3d{border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:22px 0;background:var(--surface)}
+.i3d .lab{font-family:var(--font-serif);font-size:14.5px;font-weight:700;color:var(--fg);margin:0 0 6px}
 .i3d p{max-width:none;font-size:14.5px}
-.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:8px;background:var(--bg)}
+.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:3px;background:var(--bg)}
 .i3d .go{margin:6px 0 0;font-size:14px}
 @media (max-width:760px){ .i3d iframe{height:900px} }
-.algo{border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--bg2);font-size:14px;margin:14px 0;max-width:74ch;overflow-x:auto}
+.algo{border-top:1.5px solid var(--fg);border-bottom:1.5px solid var(--fg);border-left:0;border-right:0;border-radius:0;padding:8px 12px;background:var(--panel);font-size:14px;margin:14px 0;max-width:74ch;overflow-x:auto}
 .algo ol{margin:4px 0;padding-left:2.4em}
 .algo li{margin:2px 0;max-width:none}
 .algo .h{font-weight:600}
@@ -36,7 +36,7 @@
 
 <div class="callout">
 <p><b>关于这份精读。</b>我读的是 <b>arXiv v1</b>（2024 年 9 月 22 日，也是目前唯一的版本）。arXiv 摘要页登记的许可是 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>（署名、非商业、相同方式共享）。PDF 是 TOG 的排版，第一页页脚印着 ACM 的版权声明，和 arXiv 登记的许可字面上不完全一致，见<a href="#n1">读者注 1</a>；我按 arXiv 登记的许可处理。</p>
-<p>图 1 到图 10 从 arXiv PDF 裁切，只做了裁切和缩放（转成 webp），没有改内容，署名 Tessler et al.。按相同方式共享的条款，<b>本页的文字和裁切图同样按 CC BY-NC-SA 4.0 提供，仅限非商业使用</b>。图下的文字是我写的。内容按原文顺序覆盖正文十节和附录 A、B，小节编号和原文一致，用自己的话写，不是逐字翻译；公式按原文编号，表格数字照录。附录 B.2 的代码清单只用文字转述，不照抄。</p>
+<p>图 1 到图 10 从 arXiv PDF 裁切，只做了裁切和缩放（转成 webp），没有改内容，署名 Tessler et al.。按相同方式共享的条款，<b>本页的文字和裁切图同样按 CC BY-NC-SA 4.0 提供，仅限非商业使用</b>。图注均为独立整理。内容按原文顺序覆盖正文十节和附录 A、B，小节编号和原文一致，用自己的话写，不是逐字翻译；公式按原文编号，表格数字照录。附录 B.2 的代码清单只用文字转述，不照抄。</p>
 <p><b>代码。</b>官方代码在 <a class="ds" href="https://github.com/NVlabs/ProtoMotions">NVlabs/ProtoMotions</a>。这个仓库 2025 年 5 月重写了历史（现在最早的提交是 2025-05-09 的 “Initial commit.”），论文时的版本已经不在官方仓库里。我读的是作者 2024-09-25 的 “V1 - Public release” 提交 <a href="https://github.com/lu-yidan/ProtoMotions/tree/bacad321db5444c45fd5faeb6dedf470639cece6"><code>bacad32</code></a>，通过 2024-09-26 建立、之后没再更新的一个分叉读到；它的许可是 <b>NVIDIA License</b>（第 3.3 条：只许非商业，即研究或评估用途）。两天后的修正提交 <code>6ac71e1</code> 也看了。现在的 main 是 <code>b43fc6f</code>（2026-11-03），许可改成了 Apache 2.0，代码结构完全不同，默认配置也不同，只在个别地方对照。全部只读，没有运行。下文说“V1 代码”都指 bacad32。</p>
 <p>标成“读者注”的框是我核对的内容，不属于论文，页尾有汇总。</p>
 </div>
@@ -464,7 +464,7 @@
 <tr><td><a class="ds" href="https://arxiv.org/abs/2011.15119">UniCon</a></td><td>全身跟踪，引言引用</td><td>–</td><td><a href="https://arxiv.org/abs/2011.15119">2011.15119</a></td></tr>
 </tbody></table></div>
 
-<footer><p>精读是我读 arXiv 2409.14393 后的整理，不是作者的官方内容。原文：Chen Tessler、Yunrong Guo、Ofir Nabati、Gal Chechik、Xue Bin Peng，《MaskedMimic: Unified Physics-Based Character Control Through Masked Motion Inpainting》，ACM Transactions on Graphics 43(6)，Article 209（SIGGRAPH Asia 2024），arXiv 版以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a> 发布。图 1 到 10 从原文 PDF 裁切，只做了裁切和格式转换。本页文字和裁切图按 CC BY-NC-SA 4.0 提供，非商业使用。表格数字照录原文；读者注和动画是本页所加。</p></footer>
+<footer><p>本页为 arXiv 2409.14393 的学习整理与独立核对记录，非作者官方材料。原文：Chen Tessler、Yunrong Guo、Ofir Nabati、Gal Chechik、Xue Bin Peng，《MaskedMimic: Unified Physics-Based Character Control Through Masked Motion Inpainting》，ACM Transactions on Graphics 43(6)，Article 209（SIGGRAPH Asia 2024），arXiv 版以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a> 发布。图 1 到 10 从原文 PDF 裁切，只做了裁切和格式转换。本页文字和裁切图按 CC BY-NC-SA 4.0 提供，非商业使用。表格数字照录原文；读者注和动画是本页所加。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script>
@@ -475,5 +475,6 @@ window.MathJax = {
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

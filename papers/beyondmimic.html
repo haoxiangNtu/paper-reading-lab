@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>BeyondMimic 论文精读 · Paper Reading Lab</title>
 <meta name="description" content="arXiv 2508.08241 BeyondMimic（Science Robotics 2026）的中文精读：按 v4 原文顺序逐节整理，含方法公式、补充材料全部表格、图的文字描述、v3 与 v4 的差异、官方代码对照、和 SuperMimic 附录 A 的逐项核对、11 幕 3D 框架动画和读者注。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-cmp{min-width:860px}.t-ver{min-width:700px}.t-code{min-width:760px}.t-s1{min-width:640px}.t-s2{min-width:560px}.t-s3{min-width:720px}.t-s4{min-width:600px}.t-s8{min-width:520px}.t-hp{min-width:360px}.t-links{min-width:640px}.t-us{min-width:480px}
@@ -13,10 +13,10 @@
 #tcmp{min-width:980px}
 #tcmp td:nth-child(1){width:84px}#tcmp td:nth-child(5){width:170px}
 .ok{color:#3fb37f;font-weight:600}.bad{color:#e06c5a;font-weight:600}.mid{color:#d9a43c;font-weight:600}
-.i3d{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:18px 0;background:var(--bg2)}
-.i3d .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 4px}
+.i3d{border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:22px 0;background:var(--surface)}
+.i3d .lab{font-family:var(--font-serif);font-size:14.5px;font-weight:700;color:var(--fg);margin:0 0 6px}
 .i3d p{max-width:none;font-size:14.5px}
-.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:8px;background:var(--bg)}
+.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:3px;background:var(--bg)}
 .i3d .go{margin:6px 0 0;font-size:14px}
 @media (max-width:760px){ .i3d iframe{height:900px} }
 .notes li{max-width:74ch}
@@ -37,7 +37,7 @@ h3 .no,h2 .no{min-width:2.2em}
 <div class="callout">
 <p><b>关于这份精读。</b>arXiv 上这篇登记的是默认的非独占分发许可（nonexclusive-distrib 1.0），PDF 页面上没有别的许可字样。这个许可没有授权翻译或转载，所以这里不逐字翻译，也不放原图，本地也不存原图。每张图用文字说明它画了什么，“看原图”打开 arXiv 网页版 v4 的对应位置。</p>
 <p><b>读的是哪一版。</b>arXiv 有四版。v1 到 v3 是 8 月 11 日到 13 日连着发的 9 页会议格式稿，彼此只差两天；v4（11 月 13 日）改写成 59 页的期刊格式，结构、扩散模型和实验都变了。<a href="supermimic.html">SuperMimic</a> 引用的是 Science Robotics 版，我没有读到期刊排版版本，按时间和格式推断它对应 v4，这一点未核实。正文按 v4 的顺序写；v3 和 v4 的实质差异单独列在<a href="#ver">版本差异</a>一节。v4 的正文各节没有编号，这里沿用原文小标题；正文公式也没有编号，我按出现顺序标 M1 到 M11，补充材料的 (S1) 到 (S8) 是原文编号。</p>
-<p><b>代码。</b>官方公开的只有跟踪部分：<a class="ds" href="https://github.com/HybridRobotics/whole_body_tracking">HybridRobotics/whole_body_tracking</a>，LICENCE 文件是 MIT。我读的是最新提交 <a href="https://github.com/HybridRobotics/whole_body_tracking/tree/9db915838b17785c6fec90c91fe80b95b147e1bd">9db9158</a>（2026-10-15，仓库已归档，README 说实现迁到 <a class="ds" href="https://github.com/mujocolab/mjlab">mjlab</a>）。mjlab 的跟踪任务我读的是提交 <a href="https://github.com/mujocolab/mjlab/tree/936f7a12537556416addff31babbb1512dd24d70/src/mjlab/tasks/tracking">936f7a1</a>（2026-11-08，Apache-2.0）。扩散部分的代码没有公开，项目主页的“Code”只链到跟踪仓库。所有代码都只读，没有运行。标成“读者注”的框是我核算或对照的结果，不属于论文内容，页尾有汇总。</p>
+<p><b>代码。</b>官方公开的只有跟踪部分：<a class="ds" href="https://github.com/HybridRobotics/whole_body_tracking">HybridRobotics/whole_body_tracking</a>，LICENCE 文件是 MIT。对照源码版本为提交 <a href="https://github.com/HybridRobotics/whole_body_tracking/tree/9db915838b17785c6fec90c91fe80b95b147e1bd">9db9158</a>（2026-10-15，仓库已归档，README 说实现迁到 <a class="ds" href="https://github.com/mujocolab/mjlab">mjlab</a>）。mjlab 的跟踪任务我读的是提交 <a href="https://github.com/mujocolab/mjlab/tree/936f7a12537556416addff31babbb1512dd24d70/src/mjlab/tasks/tracking">936f7a1</a>（2026-11-08，Apache-2.0）。扩散部分的代码没有公开，项目主页的“Code”只链到跟踪仓库。所有代码都只读，没有运行。标成“读者注”的框是我核算或对照的结果，不属于论文内容，页尾有汇总。</p>
 </div>
 
 <nav class="toc" id="toc" aria-label="目录">
@@ -542,7 +542,7 @@ h3 .no,h2 .no{min-width:2.2em}
 <tr><td><a class="ds" href="supermimic.html">SuperMimic</a></td><td>读这篇的起因</td><td>本站精读</td><td><a href="https://arxiv.org/abs/2610.28480">2610.28480</a></td></tr>
 </tbody></table></div>
 
-<footer><p>精读是我读 arXiv 2508.08241（v4，并对照 v3）和官方跟踪代码后的整理，不是作者的官方内容。原文作者 Qiayuan Liao、Takara E. Truong、Xiaoyu Huang、Yuman Gao、Guy Tevet、Koushil Sreenath、C. Karen Liu；期刊版发表于 Science Robotics 11(117):eadx8924（2026）。arXiv 版以非独占分发许可（nonexclusive-distrib 1.0）发布，原文和原图版权归作者所有，这里没有复制原图，图都用文字描述并链接到 arXiv 网页版。</p></footer>
+<footer><p>本页为 arXiv 2508.08241（v4，并对照 v3）和官方跟踪代码的学习整理与独立核对记录，非作者官方材料。原文作者 Qiayuan Liao、Takara E. Truong、Xiaoyu Huang、Yuman Gao、Guy Tevet、Koushil Sreenath、C. Karen Liu；期刊版发表于 Science Robotics 11(117):eadx8924（2026）。arXiv 版以非独占分发许可（nonexclusive-distrib 1.0）发布，原文和原图版权归作者所有，这里没有复制原图，图都用文字描述并链接到 arXiv 网页版。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script>
@@ -553,5 +553,6 @@ window.MathJax = {
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

@@ -5,21 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>RWM-U 论文精读 · Paper Reading Lab</title>
 <meta name="description" content="arXiv 2504.16680 RWM-U 的中文精读：按原文章节逐节整理，含全部编号公式、结果表、图的文字描述、从矢量图读出的数据、与官方代码的对照、11 幕 3D 框架动画和 18 条读者注。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-wide{min-width:640px}.t-s8{min-width:420px}.t-s8 td,.t-s8 th{text-align:right}.t-s8 td:first-child,.t-s8 th:first-child{text-align:left}
 .hl{font-weight:700;color:var(--accent)}
-.i3d{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:18px 0;background:var(--bg2)}
-.i3d .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 4px}
+.i3d{border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:22px 0;background:var(--surface)}
+.i3d .lab{font-family:var(--font-serif);font-size:14.5px;font-weight:700;color:var(--fg);margin:0 0 6px}
 .i3d p{max-width:none;font-size:14.5px}
-.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:8px;background:var(--bg)}
+.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:3px;background:var(--bg)}
 .i3d .go{margin:6px 0 0;font-size:14px}
 @media (max-width:760px){ .i3d iframe{height:900px} }
-pre.alg{font-family:var(--font-mono);font-size:13px;line-height:1.7;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;overflow-x:auto;white-space:pre-wrap}
-.viz{--viz-surface:#121a2b;--series-1:#3987e5;--series-2:#d95926;--series-3:#199e70;--series-4:#c98500;--series-5:#d9dee8;--series-6:#b4bcca;--series-7:#8f98a8;--series-8:#6d7686;--series-9:#4f5766;border:1px solid var(--line);border-radius:10px;background:var(--viz-surface);padding:10px 12px;margin:16px 0}
-@media (prefers-color-scheme: light){ :root:not([data-theme="dark"]) .viz{--viz-surface:#ffffff;--series-1:#2a78d6;--series-2:#eb6834;--series-3:#1baf7a;--series-4:#eda100;--series-5:#c9ced8;--series-6:#a7aeba;--series-7:#858d9a;--series-8:#646c79;--series-9:#454c58} }
-:root[data-theme="light"] .viz{--viz-surface:#ffffff;--series-1:#2a78d6;--series-2:#eb6834;--series-3:#1baf7a;--series-4:#eda100;--series-5:#c9ced8;--series-6:#a7aeba;--series-7:#858d9a;--series-8:#646c79;--series-9:#454c58}
+pre.alg{font-family:var(--font-mono);font-size:13px;line-height:1.7;background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:10px 14px;overflow-x:auto;white-space:pre-wrap}
+.viz{--viz-surface:#ffffff;--series-1:#2a78d6;--series-2:#eb6834;--series-3:#1baf7a;--series-4:#eda100;--series-5:#c9ced8;--series-6:#a7aeba;--series-7:#858d9a;--series-8:#646c79;--series-9:#454c58;border:1px solid var(--line);border-radius:4px;background:var(--viz-surface);padding:16px 18px;margin:22px 0}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .viz{--viz-surface:#1a1916;--series-1:#3987e5;--series-2:#d95926;--series-3:#199e70;--series-4:#c98500;--series-5:#d9dee8;--series-6:#b4bcca;--series-7:#8f98a8;--series-8:#6d7686;--series-9:#4f5766} }
+:root[data-theme="dark"] .viz{--viz-surface:#1a1916;--series-1:#3987e5;--series-2:#d95926;--series-3:#199e70;--series-4:#c98500;--series-5:#d9dee8;--series-6:#b4bcca;--series-7:#8f98a8;--series-8:#6d7686;--series-9:#4f5766}
 .viz .cap{font-family:var(--font-mono);font-size:12px;color:var(--muted);margin:0 0 4px;max-width:none}
 .viz-legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--fg);margin:2px 0 4px}
 .viz-legend i,.viz-tip i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:.25em;margin-right:6px}
@@ -407,7 +407,7 @@ pre.alg{font-family:var(--font-mono);font-size:13px;line-height:1.7;background:v
 <tr><td><a class="ds" href="supermimic.html">SuperMimic</a></td><td>引用本文的论文</td><td><a href="https://arxiv.org/abs/2610.28480">2610.28480</a></td></tr>
 </tbody></table></div>
 
-<footer><p>精读是我读 arXiv 2504.16680v3 和官方代码后的整理，不是作者的官方内容；原文和原图版权归作者所有，这里不放原图。“重画”的折线图只用了从原文矢量图读出的数值。</p></footer>
+<footer><p>本页为 arXiv 2504.16680v3 和官方代码的学习整理与独立核对记录，非作者官方材料；原文和原图版权归作者所有，这里不放原图。“重画”的折线图只用了从原文矢量图读出的数值。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script src="rwm-u/charts.js" defer></script>
@@ -419,5 +419,6 @@ window.MathJax = {
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

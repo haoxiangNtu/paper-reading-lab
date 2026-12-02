@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VLA 设计空间 · Paper Reading Lab</title>
 <meta name="description" content="概念专题：把视觉-语言-动作模型（VLA）拆成 8 个部件，整理 15 类常见改动分别改的是哪一块、为什么改、代价是什么；6 种动作模块和主干的接法；22 个代表模型的总对照表。配可点击的部件图和耦合方式示意图。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .vd{--vlc:#38d1ff;--acc:#ffb347;--hit:#7ee0a8}
@@ -16,14 +16,14 @@
 .t-mx th[scope=row]{white-space:nowrap;text-align:left}
 .t-mx td{font-size:13.5px;line-height:1.55;vertical-align:top}
 .t-mx td.key{font-weight:700;background:var(--best)}
-.wid{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:18px 0;background:var(--bg2)}
+.wid{border:1px solid var(--line);border-radius:4px;padding:12px 14px;margin:18px 0;background:var(--bg2)}
 .wid .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 4px}
 .wid p{max-width:none;font-size:14.5px;margin:6px 0}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:4px 0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:3px;overflow:hidden;margin:4px 0}
 .seg button{background:none;border:0;color:var(--fg);font:inherit;font-size:13.5px;padding:3px 14px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--panel);color:var(--accent);font-weight:600}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-.chips button{background:var(--panel);border:1px solid var(--line);border-radius:999px;color:var(--fg);font:inherit;font-size:13px;padding:2px 11px;cursor:pointer;line-height:1.7}
+.chips button{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--fg);font:inherit;font-size:13px;padding:2px 11px;cursor:pointer;line-height:1.7}
 .chips button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);font-weight:600}
 /* 部件图：桌面是网格，手机竖排 */
 .anat{display:grid;gap:8px;margin:10px 0;grid-template-columns:1fr 1.3fr .8fr 1.1fr 1fr;
@@ -46,7 +46,7 @@
 /* 耦合方式图 */
 .cp-wrap{display:grid;grid-template-columns:minmax(260px,420px) 1fr;gap:14px;align-items:start}
 @media (max-width:720px){.cp-wrap{grid-template-columns:1fr}}
-#cp-svg{display:block;width:100%;height:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+#cp-svg{display:block;width:100%;height:auto;background:var(--bg);border:1px solid var(--line);border-radius:3px}
 #cp-svg text{fill:var(--fg);font-family:var(--font-body);font-size:14px;text-anchor:middle}
 #cp-svg text.s{fill:var(--muted);font-size:12px}
 #cp-svg text.h{fill:var(--fg);font-size:14px;font-weight:700}
@@ -57,11 +57,11 @@
 #cp-svg rect.diff{stroke-width:3.5}
 #cp-svg path.ar{stroke:var(--muted);stroke-width:1.5;fill:none}
 #cp-svg path.kv{stroke:var(--vlc);stroke-width:2.2;stroke-dasharray:5 3}
-#cp-seg{display:flex;flex-wrap:wrap;border-radius:10px}
+#cp-seg{display:flex;flex-wrap:wrap;border-radius:4px}
 #cp-seg button{text-align:left}
 .legend{font-size:13px;color:var(--muted);margin:4px 0}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin:0 4px 0 10px;border:2px solid}
-.algo{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:14px 0;background:var(--panel)}
+.algo{border:1px solid var(--line);border-radius:4px;padding:10px 14px;margin:14px 0;background:var(--panel)}
 .algo h3{margin:0 0 6px;font-size:16.5px;padding:0;border:0}
 .algo p,.algo li{max-width:none;font-size:15px}
 .algo .where{font-family:var(--font-mono);font-size:12.5px;color:var(--accent);margin:0 0 4px}
@@ -345,5 +345,6 @@
 <footer><p>这一页是概念整理，不是任何一篇论文的精读。部件划分和分类是我的整理方式。本站有精读页的模型以精读页为准；其他模型只按原文摘要和主要结构整理，没有逐行读代码。交互图都是示意，不代表具体层数和尺寸。</p></footer>
 </div>
 <script src="vla-design-space/widgets.js"></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

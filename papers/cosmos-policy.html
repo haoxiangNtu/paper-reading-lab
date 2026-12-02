@@ -5,19 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cosmos Policy 论文精读 · Paper Reading Lab</title>
 <meta name="description" content="arXiv 2601.16163 Cosmos Policy 的中文精读：把 Cosmos-Predict2-2B 视频模型不改结构地微调成策略、世界模型和价值函数，动作、本体、价值写进隐帧；best-of-N 规划；LIBERO、RoboCasa、ALOHA 结果；官方代码对照、LIBERO 训练和评测设置、和 OpenWAM 的对比、11 幕 3D 动画和读者注。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-s{min-width:420px}.t-m{min-width:560px}.t-w{min-width:720px}.t-xw{min-width:860px}.t-links{min-width:640px}
 .t-xw td,.t-xw th{white-space:nowrap}
-.i3d{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:18px 0;background:var(--bg2)}
-.i3d .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 4px}
+.i3d{border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:22px 0;background:var(--surface)}
+.i3d .lab{font-family:var(--font-serif);font-size:14.5px;font-weight:700;color:var(--fg);margin:0 0 6px}
 .i3d p{max-width:none;font-size:14.5px}
-.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:8px;background:var(--bg)}
+.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:3px;background:var(--bg)}
 .i3d .go{margin:6px 0 0;font-size:14px}
 media (max-width:760px){ .i3d iframe{height:900px} }
 .notes li{max-width:74ch}
-details.tbl{margin:12px 0;border:1px solid var(--line);border-radius:8px;padding:6px 12px;background:var(--bg2)}
+details.tbl{margin:12px 0;border:1px solid var(--line);border-radius:3px;padding:6px 12px;background:var(--bg2)}
 details.tbl summary{cursor:pointer;font-size:14px;color:var(--fg)}
 details.tbl[open] summary{margin-bottom:6px}
 .seq{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0;font-size:12.5px;font-family:var(--font-mono)}
@@ -38,7 +38,7 @@ details.tbl[open] summary{margin-bottom:6px}
 
 <div class="callout">
 <p><b>关于这份精读。</b>这篇论文在 arXiv 上以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 发布，PDF 里没有和它矛盾的版权声明（检查过全文，没有 “All rights reserved”）。论文没有写会议。这里按原文顺序覆盖正文 7 节和附录 A.1 到 A.4.2，小节编号和原文一致，用自己的话整理，不是逐字翻译。原文公式都没有编号，这里也不编号。表格数字照录原文。</p>
-<p><b>原图。</b>图 1 到图 12 从 arXiv PDF（v1）裁切，只做了裁切、缩放和格式转换，没有改内容。CC BY 本来允许这样用；这一批论文统一由站点作者决定放原图，图注里照样写明作者、出处和许可。图下文字是我写的。本页的“读者注”是整理时核算或对照发现的，不属于论文内容，页尾有汇总。</p>
+<p><b>原图。</b>图 1 到图 12 从 arXiv PDF（v1）裁切，只做了裁切、缩放和格式转换，没有改内容。CC BY 本来允许这样用；这一批论文统一由站点作者决定放原图，图注里照样写明作者、出处和许可。图注均为独立整理。文内“读者注”为独立核算与对照记录，不属于论文内容，页尾有汇总。</p>
 <p><b>代码。</b>官方代码 <a href="https://github.com/NVlabs/cosmos-policy">NVlabs/cosmos-policy</a>，Apache-2.0 许可。我读的是 <a href="https://github.com/NVlabs/cosmos-policy/tree/18a2accadf4e7a3531e56754102af5a24d2316da">18a2acc</a>（2026-01-22，和 arXiv v1 同一天），只读，没有运行。注意<b>模型权重是另一个许可</b>：Hugging Face 上的 Cosmos-Policy-*-Predict2-2B 写的是 NVIDIA One-Way Noncommercial License（NSCLv1），只能非商业使用。</p>
 </div>
 
@@ -448,7 +448,7 @@ details.tbl[open] summary{margin-bottom:6px}
 <tr><td><a class="ds" href="https://arxiv.org/abs/2609.07398">OpenWAM</a></td><td>对照</td><td>本站 <a href="openwam.html">OpenWAM 页</a></td><td><a href="https://arxiv.org/abs/2609.07398">2609.07398</a></td></tr>
 </tbody></table></div>
 
-<footer><p>精读是我读 arXiv 2601.16163 后的整理，不是作者的官方内容。原文：Moo Jin Kim、Yihuai Gao、Tsung-Yi Lin、Yen-Chen Lin、Yunhao Ge、Grace Lam、Percy Liang、Shuran Song、Ming-Yu Liu、Chelsea Finn、Jinwei Gu，《Cosmos Policy: Fine-Tuning Video Models for Visuomotor Control and Planning》，arXiv 2601.16163，以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 发布。图 1 到 12 从原文 PDF 裁切，只做了裁切、缩放和格式转换，经站点作者决定放原图。表格数字照录原文；读者注、代码对照和动画是本页所加。</p></footer>
+<footer><p>本页为 arXiv 2601.16163 的学习整理与独立核对记录，非作者官方材料。原文：Moo Jin Kim、Yihuai Gao、Tsung-Yi Lin、Yen-Chen Lin、Yunhao Ge、Grace Lam、Percy Liang、Shuran Song、Ming-Yu Liu、Chelsea Finn、Jinwei Gu，《Cosmos Policy: Fine-Tuning Video Models for Visuomotor Control and Planning》，arXiv 2601.16163，以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 发布。图 1 到 12 从原文 PDF 裁切，只做了裁切、缩放和格式转换，经站点作者决定放原图。表格数字照录原文；读者注、代码对照和动画是本页所加。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script>
@@ -459,5 +459,6 @@ window.MathJax = {
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

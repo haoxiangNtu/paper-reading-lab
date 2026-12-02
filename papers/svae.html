@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>S-VAE / PS-VAE 论文精读 · Paper Reading Lab</title>
 <meta name="description" content="arXiv 2512.17909（S-VAE、PS-VAE 的出处）的中文精读：按原文章节逐节整理，含式 (1) 的核对、全部结果表、裁切的原图、和 OpenWAM 里 S-VAE 实现的逐项对照、11 幕 3D 框架动画和读者注。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-w{min-width:640px}.t-m{min-width:520px}.t-s{min-width:420px}.t-xw{min-width:820px}.t-links{min-width:660px}.t-cmp{min-width:720px}
 .t-xw td,.t-xw th{white-space:nowrap}
-.i3d{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:18px 0;background:var(--bg2)}
-.i3d .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 4px}
+.i3d{border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:22px 0;background:var(--surface)}
+.i3d .lab{font-family:var(--font-serif);font-size:14.5px;font-weight:700;color:var(--fg);margin:0 0 6px}
 .i3d p{max-width:none;font-size:14.5px}
-.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:8px;background:var(--bg)}
+.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:3px;background:var(--bg)}
 .i3d .go{margin:6px 0 0;font-size:14px}
 @media (max-width:760px){ .i3d iframe{height:900px} }
 details.tbl{margin:12px 0}
@@ -36,7 +36,7 @@ details.tbl summary{cursor:pointer;font-size:14.5px;color:var(--accent)}
 <div class="meta"><a href="https://arxiv.org/abs/2512.17909">arXiv 原文</a><a href="https://arxiv.org/pdf/2512.17909v1">PDF</a><a href="https://arxiv.org/html/2512.17909v1">HTML 版</a><a href="https://jshilong.github.io/PS-VAE-PAGE/">项目主页</a><span>没有官方代码（项目页写“Code (Under Legal Review)”）</span><span>正文 14 页，参考文献到第 17 页</span></div>
 
 <div class="callout">
-<p><b>关于这份精读。</b>这篇论文在 arXiv 上登记的是 <a href="https://arxiv.org/licenses/nonexclusive-distrib/1.0/license.html">arXiv 非独占分发许可</a>（arXiv.org perpetual, non-exclusive license），不是 CC 许可，版权归作者；PDF 页脚没有另外的版权声明。按站点规则这类论文本来不放原图，<b>这一批论文由站点作者决定放原图</b>：图 1 到图 12 从 arXiv PDF 裁切，只做了裁切和格式转换，没有改内容；每张图注写明作者、出处和许可，并给出“看原图”链接。图下文字是我写的。</p>
+<p><b>关于这份精读。</b>这篇论文在 arXiv 上登记的是 <a href="https://arxiv.org/licenses/nonexclusive-distrib/1.0/license.html">arXiv 非独占分发许可</a>（arXiv.org perpetual, non-exclusive license），不是 CC 许可，版权归作者；PDF 页脚没有另外的版权声明。按站点规则这类论文本来不放原图，<b>这一批论文由站点作者决定放原图</b>：图 1 到图 12 从 arXiv PDF 裁切，只做了裁切和格式转换，没有改内容；每张图注写明作者、出处和许可，并给出“看原图”链接。图注均为独立整理。</p>
 <p>这里按原文顺序覆盖正文 1 到 5 节，小节编号和原文一致，用自己的话整理，不是逐字翻译。原文多次提到“补充材料”（训练细节、自回归方向的相关工作、完整提示词），但 arXiv v1 的 PDF 只有 17 页正文和参考文献，<b>没有补充材料</b>，所以这部分无法覆盖。原文只给式 (1) 编号；其他式子是我按文字写出来的，标“按文字整理”。表格数字照录原文。“读者注”是整理时核算或对照发现的，不属于论文内容，页尾有汇总。</p>
 <p><b>代码。</b>没有官方代码：项目主页的 Code 按钮写着“Under Legal Review”（2026-11-16 查看），作者的 GitHub 账号下只有项目页仓库 <code>jshilong/PS-VAE-PAGE</code>。本页最后一节对照的是 <a href="openwam.html">OpenWAM</a> 里的 S-VAE 复刻实现（OpenWAM 仓库提交 1dcaeea，2026-11-12，Apache-2.0），只读，没有运行。</p>
 </div>
@@ -364,7 +364,7 @@ details.tbl summary{cursor:pointer;font-size:14.5px;color:var(--accent)}
 <tr><td>OpenWAM</td><td>本站精读，用了 S-VAE</td><td><a href="openwam.html#qa-enc">本站页面</a></td><td><a href="https://arxiv.org/abs/2609.07398">2609.07398</a></td></tr>
 </tbody></table></div>
 
-<footer><p>精读是我读 arXiv 2512.17909 后的整理，不是作者的官方内容。原文：Shilong Zhang、He Zhang、Zhifei Zhang、Chongjian Ge、Shuchen Xue、Shaoteng Liu、Mengwei Ren、Soo Ye Kim、Yuqian Zhou、Qing Liu、Daniil Pakhomov、Kai Zhang、Zhe Lin、Ping Luo，《Both Semantics and Reconstruction Matter: Making Representation Encoders Ready for Text-to-Image Generation and Editing》，arXiv 2025，以 <a href="https://arxiv.org/licenses/nonexclusive-distrib/1.0/license.html">arXiv 非独占分发许可</a>发布，版权归作者。图 1 到 12 从原文 PDF 裁切，只做了裁切和格式转换，经站点作者决定放原图。表格数字照录原文；读者注、OpenWAM 对照和动画是本页所加。</p></footer>
+<footer><p>本页为 arXiv 2512.17909 的学习整理与独立核对记录，非作者官方材料。原文：Shilong Zhang、He Zhang、Zhifei Zhang、Chongjian Ge、Shuchen Xue、Shaoteng Liu、Mengwei Ren、Soo Ye Kim、Yuqian Zhou、Qing Liu、Daniil Pakhomov、Kai Zhang、Zhe Lin、Ping Luo，《Both Semantics and Reconstruction Matter: Making Representation Encoders Ready for Text-to-Image Generation and Editing》，arXiv 2025，以 <a href="https://arxiv.org/licenses/nonexclusive-distrib/1.0/license.html">arXiv 非独占分发许可</a>发布，版权归作者。图 1 到 12 从原文 PDF 裁切，只做了裁切和格式转换，经站点作者决定放原图。表格数字照录原文；读者注、OpenWAM 对照和动画是本页所加。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script>
@@ -375,5 +375,6 @@ window.MathJax = {
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

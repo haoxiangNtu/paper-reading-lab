@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>OpenWAM 论文精读 · Paper Reading Lab</title>
 <meta name="description" content="arXiv 2609.07398 OpenWAM（世界-动作模型的模块化开放研究栈与 OpenWAM-α 预训练模型）的中文精读：逐节整理正文和附录，含编号公式、结果表、裁切原图、官方代码与 Hugging Face 检查点对照、LIBERO 复现要点、11 幕 3D 框架动画和读者注。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-w{min-width:640px}.t-m{min-width:520px}.t-s{min-width:420px}.t-xw{min-width:820px}.t-links{min-width:660px}
 .t-xw td,.t-xw th{white-space:nowrap}
-.i3d{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:18px 0;background:var(--bg2)}
-.i3d .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 4px}
+.i3d{border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:22px 0;background:var(--surface)}
+.i3d .lab{font-family:var(--font-serif);font-size:14.5px;font-weight:700;color:var(--fg);margin:0 0 6px}
 .i3d p{max-width:none;font-size:14.5px}
-.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:8px;background:var(--bg)}
+.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:3px;background:var(--bg)}
 .i3d .go{margin:6px 0 0;font-size:14px}
 @media (max-width:760px){ .i3d iframe{height:900px} }
 details.tbl{margin:12px 0}
@@ -23,7 +23,7 @@ details.tbl summary{cursor:pointer;font-size:14.5px;color:var(--accent)}
 .find p{margin:4px 0}
 td.ok{color:#4fc98a}td.no{color:#ff7a59}td.un{color:var(--muted)}
 .repro td:first-child{white-space:nowrap}
-.enc-tool{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:14px 0;background:var(--bg2)}
+.enc-tool{border:1px solid var(--line);border-radius:4px;padding:10px 12px;margin:14px 0;background:var(--bg2)}
 .enc-ctl{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
 .enc-ctl button{font:inherit;font-size:13px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:3px 9px;cursor:pointer}
 .enc-ctl button[aria-pressed="true"]{background:var(--accent);color:#06121e;font-weight:600;border-color:var(--accent)}
@@ -32,7 +32,7 @@ td.ok{color:#4fc98a}td.no{color:#ff7a59}td.un{color:var(--muted)}
 .enc-flow li span{color:var(--muted)}
 .enc-sum{margin:8px 0 0;font-size:14.5px;max-width:none}
 @media (max-width:640px){.enc-flow li{grid-template-columns:1fr;gap:2px}}
-.act-tool{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:14px 0;background:var(--bg2);min-width:0;max-width:100%;box-sizing:border-box;overflow:hidden}
+.act-tool{border:1px solid var(--line);border-radius:4px;padding:10px 12px;margin:14px 0;background:var(--bg2);min-width:0;max-width:100%;box-sizing:border-box;overflow:hidden}
 .act-tool code{word-break:break-all}
 .act-tool .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 6px;max-width:none}
 .act-ctl{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
@@ -49,17 +49,17 @@ td.ok{color:#4fc98a}td.no{color:#ff7a59}td.un{color:var(--muted)}
 .act-leg i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
 .act-note{font-size:14px;margin:6px 0 0;max-width:none}
 @media (max-width:640px){.act-cells .cell{height:16px}.act-cells{gap:1px}.act-h small{display:block;margin:0}}
-.kg-tool{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:14px 0;background:var(--bg2);min-width:0;max-width:100%;box-sizing:border-box}
+.kg-tool{border:1px solid var(--line);border-radius:4px;padding:10px 12px;margin:14px 0;background:var(--bg2);min-width:0;max-width:100%;box-sizing:border-box}
 .kg-tool .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 6px;max-width:none}
 .kg-ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px;font-size:13px;color:var(--muted)}
 .kg-ctl button{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:3px 9px;cursor:pointer}
 .kg-ctl button[aria-pressed="true"]{background:var(--accent);color:#06121e;font-weight:600;border-color:var(--accent)}
 .kg-grid{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;align-items:start}
-.kg-grid canvas{width:300px;max-width:100%;height:auto;background:var(--bg);border-radius:8px}
+.kg-grid canvas{width:300px;max-width:100%;height:auto;background:var(--bg);border-radius:3px}
 .kg-out p{font-size:14px;margin:0 0 6px;max-width:none}
 @media (max-width:640px){.kg-grid{grid-template-columns:1fr}}
 .vd-two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
-.vd-col{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg2);min-width:0}
+.vd-col{border:1px solid var(--line);border-radius:4px;padding:10px 12px;background:var(--bg2);min-width:0}
 .vd-h{font-weight:600;margin:0 0 8px;font-size:14.5px;max-width:none}
 .vd-flow{list-style:none;margin:0;padding:0}
 .vd-flow li{border-left:3px solid var(--accent);background:var(--bg);border-radius:0 6px 6px 0;padding:5px 8px;margin:0 0 6px;font-size:13.5px}
@@ -67,7 +67,7 @@ td.ok{color:#4fc98a}td.no{color:#ff7a59}td.un{color:var(--muted)}
 .vd-flow li.rep{border-left-color:#e8b04f}
 .vd-n{font-size:13px;color:var(--muted);margin:6px 0 0;max-width:none}
 @media (max-width:760px){.vd-two{grid-template-columns:1fr}}
-.t4-tool{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:14px 0;background:var(--bg2);min-width:0;max-width:100%;box-sizing:border-box}
+.t4-tool{border:1px solid var(--line);border-radius:4px;padding:10px 12px;margin:14px 0;background:var(--bg2);min-width:0;max-width:100%;box-sizing:border-box}
 .t4-tool .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 6px;max-width:none}
 .t4-ctl{font-size:13.5px;margin:0 0 8px}.t4-ctl input{vertical-align:middle;width:180px}
 .t4-row{display:flex;flex-wrap:wrap;gap:3px}
@@ -78,7 +78,7 @@ td.ok{color:#4fc98a}td.no{color:#ff7a59}td.un{color:var(--muted)}
 .lb.on{border-color:var(--fg)}
 .t4-arrow{font-size:13px;color:var(--muted);margin:6px 0}
 .t4-note{font-size:14px;margin:8px 0 0;max-width:none}
-.tk-tool{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:14px 0;background:var(--bg2);min-width:0;max-width:100%;box-sizing:border-box}
+.tk-tool{border:1px solid var(--line);border-radius:4px;padding:10px 12px;margin:14px 0;background:var(--bg2);min-width:0;max-width:100%;box-sizing:border-box}
 .tk-tool .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 6px;max-width:none}
 .tk-strip{display:grid;grid-template-columns:repeat(33,minmax(0,1fr));gap:2px}
 .tf{font:10px var(--font-mono);text-align:center;padding:4px 0;border-radius:3px;color:#06121e;overflow:hidden}
@@ -108,7 +108,7 @@ td.ok{color:#4fc98a}td.no{color:#ff7a59}td.un{color:var(--muted)}
 <div class="callout">
 <p><b>不要和同名项目搞混。</b>还有一篇不相干的 Stanford 工作也叫 OpenWAM：《OpenWAM: An Open Framework for Composable World-Action Models》（arXiv <a href="https://arxiv.org/abs/2610.07922">2610.07922</a>，2026-10-06，代码 <a href="https://github.com/OpenWAM/OpenWAM">OpenWAM/OpenWAM</a>，AGPL-3.0）。本页只讲 <b>2609.07398</b>。Hugging Face 上的 <a href="https://huggingface.co/OpenWAM">OpenWAM</a> 组织属于本篇：它的 46 个模型（OpenWAM-Alpha 的 14 个和 OpenWAM-Study 的 32 个消融检查点）的模型卡都引用 arXiv 2609.07398、链接 OpenWAM-Official 的代码；2610.07922 的摘要页只链接 GitHub，没有 Hugging Face 链接（<a href="#n1">读者注 1</a>）。</p>
 <p><b>关于这份精读。</b>论文在 arXiv 上以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 发布，PDF 页脚没有和它矛盾的版权声明。我按原文顺序覆盖正文 6 节和附录 A 到 D，小节编号同原文，用自己的话写，不是逐字翻译。公式按原文编号，表格数字照录原文。</p>
-<p>图 1、2、3、5、8、9、12、13、14、15、17 从 arXiv PDF（v1）裁切，只做了裁切和格式转换，版权归 Yuran Wang 等作者，按 CC BY 4.0 使用；图下的文字是我写的。柱状图和点图（图 4、6、7、10、11、16）我把图上标注的数字抄成了表，没有放原图；附录里的实拍照片（图 18 到 21）只用文字说明并给出原页链接。本页的“读者注”是我核算或对照发现的，不属于论文内容，页尾有汇总。</p>
+<p>图 1、2、3、5、8、9、12、13、14、15、17 从 arXiv PDF（v1）裁切，只做了裁切和格式转换，版权归 Yuran Wang 等作者，按 CC BY 4.0 使用；图注均为独立整理。柱状图和点图（图 4、6、7、10、11、16）我把图上标注的数字抄成了表，没有放原图；附录里的实拍照片（图 18 到 21）只用文字说明并给出原页链接。本页的“读者注”是我核算或对照发现的，不属于论文内容，页尾有汇总。</p>
 <p><b>代码和检查点。</b>官方代码 <a href="https://github.com/OpenWAM-Official/OpenWAM">OpenWAM-Official/OpenWAM</a>，Apache-2.0。我读的是 commit <a href="https://github.com/OpenWAM-Official/OpenWAM/tree/1dcaeea76501f2431286b511284a671778645996">1dcaeea</a>（2026-11-12），只读，没有运行。我还读了 Hugging Face 上 <code>OpenWAM-Alpha-Pretrain-Foundation-Model</code> 和 <code>OpenWAM-Alpha-Sim-LIBERO</code> 的模型卡、文件列表和 <code>config.yaml</code>（没有下载权重），以及数据集 <code>OpenWAM/LIBERO</code> 的 <code>meta/info.json</code> 和 <code>meta/conversion.json</code>。项目主页仓库是 MIT 许可（另声明校徽和模型标志不在许可内），我只链接，没有抓取。</p>
 </div>
 <div class="note" id="n1"><span class="lab">读者注 1 · 同名项目和 Hugging Face 组织</span><p>2026-11-16 用 Hugging Face API 列出 <code>author=OpenWAM</code> 的模型：46 个，全部创建于 2026-09-04 到 09-05（在 2609.07398 提交前后），名字是 OpenWAM-Alpha-*（14 个）和 robotwin_* / pretrain_* / sft_*（32 个，对应 §4 的消融）。我读的两张模型卡都引用 2609.07398、链接 OpenWAM-Official/OpenWAM；本篇代码的下载脚本 <code>download_openwam_checkpoints.py</code> 也从 <code>OpenWAM/&lt;名字&gt;</code> 下载。2610.07922（Heng Yu 等，Stanford）的摘要页只有 GitHub 链接 OpenWAM/OpenWAM（AGPL-3.0，仓库描述写着 Stanford University），没有 Hugging Face 链接。所以 HF 的 OpenWAM 组织属于本篇。我只读了两张卡，其余 44 张没有逐张打开。</p></div>
@@ -1140,7 +1140,7 @@ td.ok{color:#4fc98a}td.no{color:#ff7a59}td.un{color:var(--muted)}
 <tr><td><a class="ds" href="https://github.com/openvla/openvla">OpenVLA</a></td><td>LIBERO 评测脚本的常用参照（读者注 19）</td><td>github.com/openvla/openvla</td><td><a href="https://arxiv.org/abs/2406.09246">2406.09246</a></td></tr>
 </tbody></table></div>
 
-<footer><p>精读是我读 arXiv 2609.07398 后的整理，不是作者的官方内容。原文：Yuran Wang、Siqiao Huang、Mingleyang Li 等 24 位作者，《OpenWAM: An Open, Modular Exploration Towards Systematic World–Action Model Pretraining》，arXiv 2609.07398v1，以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 发布。图 1、2、3、5、8、9、12、13、14、15、17 从原文 PDF 裁切，只做了裁切和格式转换，按 CC BY 4.0 使用。表格数字照录原文；读者注、复现要点和动画是本页所加。代码对照基于 OpenWAM-Official/OpenWAM（Apache-2.0）commit 1dcaeea。</p></footer>
+<footer><p>本页为 arXiv 2609.07398 的学习整理与独立核对记录，非作者官方材料。原文：Yuran Wang、Siqiao Huang、Mingleyang Li 等 24 位作者，《OpenWAM: An Open, Modular Exploration Towards Systematic World–Action Model Pretraining》，arXiv 2609.07398v1，以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 发布。图 1、2、3、5、8、9、12、13、14、15、17 从原文 PDF 裁切，只做了裁切和格式转换，按 CC BY 4.0 使用。表格数字照录原文；读者注、复现要点和动画是本页所加。代码对照基于 OpenWAM-Official/OpenWAM（Apache-2.0）commit 1dcaeea。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script>
@@ -1282,5 +1282,6 @@ function pick(ev){var r=svg.getBoundingClientRect(),sx=330/r.width,x=(ev.clientX
 svg.addEventListener('mousemove',pick);svg.addEventListener('click',pick);
 })();
 </script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

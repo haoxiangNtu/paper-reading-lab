@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>六个操作策略对照 · Paper Reading Lab</title>
 <meta name="description" content="概念专题：把 FabricBench 评测的六个策略 ACT、Diffusion Policy、π0.5、GR00T N1、LingBot-VA、Fast-WAM 放在同一套 8 个部件上对照：每个方法改了哪几块、相邻两代之间改了什么、训练和推理时各跑哪些模块，以及这些差别和 FabricBench 成绩的对应关系。三个交互图，一张总对照表。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .sx{--p1:#5aa2f0;--p2:#f08a4b;--p3:#3cc48e;--p4:#d8a520;--p5:#b48cf0;--p6:#e06aa8;
@@ -17,18 +17,18 @@
 .t-mx{min-width:1180px}.t-mx td{font-size:13.5px;line-height:1.55;vertical-align:top}.t-mx th[scope=row]{white-space:nowrap;text-align:left}
 .t-mx td.key{font-weight:700;background:var(--best)}.t-mx .sub{font-weight:400;color:var(--muted);font-size:12px}.t-mx tr.mt td{color:var(--muted)}
 .t-fb{min-width:700px}.t-links{min-width:640px}.t-sm{min-width:520px}
-.wid{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:18px 0;background:var(--bg2)}
+.wid{border:1px solid var(--line);border-radius:4px;padding:12px 14px;margin:18px 0;background:var(--bg2)}
 .wid .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 4px}
 .wid p{max-width:none;font-size:14.5px;margin:6px 0}
 .seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:4px 8px 4px 0}
 .seg button{background:none;border:0;color:var(--fg);font:inherit;font-size:13.5px;padding:4px 12px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--panel);color:var(--accent);font-weight:600}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-.chips button{background:var(--panel);border:1px solid var(--line);border-radius:999px;color:var(--fg);font:inherit;font-size:13px;padding:2px 11px;cursor:pointer;line-height:1.7}
+.chips button{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--fg);font:inherit;font-size:13px;padding:2px 11px;cursor:pointer;line-height:1.7}
 .chips button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);font-weight:600}
 .sel{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:14px;margin:6px 0}
 .sel select{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:3px 8px}
-svg.dg{display:block;width:100%;height:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+svg.dg{display:block;width:100%;height:auto;background:var(--bg);border:1px solid var(--line);border-radius:3px}
 svg.dg text{fill:var(--fg);font-family:var(--font-body);font-size:13px}
 svg.dg text.m{fill:var(--muted);font-size:11.5px}
 .cmp{width:100%;border-collapse:collapse;font-size:13.5px;margin:6px 0}
@@ -37,14 +37,14 @@ svg.dg text.m{fill:var(--muted);font-size:11.5px}
 .cmp tr.df th{color:var(--accent)}
 .cmp tr.df td{background:color-mix(in srgb,var(--accent) 9%,transparent)}
 .cmp tr.sm td{color:var(--muted)}
-.cmp .tag{display:inline-block;font-size:11.5px;border-radius:999px;padding:0 7px;margin-left:4px;border:1px solid var(--line);color:var(--muted);font-weight:400}
+.cmp .tag{display:inline-block;font-size:11.5px;border-radius:3px;padding:0 7px;margin-left:4px;border:1px solid var(--line);color:var(--muted);font-weight:400}
 .cmp tr.df .tag{border-color:var(--accent);color:var(--accent)}
 @media (max-width:640px){.cmp td:first-of-type{display:block}.cmp td{display:block;border-top:0;padding-top:0}.cmp th{display:block}}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--muted);margin:4px 0}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px;border:2px solid}
 .card{border-top:1px solid var(--line);margin-top:8px;padding-top:8px}
 .card p{font-size:14.5px;max-width:none;margin:4px 0}
-.pol{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:14px 0;background:var(--panel)}
+.pol{border:1px solid var(--line);border-radius:4px;padding:10px 14px;margin:14px 0;background:var(--panel)}
 .pol h3{margin:0 0 6px;font-size:17px;padding:0;border:0}
 .pol p,.pol li{max-width:none;font-size:15px}
 .pol .where{font-family:var(--font-mono);font-size:12.5px;color:var(--accent);margin:0 0 4px}
@@ -203,5 +203,6 @@ svg.dg text.m{fill:var(--muted);font-size:11.5px}
 <a class="totop" href="#toc">目录</a>
 <script type="application/json" id="six-data">{"slots": [["in", "① 输入与感知"], ["bb", "② 主干"], ["cp", "③ 动作模块怎么接主干"], ["ar", "④ 动作表示与生成"], ["rs", "⑤ 中间推理"], ["tr", "⑥ 训练目标与配方"], ["da", "⑦ 数据"], ["inf", "⑧ 推理与部署"]], "policies": [{"id": "act", "name": "ACT", "year": "2023", "fam": "il", "famName": "从零训练的模仿学习", "color": "var(--p5)", "paper": "2304.13705", "site": null, "meta": {"params": "约 8000 万", "chunk": "k = 100 步", "steps": "一次前向（回归）", "pre": "无，单任务从零训练"}, "s": {"in": ["nolang", "4 路相机 RGB + 14 维关节位置；不用语言", false], "bb": ["scratch", "每路相机一个 ResNet18，特征展平后进 4 层 Transformer 编码器", false], "cp": ["dec", "DETR 式：7 层 Transformer 解码器用 k 个固定位置查询，交叉注意力读编码器输出", false], "ar": ["regress", "一次回归一整块 k = 100 步关节位置，L1 损失；CVAE 的风格变量 z 测试时取 0", true], "rs": ["none", "无", false], "tr": ["cvae", "CVAE：L1 重构 + β·KL（β = 10）；编码器只在训练时用", true], "da": ["single", "单任务约 50 条遥操作示范", false], "inf": ["ensemble", "时间集成：每步都推理，重叠的动作块按指数权重平均", true]}}, {"id": "dp", "name": "Diffusion Policy", "short": "DP", "year": "2023", "fam": "il", "famName": "从零训练的模仿学习", "color": "var(--p6)", "paper": "2303.04137", "site": null, "meta": {"params": "约 9000 万（CNN 版，含视觉）", "chunk": "预测 16 步，执行 8 步", "steps": "DDIM 10–16 步", "pre": "无，单任务从零训练"}, "s": {"in": ["nolang", "最近 2 帧图像 + 本体状态（观测历史 T_o = 2）；不用语言", false], "bb": ["scratch", "ResNet-18 不预训练，全局池化换成空间 softmax，BatchNorm 换成 GroupNorm", false], "cp": ["film", "CNN 版：观测特征用 FiLM 调制 1D 时序 U-Net 的每一层（另有 Transformer 版用交叉注意力）", false], "ar": ["diffusion", "DDPM 扩散：从噪声去噪出一段 16 步动作序列", true], "rs": ["none", "无", false], "tr": ["denoise", "预测噪声的 MSE 损失", false], "da": ["single", "单任务示范（几十到两百条）", false], "inf": ["receding", "滚动时域：DDIM 去噪 10–16 步，执行 8 步后重新预测", true]}}, {"id": "pi05", "name": "π0.5", "year": "2025", "fam": "vla", "famName": "VLA", "color": "var(--p1)", "paper": "2504.16054", "site": "vla-design-space.html", "meta": {"params": "约 33 亿（PaliGemma 3B + 3 亿动作专家）", "chunk": "50 步（openpi 默认）", "steps": "流匹配 10 步", "pre": "多机器人 + 网页图文 + 子任务标注"}, "s": {"in": ["lang", "多相机 + 语言指令；本体状态离散成文本 token 放进前缀（openpi 的 discrete_state_input）", false], "bb": ["vlm", "PaliGemma：SigLIP 视觉 + Gemma 2B 语言模型", false], "cp": ["mot", "MoT：约 3 亿参数的动作专家，每层和 VLM 做联合注意力；流匹配时间步用 adaRMSNorm 注入", false], "ar": ["flow", "预训练用 FAST 离散动作 token，后训练加流匹配连续动作", true], "rs": ["subtask", "先预测高层子任务文本，再在同一个模型里出动作", true], "tr": ["cotrain", "异构数据共训：机器人动作、网页图文、子任务标注、口头指令；两阶段", true], "da": ["hetero", "多环境移动操作 + 多具身实验室数据 + 网页数据", true], "inf": ["kvcache", "图像和语言前缀算一次 KV 缓存，只反复跑动作专家", false]}}, {"id": "gr00t", "name": "GR00T N1", "year": "2025", "fam": "vla", "famName": "VLA", "color": "var(--p4)", "paper": "2503.14734", "site": "gr00t.html", "meta": {"params": "约 22 亿", "chunk": "16 步", "steps": "流匹配 4 步", "pre": "数据金字塔：视频 + 仿真 / 神经轨迹 + 真机"}, "s": {"in": ["lang", "图像 + 语言 + 本体；状态和动作用具身专属的 MLP 编码和解码", true], "bb": ["vlm", "Eagle-2 VLM（SigLIP-2 + SmolLM2），截到第 12 层；语言部分冻结", false], "cp": ["xfeat", "DiT 动作头用交叉注意力读 VLM 第 12 层的一组 token（不是每层联合）", true], "ar": ["flow", "流匹配，16 步动作块", false], "rs": ["none", "无（System 1/2 指两个模块，不是先出文字再出动作）", false], "tr": ["pseudo", "流匹配；无动作视频用潜在动作（LAPA）和 IDM 伪标签参与训练", true], "da": ["pyramid", "数据金字塔：人类视频 → 仿真和神经生成轨迹 → 真机", true], "inf": ["few", "去噪 4 步", false]}}, {"id": "lingbot", "name": "LingBot-VA", "year": "2026", "fam": "wam", "famName": "世界动作模型（WAM）", "color": "var(--p2)", "paper": "2601.21998", "site": null, "meta": {"params": "约 53 亿（视频 50 亿 + 动作 3.5 亿）", "chunk": "每段 K 帧 × 4 个动作（部署 K = 4，即 16 步）", "steps": "视频 3 步到 s = 0.6，动作 10 步", "pre": "约 1.6 万小时机器人数据"}, "s": {"in": ["hist", "多相机沿宽度拼成一帧，经因果视频 VAE；全部历史帧和历史动作都在上下文（KV 缓存）", true], "bb": ["video", "Wan2.2-5B 视频生成 DiT（30 层，宽 3072）", true], "cp": ["mot", "MoT：动作流同深度、宽 768，各自 QKV，每层联合自注意力", false], "ar": ["flow-ar", "流匹配；视频帧和动作 token 交错，块内并行、块间因果自回归", true], "rs": ["imagine", "先生成下一段视频潜变量（只去噪到 s = 0.6），动作再看着它出（逆动力学）", true], "tr": ["video-idm", "视频动力学损失 + 逆动力学损失；teacher forcing；带噪历史增强", false], "da": ["robot16k", "6 个公开来源加自采，约 1.6 万小时；30 维统一动作接口", false], "inf": ["async", "异步：执行当前块时预测下一块，用前向动力学把预测对齐到真实观测", true]}}, {"id": "fastwam", "name": "Fast-WAM", "year": "2026", "fam": "wam", "famName": "世界动作模型（WAM）", "color": "var(--p3)", "paper": "2603.16666", "site": null, "meta": {"params": "约 60 亿（视频 50 亿 + 动作专家 10 亿）", "chunk": "32 步", "steps": "视频前向 1 次，动作 10 步（FabricBench 用 20）", "pre": "无机器人预训练（视频先验来自 Wan2.2）"}, "s": {"in": ["lang", "多相机拼成一张图进 Wan VAE；只用当前帧；语言经 T5 交叉注意力", false], "bb": ["video", "Wan2.2-5B 视频 DiT", true], "cp": ["mot", "MoT 共享注意力：动作专家宽 1024；注意力掩码不让动作 token 看未来视频 token", false], "ar": ["flow", "流匹配，32 步动作块", false], "rs": ["trainonly", "训练时预测未来视频，推理时完全不生成", true], "tr": ["act-video", "L = L_act + λ·L_vid：视频预测只当训练目标", true], "da": ["single", "不做机器人数据预训练，直接在任务数据上训", true], "inf": ["onepass", "视频分支只前向一次，动作专家去噪；论文报 190 ms", true]}}], "edges": [{"a": "act", "b": "dp", "txt": "动作头从确定性回归换成扩散生成，执行方式从时间集成换成滚动重规划。主干仍是从零训练的 ResNet，数据仍是单任务示范。"}, {"a": "dp", "b": "pi05", "txt": "主干换成预训练 VLM，加上语言；动作头换成流匹配专家，按 MoT 每层接主干；数据从单任务变成异构共训，还多了“先说子任务”。几乎每一块都换了。"}, {"a": "pi05", "b": "gr00t", "txt": "同是“VLM + 流匹配动作模块”，差在接法：GR00T 只读第 12 层的一组特征；加具身专属编解码；用数据金字塔和伪动作标签代替网页图文共训；没有子任务文本。"}, {"a": "pi05", "b": "fastwam", "txt": "主干从图文 VLM 换成视频生成 DiT；训练多一个预测未来视频的目标；不做机器人预训练。接法仍是 MoT，推理时仍是“看当前帧直接出动作”。"}, {"a": "fastwam", "b": "lingbot", "txt": "推理时真的先生成未来视频（部分去噪）再出动作；上下文从单帧变成全部历史的自回归（KV 缓存）；加约 1.6 万小时机器人预训练；异步执行。"}], "fb": {"pi05": {"avg": 77, "fold": 36, "tapp": 6, "tc2": 70, "sapp": 22, "robotpre": true}, "lingbot": {"avg": 70, "fold": 36, "tapp": 2, "tc2": 76, "sapp": 0, "robotpre": true}, "fastwam": {"avg": 50, "fold": 0, "tapp": 50, "tc2": 78, "sapp": 64, "robotpre": false}, "gr00t": {"avg": 47, "fold": 2, "tapp": 14, "tc2": 58, "sapp": 8, "robotpre": true}, "act": {"avg": 38, "fold": 30, "tapp": 42, "tc2": 64, "sapp": 6, "robotpre": false}, "dp": {"avg": 24, "fold": 0, "tapp": 28, "tc2": 68, "sapp": 0, "robotpre": false}}}</script>
 <script src="six-policies/widgets.js" defer></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

@@ -5,19 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DaXBench 可微可变形操作基准 论文精读 · Paper Reading Lab</title>
 <meta name="description" content="arXiv 2210.13066《DaXBench: Benchmarking Deformable Object Manipulation with Differentiable Physics》（ICLR 2023 oral）的中文精读：逐节整理、全部结果表照录、图 3 的矢量读数、裁切的原图、和官方 JAX 代码逐项对照、复现要点、11 幕 3D 框架动画和读者注。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-sim{min-width:700px}.t-m{min-width:640px}.t-res{min-width:720px}.t-rl{min-width:560px}.t-fig3{min-width:720px}.t-task{min-width:760px}.t-code{min-width:720px}.t-links{min-width:640px}.t-cmp{min-width:640px}.t-il{min-width:600px}
 .t-res td,.t-res th,.t-rl td,.t-rl th,.t-fig3 td,.t-fig3 th,.t-il td,.t-il th{white-space:nowrap}
-.i3d{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:18px 0;background:var(--bg2)}
-.i3d .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 4px}
+.i3d{border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:22px 0;background:var(--surface)}
+.i3d .lab{font-family:var(--font-serif);font-size:14.5px;font-weight:700;color:var(--fg);margin:0 0 6px}
 .i3d p{max-width:none;font-size:14.5px}
-.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:8px;background:var(--bg)}
+.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:3px;background:var(--bg)}
 .i3d .go{margin:6px 0 0;font-size:14px}
 @media (max-width:760px){ .i3d iframe{height:900px} }
 .notes li{max-width:74ch}
-pre.cmd{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-family:var(--font-mono);font-size:12.5px;overflow-x:auto;max-width:100%;line-height:1.55}
+pre.cmd{background:var(--bg2);border:1px solid var(--line);border-radius:3px;padding:8px 12px;font-family:var(--font-mono);font-size:12.5px;overflow-x:auto;max-width:100%;line-height:1.55}
 .cv{font-family:var(--font-mono);font-size:12.5px}
 td.dn{color:var(--warn)}
 </style>
@@ -35,8 +35,8 @@ td.dn{color:var(--warn)}
 
 <div class="callout">
 <p><b>关于这份精读。</b>这篇论文在 arXiv 上以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 发布（2026-11-21 查摘要页）。我读的是 v2（2023-03-10，页眉写“Published as a conference paper at ICLR 2023”）。PDF 每页页脚只有页码，侧边是 arXiv 编号，没有和 CC BY 矛盾的版权声明。这里按原文顺序覆盖摘要、正文五节、致谢后的伦理与可复现声明，以及附录 A 到 D；小节编号和原文一致，用自己的话整理，不是逐字翻译。<b>原文没有编号公式</b>，§4.1 的两个奖励式子我照原文写出，不编号；另有几处代码里的式子，标了“代码”。</p>
-<p>图 1 到图 6 从 arXiv PDF 裁切（pdftoppm 渲染，图 1 用 600 dpi，其余 280 dpi），只做了裁切、缩放和格式转换，没有改内容；版权归作者，裁切件按 CC BY 4.0 使用，署名 Chen 等。图下的文字是我写的。表 1 到表 5 是照录原文数字；“图 3 矢量读数”表是我从 PDF 的矢量路径读出来的（<code>pdftocairo -svg</code> 导出，按每格的刻度线标定），标了“矢量读数”，误差约 ±0.005。“读者注”是整理时核算或对照发现的，不属于论文内容，页尾有汇总。</p>
-<p><b>代码。</b>官方代码 <a href="https://github.com/AdaCompNUS/DaXBench">AdaCompNUS/DaXBench</a>，根目录 LICENSE 是 Apache-2.0。我读的是最新提交 <a href="https://github.com/AdaCompNUS/DaXBench/tree/bc73c58134b004e5fbe9131639d06e8e052566cd">bc73c58</a>（2023-11-01），只读，没有运行。代码 2023-05-02 才首次发布（晚于论文），PPO 和 SHAC 是 2023-10-30 加的。仓库里的许可信息不统一：<span class="cv">setup.py</span> 写 BSD-2-Clause，文档 <span class="cv">conf.py</span> 写“All Rights Reserved”，SHAC 目录和 <span class="cv">core/utils/</span> 下有 6 个文件带 NVIDIA“未经许可禁止分发”的文件头（来自 DiffRL）。所以我对 Apache 文件只引很短的片段，对带 NVIDIA 文件头的文件只引文件名、行号和配置键（<a href="#n21">读者注 21</a>）。路径省略前缀 <span class="cv">daxbench/</span>。</p>
+<p>图 1 到图 6 从 arXiv PDF 裁切（pdftoppm 渲染，图 1 用 600 dpi，其余 280 dpi），只做了裁切、缩放和格式转换，没有改内容；版权归作者，裁切件按 CC BY 4.0 使用，署名 Chen 等。图注均为独立整理。表 1 到表 5 是照录原文数字；“图 3 矢量读数”表是我从 PDF 的矢量路径读出来的（<code>pdftocairo -svg</code> 导出，按每格的刻度线标定），标了“矢量读数”，误差约 ±0.005。“读者注”是整理时核算或对照发现的，不属于论文内容，页尾有汇总。</p>
+<p><b>代码。</b>官方代码 <a href="https://github.com/AdaCompNUS/DaXBench">AdaCompNUS/DaXBench</a>，根目录 LICENSE 是 Apache-2.0。对照源码版本为提交 <a href="https://github.com/AdaCompNUS/DaXBench/tree/bc73c58134b004e5fbe9131639d06e8e052566cd">bc73c58</a>（2023-11-01），只读，没有运行。代码 2023-05-02 才首次发布（晚于论文），PPO 和 SHAC 是 2023-10-30 加的。仓库里的许可信息不统一：<span class="cv">setup.py</span> 写 BSD-2-Clause，文档 <span class="cv">conf.py</span> 写“All Rights Reserved”，SHAC 目录和 <span class="cv">core/utils/</span> 下有 6 个文件带 NVIDIA“未经许可禁止分发”的文件头（来自 DiffRL）。所以我对 Apache 文件只引很短的片段，对带 NVIDIA 文件头的文件只引文件名、行号和配置键（<a href="#n21">读者注 21</a>）。路径省略前缀 <span class="cv">daxbench/</span>。</p>
 </div>
 
 <nav class="toc" id="toc" aria-label="目录">
@@ -440,7 +440,7 @@ cd daxbench/algorithms/shac &amp;&amp; python shac.py --env whip_rope --num_envs
 <tr><td><a class="ds" href="https://www.kinovarobotics.com/product/gen3-robots">Kinova Gen3</a></td><td>真机实验的机械臂</td><td>kinovarobotics.com</td><td>–</td></tr>
 </tbody></table></div>
 
-<footer><p>精读是我读 arXiv 2210.13066 后的整理，不是作者的官方内容。原文：Siwei Chen、Yiqing Xu、Cunjun Yu、Linfeng Li、Xiao Ma、Zhongwen Xu、David Hsu，《DaXBench: Benchmarking Deformable Object Manipulation with Differentiable Physics》，ICLR 2023，以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 发布。图 1 到 6 从原文 PDF 裁切，只做了裁切和格式转换。表 1 到 5 照录原文；“图 3 矢量读数”是我从 PDF 矢量曲线读出的，不是原文表格。代码引用 AdaCompNUS/DaXBench（根目录 Apache-2.0）提交 bc73c58，以文件名、行号和配置键为主；带 NVIDIA 文件头的文件只引行号。读者注和动画是本页所加。</p></footer>
+<footer><p>本页为 arXiv 2210.13066 的学习整理与独立核对记录，非作者官方材料。原文：Siwei Chen、Yiqing Xu、Cunjun Yu、Linfeng Li、Xiao Ma、Zhongwen Xu、David Hsu，《DaXBench: Benchmarking Deformable Object Manipulation with Differentiable Physics》，ICLR 2023，以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 发布。图 1 到 6 从原文 PDF 裁切，只做了裁切和格式转换。表 1 到 5 照录原文；“图 3 矢量读数”是我从 PDF 矢量曲线读出的，不是原文表格。代码引用 AdaCompNUS/DaXBench（根目录 Apache-2.0）提交 bc73c58，以文件名、行号和配置键为主；带 NVIDIA 文件头的文件只引行号。读者注和动画是本页所加。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script>
@@ -451,5 +451,6 @@ window.MathJax = {
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

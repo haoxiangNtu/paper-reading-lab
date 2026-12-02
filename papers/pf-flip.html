@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PF-FLIP 论文精读 · Paper Reading Lab</title>
 <meta name="description" content="SIGGRAPH 2025 论文 Adaptive Phase-Field-FLIP 的中文精读：用 FLIP 粒子同时模拟水和空气，靠 1000:1 的密度差直接从粒子密度得到相场，不做表面重建；配合不用树的多分辨率稀疏块网格 MSBG、不找邻居的随机粒子粗化，以及自适应多重网格预条件的共轭梯度，在一台 CPU 工作站上跑到几十亿粒子。逐节覆盖正文，表 1–7 照录，图 17 按矢量路径读数重画，附 MSBG 代码对照和我们的 Taichi 单相复现对照，14 条读者注。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-t1{min-width:560px}.t-t2{min-width:520px}.t-t5{min-width:560px}.t-t6{min-width:460px}.t-t7{min-width:720px}.t-links{min-width:640px}.t-sm{min-width:460px}.t-rp{min-width:640px}
 .t-t7 td,.t-t7 th{font-size:13px}
-.viz{--viz-surface:#121a2b;--p1:#5aa2f0;--p2:#f08a4b;--p3:#3cc48e;--p4:#d8a520;--p5:#b48cf0;--p6:#e06aa8;border:1px solid var(--line);border-radius:10px;background:var(--viz-surface);padding:10px 12px;margin:16px 0}
-@media (prefers-color-scheme: light){ :root:not([data-theme="dark"]) .viz{--viz-surface:#ffffff;--p1:#1f6fc9;--p2:#d2571c;--p3:#12875c;--p4:#a87900;--p5:#7a4fd0;--p6:#c2407f} }
-:root[data-theme="light"] .viz{--viz-surface:#ffffff;--p1:#1f6fc9;--p2:#d2571c;--p3:#12875c;--p4:#a87900;--p5:#7a4fd0;--p6:#c2407f}
-.viz .cap{font-family:var(--font-mono);font-size:12px;color:var(--muted);margin:0 0 6px;max-width:none}
+.viz{--viz-surface:#ffffff;--p1:#1f6fc9;--p2:#d2571c;--p3:#12875c;--p4:#a87900;--p5:#7a4fd0;--p6:#c2407f;border:1px solid var(--line);border-radius:4px;background:var(--viz-surface);padding:16px 18px;margin:22px 0}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .viz{--viz-surface:#1a1916;--p1:#5aa2f0;--p2:#f08a4b;--p3:#3cc48e;--p4:#d8a520;--p5:#b48cf0;--p6:#e06aa8} }
+:root[data-theme="dark"] .viz{--viz-surface:#1a1916;--p1:#5aa2f0;--p2:#f08a4b;--p3:#3cc48e;--p4:#d8a520;--p5:#b48cf0;--p6:#e06aa8}
+.viz .cap{font-family:var(--font-serif);font-size:15px;font-weight:700;color:var(--fg);margin:0 0 8px;max-width:none}
 .viz p{max-width:none;font-size:14.5px}
 .viz svg{display:block;width:100%;height:auto;touch-action:pan-y}
 .viz-grid{stroke:var(--line);stroke-width:1;opacity:.7}
@@ -26,10 +26,10 @@
 .ctl input[type=range]{width:150px}
 .ctl output{font-family:var(--font-mono);font-size:12.5px;min-width:3.5em}
 .readout{font-family:var(--font-mono);font-size:12.5px;color:var(--muted);margin:4px 0 0}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:4px 8px 4px 0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:3px;overflow:hidden;margin:4px 8px 4px 0}
 .seg button{background:none;border:0;color:var(--fg);font:inherit;font-size:13.5px;padding:3px 13px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--panel);color:var(--accent);font-weight:600}
-.dia{display:block;width:100%;height:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+.dia{display:block;width:100%;height:auto;background:var(--bg);border:1px solid var(--line);border-radius:3px}
 .dia text{font:13px var(--font-body);fill:var(--fg)}
 .dia .mu{fill:var(--muted);font-size:12px}
 .dia .bx{fill:var(--panel);stroke:var(--line)}
@@ -37,7 +37,7 @@
 .dia .ar{stroke:var(--muted);stroke-width:1.5;fill:none}
 .dia .fb{stroke:var(--accent);stroke-width:1.5;fill:none;stroke-dasharray:5 4}
 .notes li{max-width:74ch}
-.algo{font-family:var(--font-mono);font-size:13px;line-height:1.7;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;overflow-x:auto;white-space:pre;max-width:100%}
+.algo{font-family:var(--font-mono);font-size:13px;line-height:1.7;background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:10px 14px;overflow-x:auto;white-space:pre;max-width:100%}
 td.best{font-weight:700}
 </style>
 </head>
@@ -53,7 +53,7 @@ td.best{font-weight:700}
 <div class="meta"><a href="https://ge.in.tum.de/publications/very-large-scale-two-phase-flip/">TUM 项目页</a><a href="https://ge.in.tum.de/download/Adaptive_Phase_Field_FLIP_preprint.pdf">预印本 PDF</a><a href="https://doi.org/10.1145/3730854">ACM DOI</a><a href="https://www.youtube.com/watch?v=nt9BohngvoE">视频</a><a href="https://github.com/tum-pbs/MSBG">MSBG 代码</a><a href="https://animation.rwth-aachen.de/publication/0594/">RWTH 页面</a><span>正文约 21 页 + 参考文献，共 23 页；没有附录</span></div>
 
 <div class="callout">
-<p><b>关于这份精读。</b>这篇是 ACM TOG 论文（SIGGRAPH 2025），PDF 首页写着“© 2025 Copyright held by the owner/author(s). Publication rights licensed to ACM”；我读的是作者单位 TUM 公开的预印本（PDF 创建于 2025-07-07，23 页）。没有 arXiv 版本。按本站规则不放原图：25 张图都用文字描述，“看原图”打开预印本 PDF 的对应页。图 17 是矢量图，我从 PDF 导出 SVG，按对数刻度读出四组柱高后重画，图注标“重画”。另有两张示意图和两张交互图是我按论文公式画的。正文不逐字翻译，表格数字照录原文。“读者注”是我核算或对照的结果，不属于论文内容，页尾有汇总。</p>
+<p><b>关于这份精读。</b>这篇是 ACM TOG 论文（SIGGRAPH 2025），PDF 首页写着“© 2025 Copyright held by the owner/author(s). Publication rights licensed to ACM”；我读的是作者单位 TUM 公开的预印本（PDF 创建于 2025-07-07，23 页）。没有 arXiv 版本。按本站规则不放原图：25 张图都用文字描述，“看原图”打开预印本 PDF 的对应页。图 17 是矢量图，我从 PDF 导出 SVG，按对数刻度读出四组柱高后重画，图注标“重画”。另有两张示意图和两张交互图是我按论文公式画的。正文不逐字翻译，表格数字照录原文。“读者注”为独立核算与对照记录，不属于论文内容，页尾有汇总。</p>
 <p><b>代码。</b>作者只开源了 MSBG 数据结构（<a href="https://github.com/tum-pbs/MSBG">tum-pbs/MSBG</a>，Apache-2.0），读的是 commit 655038d（2025-06-09）。仓库里只有数据结构、粒子溅射和曲率流演示，<b>没有</b>PF-FLIP 求解器、压力求解器和喷雾模型。代码对照见 <a href="#code">代码对照</a> 一节。</p>
 <p><b>这篇是怎么来的。</b>用户在小红书上看到一条笔记：一位艺术家在 SIGGRAPH 2025 看到 PF-FLIP 后，花两个月在 Autodesk Bifrost 里做出了破碎海浪。我们先用 Taichi 在 GPU 上写了一个单相 FLIP 破碎浪（代码不在本仓库），再回头精读这篇。两者的差距见 <a href="#repro">和我们的 Taichi 复现对照</a>。</p>
 </div>
@@ -483,7 +483,7 @@ for iter = 1 .. N_max（10–20）
 <tr><td>mantaflow</td><td>Thuerey 组的流体框架，Blender 流体的底层</td><td><a href="https://github.com/thunil/mantaflow">thunil/mantaflow</a></td><td>–</td></tr>
 </tbody></table></div>
 
-<footer><p>精读是我读 PF-FLIP 预印本后的整理，不是作者的官方内容。原文：Bernhard Braun、Jan Bender、Nils Thuerey，《Adaptive Phase-Field-FLIP for Very Large Scale Two-Phase Fluid Simulation》，ACM Transactions on Graphics 44(4)，SIGGRAPH 2025，DOI 10.1145/3730854；© 2025 作者，出版权授予 ACM。本页不含原图；图 17 是我按 PDF 矢量路径读数重画的，示意图和交互图是我按论文公式画的；“我们的复现”两张图是我们自己的 Taichi 渲染。MSBG 代码为 Apache-2.0。</p></footer>
+<footer><p>本页为 PF-FLIP 预印本的学习整理与独立核对记录，非作者官方材料。原文：Bernhard Braun、Jan Bender、Nils Thuerey，《Adaptive Phase-Field-FLIP for Very Large Scale Two-Phase Fluid Simulation》，ACM Transactions on Graphics 44(4)，SIGGRAPH 2025，DOI 10.1145/3730854；© 2025 作者，出版权授予 ACM。本页不含原图；图 17 是我按 PDF 矢量路径读数重画的，示意图和交互图是我按论文公式画的；“我们的复现”两张图是我们自己的 Taichi 渲染。MSBG 代码为 Apache-2.0。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script>
@@ -495,5 +495,6 @@ window.MathJax = {
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
 <script src="pf-flip/widgets.js" defer></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

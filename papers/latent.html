@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>LATENT 论文精读 · Paper Reading Lab</title>
 <meta name="description" content="arXiv 2603.12686 LATENT（人形机器人网球）的中文精读：按原文章节逐节整理，含全部编号公式、结果表、裁切的原图、官方代码对照、和 SuperMimic 表 1 的核对、11 幕 3D 框架动画和 20 条读者注。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-r3{min-width:880px}.t-r5{min-width:620px}.t-rw{min-width:560px}.t-dr{min-width:420px}.t-cmp{min-width:600px}.t-links{min-width:640px}.t-code{min-width:640px}.t-chk{min-width:600px}
 .t-r3 td,.t-r3 th{white-space:nowrap}
-.i3d{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:18px 0;background:var(--bg2)}
-.i3d .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 4px}
+.i3d{border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:22px 0;background:var(--surface)}
+.i3d .lab{font-family:var(--font-serif);font-size:14.5px;font-weight:700;color:var(--fg);margin:0 0 6px}
 .i3d p{max-width:none;font-size:14.5px}
-.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:8px;background:var(--bg)}
+.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:3px;background:var(--bg)}
 .i3d .go{margin:6px 0 0;font-size:14px}
 @media (max-width:760px){ .i3d iframe{height:900px} }
 .notes li{max-width:74ch}
@@ -35,8 +35,8 @@ td.b{font-weight:700}
 
 <div class="callout">
 <p><b>关于这份精读。</b>我读的是 arXiv v1（2026 年 3 月 13 日，目前唯一的版本）。arXiv 摘要页登记的许可是 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。我逐页看了 PDF：没有页脚版权声明，第 1 页只有 Galbot 的标志，和登记的许可没有矛盾。这里按原文顺序覆盖正文六节和附录 A、B，小节编号和原文一致，用自己的话整理，不是逐字翻译。公式按原文编号，表格数字照录原文。</p>
-<p>图 1 到图 8 从 arXiv PDF 裁切，作者 Zhang et al.，CC BY 4.0，只做了裁切和格式转换（约 1400 px 宽的 webp），没有改内容。图下的文字是我写的。注意 arXiv 的 HTML 版漏掉了 PDF 的图 1，所以它的图号比 PDF 小 1（HTML 的图 1 是 PDF 的图 2）；本页按 PDF 编号，“看原图”链接已对应到 HTML 里的正确位置。标成“读者注”的框是我核算或对照的内容，不属于论文，页尾有汇总。</p>
-<p><b>代码。</b>官方仓库 <a class="ds" href="https://github.com/GalaxyGeneralRobotics/LATENT">GalaxyGeneralRobotics/LATENT</a>。我读的是当时最新的提交 <a href="https://github.com/GalaxyGeneralRobotics/LATENT/tree/a931da5a70320ba3f07d38debcf71458a005530d">a931da5</a>（2026-04-30），只读，没有运行，也没有下载动作数据。<b>仓库根目录没有 LICENSE 文件</b>，GitHub 也识别不出许可，所以默认是保留所有权利；部分文件头带 DeepMind 的 Apache 2.0 声明（来自 MuJoCo Playground），G1 模型文件带宇树的 BSD 3-Clause 声明。我只在本页引用了少量配置数值，没有复制代码。仓库目前<b>只放出了第一阶段（动作跟踪器）</b>，蒸馏和高层策略都还在 README 的待办里，所以代码只能对照 §3.2.1 和一部分随机化。</p>
+<p>图 1 到图 8 从 arXiv PDF 裁切，作者 Zhang et al.，CC BY 4.0，只做了裁切和格式转换（约 1400 px 宽的 webp），没有改内容。图注均为独立整理。注意 arXiv 的 HTML 版漏掉了 PDF 的图 1，所以它的图号比 PDF 小 1（HTML 的图 1 是 PDF 的图 2）；本页按 PDF 编号，“看原图”链接已对应到 HTML 里的正确位置。标成“读者注”的框是我核算或对照的内容，不属于论文，页尾有汇总。</p>
+<p><b>代码。</b>官方仓库 <a class="ds" href="https://github.com/GalaxyGeneralRobotics/LATENT">GalaxyGeneralRobotics/LATENT</a>。对照源码版本为提交 <a href="https://github.com/GalaxyGeneralRobotics/LATENT/tree/a931da5a70320ba3f07d38debcf71458a005530d">a931da5</a>（2026-04-30），只读，没有运行，也没有下载动作数据。<b>仓库根目录没有 LICENSE 文件</b>，GitHub 也识别不出许可，所以默认是保留所有权利；部分文件头带 DeepMind 的 Apache 2.0 声明（来自 MuJoCo Playground），G1 模型文件带宇树的 BSD 3-Clause 声明。我只在本页引用了少量配置数值，没有复制代码。仓库目前<b>只放出了第一阶段（动作跟踪器）</b>，蒸馏和高层策略都还在 README 的待办里，所以代码只能对照 §3.2.1 和一部分随机化。</p>
 </div>
 
 <nav class="toc" id="toc" aria-label="目录">
@@ -419,7 +419,7 @@ td.b{font-weight:700}
 <tr><td><a class="ds" href="https://www.itftennis.com/en/about-us/governance/rules-and-regulations/">ITF 规则</a></td><td>球场和球的标准尺寸（读者注 9、11 用）</td><td>itftennis.com</td><td>–</td></tr>
 </tbody></table></div>
 
-<footer><p>精读是我读 arXiv 2603.12686 后的整理，不是作者的官方内容。原文：Zhikai Zhang、Haofei Lu、Yunrui Lian、Ziqing Chen、Yun Liu、Chenghuai Lin、Han Xue、Zicheng Zeng、Zekun Qi、Shaolin Zheng、Qing Luan、Jingbo Wang、Junliang Xing、He Wang、Li Yi，《Learning Athletic Humanoid Tennis Skills from Imperfect Human Motion Data》，arXiv 2603.12686v1（2026），以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 发布。图 1 到 8 从原文 PDF 裁切，只做了裁切和格式转换。表格数字照录原文；读者注和动画是本页所加。</p></footer>
+<footer><p>本页为 arXiv 2603.12686 的学习整理与独立核对记录，非作者官方材料。原文：Zhikai Zhang、Haofei Lu、Yunrui Lian、Ziqing Chen、Yun Liu、Chenghuai Lin、Han Xue、Zicheng Zeng、Zekun Qi、Shaolin Zheng、Qing Luan、Jingbo Wang、Junliang Xing、He Wang、Li Yi，《Learning Athletic Humanoid Tennis Skills from Imperfect Human Motion Data》，arXiv 2603.12686v1（2026），以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 发布。图 1 到 8 从原文 PDF 裁切，只做了裁切和格式转换。表格数字照录原文；读者注和动画是本页所加。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script>
@@ -430,5 +430,6 @@ window.MathJax = {
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

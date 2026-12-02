@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>RAE 论文精读 · Paper Reading Lab</title>
 <meta name="description" content="arXiv 2510.11690 RAE（Diffusion Transformers with Representation Autoencoders）的中文精读：逐节整理正文和附录，含编号公式、结果表、裁切原图、官方代码对照、在 OpenWAM 里怎么用、11 幕 3D 框架动画和读者注。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-w{min-width:640px}.t-m{min-width:520px}.t-s{min-width:380px}.t-xw{min-width:860px}.t-links{min-width:640px}.t-code{min-width:720px}
 .t-xw td,.t-xw th{white-space:nowrap}
-.i3d{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:18px 0;background:var(--bg2)}
-.i3d .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 4px}
+.i3d{border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:22px 0;background:var(--surface)}
+.i3d .lab{font-family:var(--font-serif);font-size:14.5px;font-weight:700;color:var(--fg);margin:0 0 6px}
 .i3d p{max-width:none;font-size:14.5px}
-.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:8px;background:var(--bg)}
+.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:3px;background:var(--bg)}
 .i3d .go{margin:6px 0 0;font-size:14px}
 @media (max-width:760px){ .i3d iframe{height:900px} }
 details.tbl{margin:12px 0}
@@ -41,8 +41,8 @@ td.ok{color:#4fc98a}td.no{color:#ff7a59}td.un{color:var(--muted)}
 
 <div class="callout">
 <p><b>关于这份精读。</b>这篇论文在 arXiv 上以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 发布（只要求署名），PDF 页脚只写 “Preprint”，没有与之矛盾的版权声明。这里按原文顺序覆盖正文 7 节和附录 A 到 M，小节编号和原文一致，用自己的话整理，不是逐字翻译。公式按原文编号，表格数字照录原文。</p>
-<p>图 1 到图 9 从 arXiv PDF（v1）裁切，只做了裁切、缩放和格式转换，没有改内容，版权归作者，按 CC BY 4.0 署名使用；本批论文是否放原图由站点作者决定。图下的文字是我写的。本页的“读者注”是整理时核算或对照发现的，不属于论文内容，页尾有汇总。</p>
-<p><b>代码。</b>官方代码是 <a href="https://github.com/bytetriper/RAE">bytetriper/RAE</a>，MIT 许可。我读的是当时最新的提交 <a href="https://github.com/bytetriper/RAE/tree/a4d18c4db766419cbe7cb8c02cd9f7ceb0ec9041">a4d18c4</a>（2026-01-20），只读，没有运行。它是作者用 PyTorch/GPU 重写的版本（论文的实验用 TPU 和 PyTorch/XLA），和论文不一致的地方两边都写，见<a href="#code">代码对照</a>。</p>
+<p>图 1 到图 9 从 arXiv PDF（v1）裁切，只做了裁切、缩放和格式转换，没有改内容，版权归作者，按 CC BY 4.0 署名使用；本批论文是否放原图由站点作者决定。图注均为独立整理。文内“读者注”为独立核算与对照记录，不属于论文内容，页尾有汇总。</p>
+<p><b>代码。</b>官方代码是 <a href="https://github.com/bytetriper/RAE">bytetriper/RAE</a>，MIT 许可。对照源码版本为提交 <a href="https://github.com/bytetriper/RAE/tree/a4d18c4db766419cbe7cb8c02cd9f7ceb0ec9041">a4d18c4</a>（2026-01-20），只读，没有运行。它是作者用 PyTorch/GPU 重写的版本（论文的实验用 TPU 和 PyTorch/XLA），和论文不一致的地方两边都写，见<a href="#code">代码对照</a>。</p>
 <p><b>为什么读这篇。</b><a href="openwam.html#s4-1-2">OpenWAM §4.1.2</a> 引用它来说明“表示编码器的高维特征和 DiT 不匹配”。本页末尾的<a href="#openwam">“在 OpenWAM 里怎么用”</a>核对了 OpenWAM 页上按 RAE 条件做的推算。</p>
 </div>
 
@@ -446,7 +446,7 @@ td.ok{color:#4fc98a}td.no{color:#ff7a59}td.un{color:var(--muted)}
 <tr><td><a href="openwam.html">OpenWAM</a></td><td>引用本文的世界-动作模型</td><td><a href="openwam.html#qa-enc">本站 问 2</a></td><td>2609.07398</td></tr>
 </tbody></table></div>
 
-<footer><p>精读是我读 arXiv 2510.11690 后的整理，不是作者的官方内容。原文：Boyang Zheng、Nanye Ma、Shengbang Tong、Saining Xie，《Diffusion Transformers with Representation Autoencoders》，arXiv 2510.11690（v1，2025），以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 发布。图 1 到 9 从原文 PDF 裁切，只做了裁切和格式转换，经站点作者决定放原图。表格数字照录原文；读者注和动画是本页所加。</p></footer>
+<footer><p>本页为 arXiv 2510.11690 的学习整理与独立核对记录，非作者官方材料。原文：Boyang Zheng、Nanye Ma、Shengbang Tong、Saining Xie，《Diffusion Transformers with Representation Autoencoders》，arXiv 2510.11690（v1，2025），以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 发布。图 1 到 9 从原文 PDF 裁切，只做了裁切和格式转换，经站点作者决定放原图。表格数字照录原文；读者注和动画是本页所加。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script>
@@ -457,5 +457,6 @@ window.MathJax = {
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

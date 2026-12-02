@@ -5,18 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cosmos-Reason1 论文精读 · Paper Reading Lab</title>
 <meta name="description" content="arXiv 2503.15558v3 Cosmos-Reason1（NVIDIA，2025）的中文精读：按原文章节逐节整理正文和附录 A 到 C，物理常识与具身推理两套本体、数据构造、7B / 56B 两种骨干、SFT 加 GRPO 强化学习、三套评测；含裁切原图、v1 与 v3 的版本差异、官方代码与 Hugging Face 数据对照、11 幕 3D 框架动画和 24 条读者注。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-w{min-width:720px}.t-m{min-width:600px}.t-s{min-width:460px}.t-links{min-width:640px}.t-ver{min-width:700px}
 .t-w td,.t-w th{white-space:nowrap}
-.i3d{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:18px 0;background:var(--bg2)}
-.i3d .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 4px}
+.i3d{border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:22px 0;background:var(--surface)}
+.i3d .lab{font-family:var(--font-serif);font-size:14.5px;font-weight:700;color:var(--fg);margin:0 0 6px}
 .i3d p{max-width:none;font-size:14.5px}
-.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:8px;background:var(--bg)}
+.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:3px;background:var(--bg)}
 .i3d .go{margin:6px 0 0;font-size:14px}
 @media (max-width:760px){ .i3d iframe{height:900px} }
-details{border:1px solid var(--line);border-radius:10px;padding:6px 14px;margin:14px 0;background:var(--bg2)}
+details{border:1px solid var(--line);border-radius:4px;padding:6px 14px;margin:14px 0;background:var(--bg2)}
 details>summary{cursor:pointer;font-size:14.5px;color:var(--fg);font-weight:600}
 details[open]>summary{margin-bottom:6px}
 .ok{color:#4fc98a;font-weight:600}.bad{color:#e46d6d;font-weight:600}
@@ -35,8 +35,8 @@ details[open]>summary{margin-bottom:6px}
 <div class="meta"><a href="https://arxiv.org/abs/2503.15558">arXiv 原文</a><a href="https://arxiv.org/pdf/2503.15558v3">PDF（v3）</a><a href="https://arxiv.org/html/2503.15558v3">HTML 版</a><a href="https://research.nvidia.com/labs/dir/cosmos-reason1/">项目主页</a><a href="https://github.com/nvidia-cosmos/cosmos-reason1">官方代码</a><a href="https://huggingface.co/nvidia/Cosmos-Reason1-7B">模型权重</a><span>正文 25 页，附录到第 32 页，参考文献到第 36 页</span></div>
 
 <div class="callout">
-<p><b>关于这份精读。</b>论文在 arXiv 上以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 登记，但 PDF 第 1 页页脚印着 “© 2025 NVIDIA. All rights reserved.”，两者有矛盾（<a href="#n1">读者注 1</a>）。这一批（第八批，NVIDIA Cosmos 与 GR00T）由站点作者决定一律放原图：图 1 到图 12 从 v3 PDF 裁切，只做了裁切和格式转换，没有改内容；图 9 到 12 是很长的文字框，只裁了带视频帧和问题的上半部分，回答部分用文字概述。图下的文字是我写的。</p>
-<p>我读的是最新的 v3（2025-05-19），按原文顺序覆盖第 1 到 9 节和附录 A 到 C，小节编号同原文。<b>v1 和 v3 差别很大：小模型从自研混合骨干的 8B 换成了基于 Qwen2.5-VL 的 7B，训练从四段缩成两段</b>，见下面的<a href="#ver">版本差异</a>一节。用自己的话写，不逐字翻译；表格数字照录原文。“读者注”是我核算或对照的结果，不属于论文内容，页尾有汇总。</p>
+<p><b>关于这份精读。</b>论文在 arXiv 上以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 登记，但 PDF 第 1 页页脚印着 “© 2025 NVIDIA. All rights reserved.”，两者有矛盾（<a href="#n1">读者注 1</a>）。这一批（第八批，NVIDIA Cosmos 与 GR00T）由站点作者决定一律放原图：图 1 到图 12 从 v3 PDF 裁切，只做了裁切和格式转换，没有改内容；图 9 到 12 是很长的文字框，只裁了带视频帧和问题的上半部分，回答部分用文字概述。图注均为独立整理。</p>
+<p>我读的是最新的 v3（2025-05-19），按原文顺序覆盖第 1 到 9 节和附录 A 到 C，小节编号同原文。<b>v1 和 v3 差别很大：小模型从自研混合骨干的 8B 换成了基于 Qwen2.5-VL 的 7B，训练从四段缩成两段</b>，见下面的<a href="#ver">版本差异</a>一节。用自己的话写，不逐字翻译；表格数字照录原文。“读者注”为独立核算与对照记录，不属于论文内容，页尾有汇总。</p>
 <p><b>代码。</b>官方仓库 <a href="https://github.com/nvidia-cosmos/cosmos-reason1">nvidia-cosmos/cosmos-reason1</a>，我读的是 commit <code>b84a3fa</code>（2026-06-07，“Add Cosmos 3 README redirect”），只读，没有运行。代码 Apache 2.0，权重 NVIDIA Open Model License。仓库自己说它只有文档、示例和工具，训练框架在另一个仓库 <a href="https://github.com/nvidia-cosmos/cosmos-rl">cosmos-rl</a>（我没有读）。README 顶部已写明不再积极维护，新工作转到 Cosmos 3。我还读了 Hugging Face 上模型卡、<code>config.json</code> 和三个数据集仓库的标注 JSON（只有文本标注，没有下载视频和权重）。</p>
 </div>
 
@@ -510,7 +510,7 @@ details[open]>summary{margin-bottom:6px}
 <tr><td>cosmos-rl</td><td>异步后训练框架</td><td><a href="https://github.com/nvidia-cosmos/cosmos-rl">github.com/nvidia-cosmos/cosmos-rl</a></td><td>–</td></tr>
 </tbody></table></div>
 
-<footer><p>精读是我读 arXiv 2503.15558（v3）后的整理，不是作者的官方内容。原文：NVIDIA（Alisson Azzolini 等 52 人），《Cosmos-Reason1: From Physical Common Sense To Embodied Reasoning》，arXiv 2025，在 arXiv 以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 登记（PDF 页脚另有 “© 2025 NVIDIA. All rights reserved.”）。图 1 到 12 从原文 PDF 裁切，只做了裁切和格式转换，经站点作者决定放原图。表格数字照录原文；读者注和动画是本页所加。</p></footer>
+<footer><p>本页为 arXiv 2503.15558（v3）的学习整理与独立核对记录，非作者官方材料。原文：NVIDIA（Alisson Azzolini 等 52 人），《Cosmos-Reason1: From Physical Common Sense To Embodied Reasoning》，arXiv 2025，在 arXiv 以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 登记（PDF 页脚另有 “© 2025 NVIDIA. All rights reserved.”）。图 1 到 12 从原文 PDF 裁切，只做了裁切和格式转换，经站点作者决定放原图。表格数字照录原文；读者注和动画是本页所加。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script>
@@ -521,5 +521,6 @@ window.MathJax = {
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SuperMimic 论文精读 · Paper Reading Lab</title>
 <meta name="description" content="arXiv 2610.28480 SuperMimic 的中文精读：按原文章节逐节整理，含全部编号公式、结果表、图的文字描述、从矢量图读出的数据、11 幕 3D 框架动画和 18 条读者注。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-cmp{min-width:660px}.t-net{min-width:660px}.t-rew{min-width:640px}.t-hp{min-width:560px}.t-links{min-width:640px}.t-fail{min-width:520px}.t-read{min-width:520px}
-.i3d{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:18px 0;background:var(--bg2)}
-.i3d .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 4px}
+.i3d{border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:22px 0;background:var(--surface)}
+.i3d .lab{font-family:var(--font-serif);font-size:14.5px;font-weight:700;color:var(--fg);margin:0 0 6px}
 .i3d p{max-width:none;font-size:14.5px}
-.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:8px;background:var(--bg)}
+.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:3px;background:var(--bg)}
 .i3d .go{margin:6px 0 0;font-size:14px}
 @media (max-width:760px){ .i3d iframe{height:900px} }
 /* charts: palette validated on the site's surfaces; every value is read from the paper's vector figures */
-.viz{--viz-surface:#121a2b;--series-1:#3987e5;--series-2:#d95926;--series-3:#199e70;--series-4:#c98500;border:1px solid var(--line);border-radius:10px;background:var(--viz-surface);padding:10px 12px;margin:16px 0}
-@media (prefers-color-scheme: light){ :root:not([data-theme="dark"]) .viz{--viz-surface:#ffffff;--series-1:#2a78d6;--series-2:#eb6834;--series-3:#1baf7a;--series-4:#eda100} }
-:root[data-theme="light"] .viz{--viz-surface:#ffffff;--series-1:#2a78d6;--series-2:#eb6834;--series-3:#1baf7a;--series-4:#eda100}
+.viz{--viz-surface:#ffffff;--series-1:#2a78d6;--series-2:#eb6834;--series-3:#1baf7a;--series-4:#eda100;border:1px solid var(--line);border-radius:4px;background:var(--viz-surface);padding:16px 18px;margin:22px 0}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .viz{--viz-surface:#1a1916;--series-1:#3987e5;--series-2:#d95926;--series-3:#199e70;--series-4:#c98500} }
+:root[data-theme="dark"] .viz{--viz-surface:#1a1916;--series-1:#3987e5;--series-2:#d95926;--series-3:#199e70;--series-4:#c98500}
 .viz .cap{font-family:var(--font-mono);font-size:12px;color:var(--muted);margin:0 0 4px;max-width:none}
 .viz-legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--fg);margin:2px 0 4px}
 .viz-legend i,.viz-tip i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:.25em;margin-right:6px}
@@ -628,7 +628,7 @@ m anchor}\in\mathbb R^9\)、IMU 角速度和线速度、关节状态和上一步
 \[ \text{归一化回报}=\frac{\sum_t r_t}{\text{理论最大的}\sum_t r_t} \]
 <ul>
 <li><b>每步满分：</b>奖励表 A.2 里正项的权重加起来是 1 + 1 + 1 + 1 + 0.5 + 0.5 = 5，再乘控制周期 0.02 秒，等于 0.1。两个惩罚项为 0 时才能拿满。各项是什么见问 7。</li>
-<li><b>整段满分：</b>一段长 N 步的回合满分是 0.1 × N。这里按整段动作都不摔、每项都完美来理解“能取到的最大值”，这是我的理解，论文没有展开。</li>
+<li><b>整段满分：</b>一段长 N 步的回合满分是 0.1 × N。这里按整段动作都不摔、每项都完美来理解“能取到的最大值”，此条属延伸解读，论文没有展开。</li>
 </ul>
 <p><b>0.82 同时反映两件事：</b></p>
 <ol>
@@ -759,7 +759,7 @@ m anchor}\in\mathbb R^9\)、IMU 角速度和线速度、关节状态和上一步
 <p>所以表 A.5 写“GAE λ”是沿用 PPO 的叫法，在 SuperMimic 里它的实际意思是：<b>评论家用 λ = 0.95 的 λ-回报作学习目标</b>。</p>
 </section>
 <style>
-.bptt{--c-s:#3aa8e0;--c-f:#4fc98a;--c-pi:#38d1ff;--c-r:#f2c14e;--c-v:#9d8cff;--c-g:#ff7a59;--c-n:#d45fa0;border:1px solid var(--line);border-radius:10px;background:var(--bg2);padding:10px 12px;margin:18px 0}
+.bptt{--c-s:#3aa8e0;--c-f:#4fc98a;--c-pi:#38d1ff;--c-r:#f2c14e;--c-v:#9d8cff;--c-g:#ff7a59;--c-n:#d45fa0;border:1px solid var(--line);border-radius:4px;background:var(--bg2);padding:10px 12px;margin:18px 0}
 @media (prefers-color-scheme: light){ :root:not([data-theme="dark"]) .bptt{--c-s:#1f7fb8;--c-f:#1f9a5c;--c-pi:#0a86b8;--c-r:#a87800;--c-v:#6f5bd6;--c-g:#d9480f;--c-n:#b03a82} }
 :root[data-theme="light"] .bptt{--c-s:#1f7fb8;--c-f:#1f9a5c;--c-pi:#0a86b8;--c-r:#a87800;--c-v:#6f5bd6;--c-g:#d9480f;--c-n:#b03a82}
 .bptt .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 6px;max-width:none}
@@ -780,7 +780,7 @@ m anchor}\in\mathbb R^9\)、IMU 角速度和线速度、关节状态和上一步
 .t-qa{min-width:600px}
 .qa-idx{columns:2 300px;font-size:14.5px;margin:6px 0 14px}
 .qa-idx li{margin:2px 0;break-inside:avoid}
-.tbar{display:flex;gap:2px;margin:10px 0;font-size:13px;line-height:1.35;border-radius:8px;overflow:hidden}
+.tbar{display:flex;gap:2px;margin:10px 0;font-size:13px;line-height:1.35;border-radius:3px;overflow:hidden}
 .tbar span{padding:7px 9px;color:#fff}
 .tbar .tb-sim{background:#6b7785}.tbar .tb-upd{background:#1f9a5c}
 .mut-l{font-family:var(--font-mono);font-size:13px;color:var(--muted);min-width:1.4em}
@@ -1154,7 +1154,7 @@ m anchor}\in\mathbb R^9\)、IMU 角速度和线速度、关节状态和上一步
 <tr><td><a class="ds" href="https://github.com/zita-ch/supermimic_vibed">supermimic_vibed</a></td><td>第三方复现，未核实</td><td>github.com/zita-ch/supermimic_vibed</td><td>–</td></tr>
 </tbody></table></div>
 
-<footer><p>精读是我读 arXiv 2610.28480 后的整理，不是作者的官方内容；原文和原图版权归作者所有，原图只为阅读对照。“重画”的折线图只用了从原文矢量图读出的数值。</p></footer>
+<footer><p>本页为 arXiv 2610.28480 的学习整理与独立核对记录，非作者官方材料；原文和原图版权归作者所有，原图只为阅读对照。“重画”的折线图只用了从原文矢量图读出的数值。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script src="supermimic/charts.js" defer></script>
@@ -1166,5 +1166,6 @@ window.MathJax = {
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

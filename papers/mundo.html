@@ -5,21 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mundo 精读 · Paper Reading Lab</title>
 <meta name="description" content="Mundo: Customized World Model 的中文精读。没有论文，依据是项目页和 Hugging Face 博客（2026-10-23 发布，2026-11-11 读）：按项目页和博客的顺序逐节整理，含博客的渲染公式、博客引用的全部相关工作、从项目页公开数据做的核对、和站内 3D World Simulator、Real2Sim-Eval、GAUGE 以及 Wan2.1 / VPP2 的对照、11 幕 3D 框架动画和 14 条读者注。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-src{min-width:660px}.t-cmp{min-width:760px}.t-phys{min-width:700px}.t-time{min-width:560px}.t-refs{min-width:680px}.t-links{min-width:640px}.t-4d{min-width:600px}.t-sm{min-width:480px}.t-box{min-width:620px}
 .t-time td:first-child,.t-4d td:nth-child(2),.t-4d td:nth-child(3){font-family:var(--font-mono);font-size:12.5px;white-space:nowrap}
-.i3d{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:18px 0;background:var(--bg2)}
-.i3d .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 4px}
+.i3d{border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:22px 0;background:var(--surface)}
+.i3d .lab{font-family:var(--font-serif);font-size:14.5px;font-weight:700;color:var(--fg);margin:0 0 6px}
 .i3d p{max-width:none;font-size:14.5px}
-.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:8px;background:var(--bg)}
+.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:3px;background:var(--bg)}
 .i3d .go{margin:6px 0 0;font-size:14px}
 @media (max-width:760px){ .i3d iframe{height:900px} }
 .guess{border-left:3px solid var(--note);background:var(--panel);padding:6px 12px;border-radius:0 6px 6px 0;margin:12px 0;max-width:74ch;font-size:14.5px}
 .guess b:first-child{color:var(--note)}
 .notes li{max-width:74ch}
-.code-quote{font-family:var(--font-mono);font-size:13px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;max-width:74ch;overflow-x:auto;white-space:pre}
+.code-quote{font-family:var(--font-mono);font-size:13px;background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:8px 12px;max-width:74ch;overflow-x:auto;white-space:pre}
 </style>
 </head>
 <body>
@@ -401,7 +401,7 @@
 <tr><td><a class="ds" href="gauge.html">GAUGE</a></td><td>物理保真度评测</td><td>本站精读</td><td><a href="https://arxiv.org/abs/2608.05948">2608.05948</a></td></tr>
 </tbody></table></div>
 
-<footer><p>精读是我读 Mundo 项目页（mundo-world-model.github.io）和 Hugging Face 博客（Luo 等，2026-10-23）后的整理，不是作者的官方内容；没有论文。原页面标注“Mundo © 2026”，未见开放许可，本页没有复制任何原图、视频或数据文件，引用的一行伪代码已注明出处。</p></footer>
+<footer><p>本页为 Mundo 项目页（mundo-world-model.github.io）和 Hugging Face 博客（Luo 等，2026-10-23）的学习整理与独立核对记录，非作者官方材料；没有论文。原页面标注“Mundo © 2026”，未见开放许可，本页没有复制任何原图、视频或数据文件，引用的一行伪代码已注明出处。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script>
@@ -412,5 +412,6 @@ window.MathJax = {
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

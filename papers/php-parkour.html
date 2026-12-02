@@ -5,19 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PHP 感知人形跑酷 论文精读 · Paper Reading Lab</title>
 <meta name="description" content="arXiv 2602.15827v2 Perceptive Humanoid Parkour（PHP，RSS 2026）的中文精读：motion matching 拼接人类跑酷技能、特权专家跟踪、DAgger + PPO 蒸馏成深度学生；含全部编号公式、结果表、裁切原图、官方代码逐项对照、复现要点、11 幕 3D 框架动画和读者注。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-r1{min-width:640px}.t-r2{min-width:660px}.t-r3{min-width:360px}.t-r4{min-width:680px}.t-r5{min-width:600px}.t-r6{min-width:560px}.t-links{min-width:640px}.t-cmp{min-width:640px}.t-code{min-width:820px}.t-data{min-width:520px}
 .t-r1 td,.t-r1 th,.t-r2 td,.t-r2 th{white-space:nowrap}
 .t-code td:nth-child(3){font-size:13px}
-.i3d{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:18px 0;background:var(--bg2)}
-.i3d .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 4px}
+.i3d{border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:22px 0;background:var(--surface)}
+.i3d .lab{font-family:var(--font-serif);font-size:14.5px;font-weight:700;color:var(--fg);margin:0 0 6px}
 .i3d p{max-width:none;font-size:14.5px}
-.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:8px;background:var(--bg)}
+.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:3px;background:var(--bg)}
 .i3d .go{margin:6px 0 0;font-size:14px}
 @media (max-width:760px){ .i3d iframe{height:900px} }
-pre.cmd{font-family:var(--font-mono);font-size:13px;line-height:1.55;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;overflow-x:auto;max-width:100%;margin:10px 0}
+pre.cmd{font-family:var(--font-mono);font-size:13px;line-height:1.55;background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:8px 12px;overflow-x:auto;max-width:100%;margin:10px 0}
 .notes li{max-width:74ch}
 td.hl{font-weight:600}
 </style>
@@ -619,7 +619,7 @@ STUDENT="$HOME/.cache/php-parkour/student/student.onnx" bash ./run_php_inference
 <tr><td><a href="sonic.html">SONIC</a></td><td>放大的动作跟踪</td><td>本站精读</td><td><a href="https://arxiv.org/abs/2511.07820">2511.07820</a></td></tr>
 </tbody></table></div>
 
-<footer><p>精读是我读 arXiv 2602.15827（v2）和官方代码 amazon-far/php_parkour（c7c9ce3，含 holosoma 4a0bf04）后的整理，不是作者的官方内容。原文：Zhen Wu、Xiaoyu Huang、Lujie Yang、Yuanhang Zhang、Xi Chen、Pieter Abbeel、Rocky Duan、Angjoo Kanazawa、Carmelo Sferrazza、Guanya Shi、C. Karen Liu，《Perceptive Humanoid Parkour: Chaining Dynamic Human Skills via Motion Matching》，RSS 2026，arXiv 版以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 发布。图 1 到 5 从原文 PDF 裁切，只做了裁切、缩放和格式转换，按同一许可署名使用。表格数字照录原文；读者注和动画是本页所加。代码以 Apache-2.0 发布，本页只引用文件名、行号、配置键和命令。</p></footer>
+<footer><p>本页为 arXiv 2602.15827（v2）和官方代码 amazon-far/php_parkour（c7c9ce3，含 holosoma 4a0bf04）的学习整理与独立核对记录，非作者官方材料。原文：Zhen Wu、Xiaoyu Huang、Lujie Yang、Yuanhang Zhang、Xi Chen、Pieter Abbeel、Rocky Duan、Angjoo Kanazawa、Carmelo Sferrazza、Guanya Shi、C. Karen Liu，《Perceptive Humanoid Parkour: Chaining Dynamic Human Skills via Motion Matching》，RSS 2026，arXiv 版以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 发布。图 1 到 5 从原文 PDF 裁切，只做了裁切、缩放和格式转换，按同一许可署名使用。表格数字照录原文；读者注和动画是本页所加。代码以 Apache-2.0 发布，本页只引用文件名、行号、配置键和命令。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script>
@@ -630,5 +630,6 @@ window.MathJax = {
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

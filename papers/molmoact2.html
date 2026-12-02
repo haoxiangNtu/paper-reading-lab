@@ -5,21 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MolmoAct2 论文精读 · Paper Reading Lab</title>
 <meta name="description" content="arXiv 2605.02881 MolmoAct2（Ai2，2026）的中文精读：按原文章节逐节整理正文和附录 A 到 E，含全部编号公式、结果表、图的文字描述、官方代码与 LeRobot 评测分支对照、LIBERO 复现要点、11 幕 3D 框架动画和 26 条读者注。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 .t-w{min-width:720px}.t-m{min-width:600px}.t-s{min-width:460px}.t-er{min-width:880px}.t-links{min-width:640px}.t-rep{min-width:760px}
 .t-er td,.t-er th{white-space:nowrap;font-size:12.5px}
-.i3d{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:18px 0;background:var(--bg2)}
-.i3d .lab{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin:0 0 4px}
+.i3d{border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:22px 0;background:var(--surface)}
+.i3d .lab{font-family:var(--font-serif);font-size:14.5px;font-weight:700;color:var(--fg);margin:0 0 6px}
 .i3d p{max-width:none;font-size:14.5px}
-.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:8px;background:var(--bg)}
+.i3d iframe{display:block;width:100%;height:560px;border:0;border-radius:3px;background:var(--bg)}
 .i3d .go{margin:6px 0 0;font-size:14px}
 @media (max-width:760px){ .i3d iframe{height:900px} }
-details{border:1px solid var(--line);border-radius:10px;padding:6px 14px;margin:14px 0;background:var(--bg2)}
+details{border:1px solid var(--line);border-radius:4px;padding:6px 14px;margin:14px 0;background:var(--bg2)}
 details>summary{cursor:pointer;font-size:14.5px;color:var(--fg);font-weight:600}
 details[open]>summary{margin-bottom:6px}
-pre.cmd{font-family:var(--font-mono);font-size:12px;line-height:1.55;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-x:auto;white-space:pre;max-width:100%}
+pre.cmd{font-family:var(--font-mono);font-size:12px;line-height:1.55;background:var(--bg);border:1px solid var(--line);border-radius:3px;padding:10px 12px;overflow-x:auto;white-space:pre;max-width:100%}
 .ok{color:#4fc98a;font-weight:600}.bad{color:#e46d6d;font-weight:600}
 .notes li{max-width:74ch}
 </style>
@@ -774,7 +774,7 @@ lerobot-eval --policy.type=molmoact2 --policy.checkpoint_path=allenai/MolmoAct2-
 <tr><td>主要基线</td><td>LIBERO 和真机对比</td><td>–</td><td>π0 <a href="https://arxiv.org/abs/2410.24164">2410.24164</a> · π0.5 <a href="https://arxiv.org/abs/2504.16054">2504.16054</a> · OpenVLA <a href="https://arxiv.org/abs/2406.09246">2406.09246</a> · Cosmos Policy <a href="https://arxiv.org/abs/2601.16163">2601.16163</a> · X-VLA <a href="https://arxiv.org/abs/2510.10274">2510.10274</a> · SmolVLA <a href="https://arxiv.org/abs/2506.01844">2506.01844</a> · 知识隔离 <a href="https://arxiv.org/abs/2505.23705">2505.23705</a></td></tr>
 </tbody></table></div>
 
-<footer><p>精读是我读 arXiv 2605.02881（v2）和官方代码后的整理，不是作者的官方内容。原文作者 Haoquan Fang、Jiafei Duan 等 29 人（Ai2 等），出处 arXiv 2605.02881，arXiv 非独占分发许可；原文和原图版权归作者所有，这里没有复制原图。代码引用自 allenai/molmoact2 和 allenai/lerobot（Apache-2.0），只引文件名、行号和参数。</p></footer>
+<footer><p>本页为 arXiv 2605.02881（v2）和官方代码的学习整理与独立核对记录，非作者官方材料。原文作者 Haoquan Fang、Jiafei Duan 等 29 人（Ai2 等），出处 arXiv 2605.02881，arXiv 非独占分发许可；原文和原图版权归作者所有，这里没有复制原图。代码引用自 allenai/molmoact2 和 allenai/lerobot（Apache-2.0），只引文件名、行号和参数。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script>
@@ -785,5 +785,6 @@ window.MathJax = {
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>
