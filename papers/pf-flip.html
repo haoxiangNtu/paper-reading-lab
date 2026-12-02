@@ -53,7 +53,7 @@ td.best{font-weight:700}
 <div class="meta"><a href="https://ge.in.tum.de/publications/very-large-scale-two-phase-flip/">TUM 项目页</a><a href="https://ge.in.tum.de/download/Adaptive_Phase_Field_FLIP_preprint.pdf">预印本 PDF</a><a href="https://doi.org/10.1145/3730854">ACM DOI</a><a href="https://www.youtube.com/watch?v=nt9BohngvoE">视频</a><a href="https://github.com/tum-pbs/MSBG">MSBG 代码</a><a href="https://animation.rwth-aachen.de/publication/0594/">RWTH 页面</a><span>正文约 21 页 + 参考文献，共 23 页；没有附录</span></div>
 
 <div class="callout">
-<p><b>关于这份精读。</b>这篇是 ACM TOG 论文（SIGGRAPH 2025），PDF 首页写着“© 2025 Copyright held by the owner/author(s). Publication rights licensed to ACM”；我读的是作者单位 TUM 公开的预印本（PDF 创建于 2025-07-07，23 页）。没有 arXiv 版本。按本站规则不放原图：25 张图都用文字描述，“看原图”打开预印本 PDF 的对应页。图 17 是矢量图，我从 PDF 导出 SVG，按对数刻度读出四组柱高后重画，图注标“重画”。另有两张示意图和两张交互图是我按论文公式画的。正文不逐字翻译，表格数字照录原文。“读者注”为独立核算与对照记录，不属于论文内容，页尾有汇总。</p>
+<p><b>关于这份精读。</b>这篇是 ACM TOG 论文（SIGGRAPH 2025），PDF 首页标注“© 2025 Copyright held by the owner/author(s). Publication rights licensed to ACM”；对照文本为作者单位 TUM 公开的预印本（2025-07-07，23 页）。经站点作者决定将预印本中的对应原图裁切嵌入以方便个人阅读对照（仅作裁切，版权归原作者/ACM，并附预印本对应页链接）；同时保留按 PDF 矢量路径重画的图 17 交互图与公式交互图。正文不逐字翻译，表格数字照录原文。“读者注”为独立核算与对照记录，不属于论文内容，页尾有汇总。</p>
 <p><b>代码。</b>作者只开源了 MSBG 数据结构（<a href="https://github.com/tum-pbs/MSBG">tum-pbs/MSBG</a>，Apache-2.0），读的是 commit 655038d（2025-06-09）。仓库里只有数据结构、粒子溅射和曲率流演示，<b>没有</b>PF-FLIP 求解器、压力求解器和喷雾模型。代码对照见 <a href="#code">代码对照</a> 一节。</p>
 <p><b>这篇是怎么来的。</b>用户在小红书上看到一条笔记：一位艺术家在 SIGGRAPH 2025 看到 PF-FLIP 后，花两个月在 Autodesk Bifrost 里做出了破碎海浪。我们先用 Taichi 在 GPU 上写了一个单相 FLIP 破碎浪（代码不在本仓库），再回头精读这篇。两者的差距见 <a href="#repro">和我们的 Taichi 复现对照</a>。</p>
 </div>
@@ -111,8 +111,14 @@ td.best{font-weight:700}
 
 <h2 id="s1">1 引言</h2>
 <p>作者先用一个例子说明问题（图 2）：50 米的陨石高速撞进海里，单相求解器的结果像往池塘里扔了块石头再放慢镜头。原因是大尺度水流本质上是两相现象：大量水体剧烈运动会带动空气，空气动力随水气相对速度的平方增长；韦伯数很高，表面张力撑不住，水被撕成液滴；液滴也不走抛物线，而是跟着湍流空气走。要把这些算出来，既要有水气耦合的速度场，也要有足够的分辨率，从液滴尺度一直覆盖到大浪尺度。</p>
-<div class="fig" id="fig1"><span class="lab">图 1 · 原文第 1 页 · <a href="https://ge.in.tum.de/download/Adaptive_Phase_Field_FLIP_preprint.pdf#page=1">看原图 ↗</a></span><p>首页大图，左右两张。左边是一张真实照片（巨浪拍在防波堤上，浪顶炸开大片白色水雾，署名 PA / Eloy Alonso）；右边是本文的模拟：一道大浪撞上水槽中间的障碍物，浪头碎成大片喷雾和水雾云。图注写这个例子约有 30 亿粒子，平均每步约 2 分钟，没有用程序化效果或喷雾后处理。</p></div>
-<div class="fig" id="fig2"><span class="lab">图 2 · 原文第 3 页 · <a href="https://ge.in.tum.de/download/Adaptive_Phase_Field_FLIP_preprint.pdf#page=3">看原图 ↗</a></span><p>动机例子：50 米的陨石高速撞入海面，三列对比。左：标准单相求解器（Bridson 2015）；中：单相加二次喷雾粒子（Ihmsen 等 2012）；右：本文的两相模拟。单相时“水花边缘”冲得很高，喷雾粒子均匀散开；两相时喷雾被空气湍流卷成复杂的团块和丝带。三者分辨率相同：压力 1024³，喷雾密度 3072³。</p></div>
+<figure class="pfig" id="fig1">
+<img src="pf-flip/fig1.webp" width="1600" height="539" alt="图 1 · 原文第 1 页：首页大图，左右两张。左边是一张真实照片（巨浪拍在防波堤上，浪顶炸开大片白色水雾，署名 PA / Eloy Alonso）；右边是本文的模拟：一道大浪撞上">
+<figcaption><span class="lab"><span>图 1 · 原文第 1 页 · Braun 等，© 2025 ACM 预印本，仅作裁切，经站点作者决定放原图</span><a href="https://ge.in.tum.de/download/Adaptive_Phase_Field_FLIP_preprint.pdf#page=1">看原图 ↗</a></span>首页大图，左右两张。左边是一张真实照片（巨浪拍在防波堤上，浪顶炸开大片白色水雾，署名 PA / Eloy Alonso）；右边是本文的模拟：一道大浪撞上水槽中间的障碍物，浪头碎成大片喷雾和水雾云。图注写这个例子约有 30 亿粒子，平均每步约 2 分钟，没有用程序化效果或喷雾后处理。</figcaption>
+</figure>
+<figure class="pfig" id="fig2">
+<img src="pf-flip/fig2.webp" width="1600" height="367" alt="图 2 · 原文第 3 页：动机例子：50 米的陨石高速撞入海面，三列对比。左：标准单相求解器（Bridson 2015）；中：单相加二次喷雾粒子（Ihmsen 等 2012）；右" loading="lazy">
+<figcaption><span class="lab"><span>图 2 · 原文第 3 页 · Braun 等，© 2025 ACM 预印本，仅作裁切，经站点作者决定放原图</span><a href="https://ge.in.tum.de/download/Adaptive_Phase_Field_FLIP_preprint.pdf#page=3">看原图 ↗</a></span>动机例子：50 米的陨石高速撞入海面，三列对比。左：标准单相求解器（Bridson 2015）；中：单相加二次喷雾粒子（Ihmsen 等 2012）；右：本文的两相模拟。单相时“水花边缘”冲得很高，喷雾粒子均匀散开；两相时喷雾被空气湍流卷成复杂的团块和丝带。三者分辨率相同：压力 1024³，喷雾密度 3072³。</figcaption>
+</figure>
 <p>作者归纳了三个挑战：两相模拟本身、空间自适应、高效的迭代压力求解器。对应四项贡献：</p>
 <ol>
 <li><b>PF-FLIP</b>：混合欧拉/拉格朗日的两相方法，适用于高雷诺数、高密度比的湍流，不需要表面重建；</li>
@@ -121,7 +127,10 @@ td.best{font-weight:700}
 <li><b>面向两相高密度比的自适应泊松求解器</b>。</li>
 </ol>
 <p>引言里还给了两个后文会用到的数字：MSBG 在 32768³ 的有效分辨率上，两分钟内解完一个有 1000 亿未知量的测试 PDE（读者注 <a href="#n6">6</a> 核算）；所有大例子都在单台工作站上跑，没有用 GPU。</p>
-<div class="fig" id="fig3"><span class="lab">图 3 · 原文第 4 页 · <a href="https://ge.in.tum.de/download/Adaptive_Phase_Field_FLIP_preprint.pdf#page=4">看原图 ↗</a></span><p>大坝泄洪：约 40 m/s 的水柱从闸门射出，砸进下游水池，周围是翻滚的水雾。右下角嵌了一张三峡大坝泄洪的真实照片作参考。图注说没有为照片条件调参，也没有加湍流增强或后处理；压力有效分辨率 2048×1024²，水面和喷雾 8192×4096²，每步约 40 秒。</p></div>
+<figure class="pfig" id="fig3">
+<img src="pf-flip/fig3.webp" width="1600" height="453" alt="图 3 · 原文第 4 页：大坝泄洪：约 40 m/s 的水柱从闸门射出，砸进下游水池，周围是翻滚的水雾。右下角嵌了一张三峡大坝泄洪的真实照片作参考。图注说没有为照片条件调参，也没" loading="lazy">
+<figcaption><span class="lab"><span>图 3 · 原文第 4 页 · Braun 等，© 2025 ACM 预印本，仅作裁切，经站点作者决定放原图</span><a href="https://ge.in.tum.de/download/Adaptive_Phase_Field_FLIP_preprint.pdf#page=4">看原图 ↗</a></span>大坝泄洪：约 40 m/s 的水柱从闸门射出，砸进下游水池，周围是翻滚的水雾。右下角嵌了一张三峡大坝泄洪的真实照片作参考。图注说没有为照片条件调参，也没有加湍流增强或后处理；压力有效分辨率 2048×1024²，水面和喷雾 8192×4096²，每步约 40 秒。</figcaption>
+</figure>
 
 <h2 id="s2">2 相关工作</h2>
 <p>按主题归纳，括号里是论文认为的不足：</p>
@@ -134,7 +143,10 @@ td.best{font-weight:700}
 <li><b>自适应粒子。</b>常见做法是拆分加合并，合并需要找邻居。这对 SPH 不是问题，但会破坏 FLIP“粒子互不交互”的优势。窄带 FLIP（NB-FLIP，Ferstl 等 2016）是 Houdini 里的行业标准，只在水面附近保留一层同尺寸粒子，相当于本文只有一级粒子细化的情形。</li>
 <li><b>压力求解。</b>CFD 里有几何多重网格预条件的 Krylov 方法、代数多重网格、算子相关的网格间传递、紧缩（deflation）方法；MacLachlan 等 2008 专门比较过高密度比的情形。在 AMR 上做多重网格，难点是粗网格表示和跨分辨率边界的误差传递。SPGrid 方案里压力投影能占总时间的 90%。</li>
 </ul>
-<div class="fig" id="fig4"><span class="lab">图 4 · 原文第 4 页 · <a href="https://ge.in.tum.de/download/Adaptive_Phase_Field_FLIP_preprint.pdf#page=4">看原图 ↗</a></span><p>破碎的海浪，浪顶后方拖着一缕缕水雾，是空气在浪峰后形成的湍流尾流把雾卷成的丝带。图注说这种效果在图形学里以前没法用完全物理的高分辨率动画做出来。</p></div>
+<figure class="pfig" id="fig4">
+<img src="pf-flip/fig4.webp" width="853" height="445" alt="图 4 · 原文第 4 页：破碎的海浪，浪顶后方拖着一缕缕水雾，是空气在浪峰后形成的湍流尾流把雾卷成的丝带。图注说这种效果在图形学里以前没法用完全物理的高分辨率动画做出来。" loading="lazy">
+<figcaption><span class="lab"><span>图 4 · 原文第 4 页 · Braun 等，© 2025 ACM 预印本，仅作裁切，经站点作者决定放原图</span><a href="https://ge.in.tum.de/download/Adaptive_Phase_Field_FLIP_preprint.pdf#page=4">看原图 ↗</a></span>破碎的海浪，浪顶后方拖着一缕缕水雾，是空气在浪峰后形成的湍流尾流把雾卷成的丝带。图注说这种效果在图形学里以前没法用完全物理的高分辨率动画做出来。</figcaption>
+</figure>
 
 <h2 id="s3">3 Phase-Field FLIP</h2>
 <p>要解的是两种不可压、不相溶流体的 Navier–Stokes 方程：</p>
@@ -167,7 +179,13 @@ td.best{font-weight:700}
 <li>界面厚度 ε_φ 等于粒子基准半径 r_0，取 r_0 = Δx。经典相场方法通常要 3 格以上。</li>
 </ul>
 <p>作者强调两点。一是和“变密度 FLIP”的区别：那本质上是单相求解器，相内密度连续变化；PF-FLIP 明确把相场和原始密度分开，再用相场插值出物理密度和黏性。二是质量和动量用同一套粒子输运，不像水平集、VOF 那样速度和界面各用一种输运格式，所以不会出现两者不一致。</p>
-<div class="fig" id="fig6"><span class="lab">图 6、图 7 · 原文第 7 页 · <a href="https://ge.in.tum.de/download/Adaptive_Phase_Field_FLIP_preprint.pdf#page=7">看原图 ↗</a></span><p>图 6 是用式 (7) 算出的相场的一张二维切片：水体呈亮色，内部有细碎的颗粒状起伏；空气一侧是均匀的黑色，因为空气里的密度起伏幅度小 1000 倍。画出的等值线只是示意，算法本身不需要表面重建。图 7 是一维例子：横轴是位置，左边是空气粒子、右边是水粒子；原始密度在水一侧围绕 1 上下起伏（标注“粒子分布不均导致的密度起伏”），在空气一侧贴近 0（标注“空气里的起伏小 1000 倍”）；相场曲线在界面处从 0 跳到 1，把两侧干净地分开。</p></div>
+<figure class="pfig" id="fig6">
+<div class="pfig-grid">
+<img src="pf-flip/fig6.webp" width="852" height="617" alt="图 6：图 6 是用式 (7) 算出的相场的一张二维切片：水体呈亮色，内部有细碎的颗粒状起伏；空气一侧是均匀的黑色，因为空气里的密度起伏幅度小 1000 倍。画出的等值线只是示意，" loading="lazy">
+<img src="pf-flip/fig7.webp" width="834" height="455" alt="图 7：图 6 是用式 (7) 算出的相场的一张二维切片：水体呈亮色，内部有细碎的颗粒状起伏；空气一侧是均匀的黑色，因为空气里的密度起伏幅度小 1000 倍。画出的等值线只是示意，" loading="lazy">
+</div>
+<figcaption><span class="lab"><span>图 6、图 7 · 原文第 7 页 · Braun 等，© 2025 ACM 预印本，仅作裁切，经站点作者决定放原图</span><a href="https://ge.in.tum.de/download/Adaptive_Phase_Field_FLIP_preprint.pdf#page=7">看原图 ↗</a></span>图 6 是用式 (7) 算出的相场的一张二维切片：水体呈亮色，内部有细碎的颗粒状起伏；空气一侧是均匀的黑色，因为空气里的密度起伏幅度小 1000 倍。画出的等值线只是示意，算法本身不需要表面重建。图 7 是一维例子：横轴是位置，左边是空气粒子、右边是水粒子；原始密度在水一侧围绕 1 上下起伏（标注“粒子分布不均导致的密度起伏”），在空气一侧贴近 0（标注“空气里的起伏小 1000 倍”）；相场曲线在界面处从 0 跳到 1，把两侧干净地分开。</figcaption>
+</figure>
 
 <div class="viz" id="w-phi">
 <p class="cap">交互 · 按式 (7) 画的 φ(ρ̃) 曲线（我画的，不是原图）。横轴是原始密度除以“满水密度” ρ_l ρ̃_0。竖线是 ρ̃_min；虚线是 φ = 0.5，也就是格子被标成“水”的门槛。</p>
@@ -222,7 +240,10 @@ td.best{font-weight:700}
 <svg id="blk-svg" viewBox="0 0 680 270" role="img" aria-label="块大小与四种开销的关系"></svg>
 <div class="viz-legend" id="blk-lg"></div>
 </div>
-<div class="fig" id="fig8"><span class="lab">图 8 · 原文第 11 页 · <a href="https://ge.in.tum.de/download/Adaptive_Phase_Field_FLIP_preprint.pdf#page=11">看原图 ↗</a></span><p>左：块大小和四种理论开销的关系，(a) 光滑界面附近每块浪费的格子，(b) 分形界面附近浪费的格子，(c) 块边界开销，(d) 1% 占用、单个浮点通道时稠密块索引的存储开销。右：MSBG 结构示意。上面是“自然界里的水气界面”，下面依次是细化图 M（每块一个层级数字，0 最细，例如 0 0 1 2 2 / 0 0 1 1 2 …）、线性的块索引网格（存块编号或空），以及最终的分辨率不同的块：靠近界面的块格子密，远离界面的块格子稀，但每块在空间里一样大。</p></div>
+<figure class="pfig" id="fig8">
+<img src="pf-flip/fig8.webp" width="1600" height="503" alt="图 8 · 原文第 11 页：左：块大小和四种理论开销的关系，(a) 光滑界面附近每块浪费的格子，(b) 分形界面附近浪费的格子，(c) 块边界开销，(d) 1% 占用、单个浮点通" loading="lazy">
+<figcaption><span class="lab"><span>图 8 · 原文第 11 页 · Braun 等，© 2025 ACM 预印本，仅作裁切，经站点作者决定放原图</span><a href="https://ge.in.tum.de/download/Adaptive_Phase_Field_FLIP_preprint.pdf#page=11">看原图 ↗</a></span>左：块大小和四种理论开销的关系，(a) 光滑界面附近每块浪费的格子，(b) 分形界面附近浪费的格子，(c) 块边界开销，(d) 1% 占用、单个浮点通道时稠密块索引的存储开销。右：MSBG 结构示意。上面是“自然界里的水气界面”，下面依次是细化图 M（每块一个层级数字，0 最细，例如 0 0 1 2 2 / 0 0 1 1 2 …）、线性的块索引网格（存块编号或空），以及最终的分辨率不同的块：靠近界面的块格子密，远离界面的块格子稀，但每块在空间里一样大。</figcaption>
+</figure>
 
 <h3 id="s4-2">4.2 MSBG</h3>
 <p>MSBG 的做法：一个稠密的线性数组存块指针；所有块的<b>几何大小固定</b>，只改变每块的<b>分辨率</b>。这和树结构相反：树是改变块的大小、保持块内格子数不变。几何块大小每次模拟选定一次；块分辨率在模拟中随空间自适应变化（论文把“分辨率高的块”简称为“大块”）。每块的分辨率由块细化图 M 决定，M 由应用给的细化准则算出（5.4 节）。</p>
@@ -267,7 +288,10 @@ td.best{font-weight:700}
 <li><b>决定每个粒子的新层级。</b>例如 l_new = ⌊|β_bw d̃(x_p)| / m_0⌋，m_0 是 MSBG 基本块分辨率，β_bw 控制细化带宽。l_new &lt; l_p 时把粒子拆成 8 个小粒子，随机抖动在格子的 8 个卦限里。l_new &gt; l_p 时延迟计数 D_p 加一，D_p ≥ 3 才标记粗化；l_new ≤ l_p 时 D_p 清零。被标记的粒子按上面的概率删除。</li>
 <li><b>推进一步</b>，用 MSBG 做自适应网格上的速度插值。</li>
 </ol>
-<div class="fig" id="fig9"><span class="lab">图 9 · 原文第 11 页 · <a href="https://ge.in.tum.de/download/Adaptive_Phase_Field_FLIP_preprint.pdf#page=11">看原图 ↗</a></span><p>(a) 粒子密度和大小随离界面的距离变化：靠近水面的粒子小而密，水体深处的粒子大而稀。(b) 粒子采样的速度场（三维模拟的二维切片，显示涡量大小），格子大小跟着粒子大小变。(c) 粗细过渡处的压力梯度离散：细格压力 p_1 和粗格压力 p 的差除以 hΔ_g；细线是格子边界，粗线是 MSBG 块边界。</p></div>
+<figure class="pfig" id="fig9">
+<img src="pf-flip/fig9.webp" width="842" height="326" alt="图 9 · 原文第 11 页：(a) 粒子密度和大小随离界面的距离变化：靠近水面的粒子小而密，水体深处的粒子大而稀。(b) 粒子采样的速度场（三维模拟的二维切片，显示涡量大小），格" loading="lazy">
+<figcaption><span class="lab"><span>图 9 · 原文第 11 页 · Braun 等，© 2025 ACM 预印本，仅作裁切，经站点作者决定放原图</span><a href="https://ge.in.tum.de/download/Adaptive_Phase_Field_FLIP_preprint.pdf#page=11">看原图 ↗</a></span>(a) 粒子密度和大小随离界面的距离变化：靠近水面的粒子小而密，水体深处的粒子大而稀。(b) 粒子采样的速度场（三维模拟的二维切片，显示涡量大小），格子大小跟着粒子大小变。(c) 粗细过渡处的压力梯度离散：细格压力 p_1 和粗格压力 p 的差除以 hΔ_g；细线是格子边界，粗线是 MSBG 块边界。</figcaption>
+</figure>
 
 <h2 id="s6">6 自适应泊松求解器</h2>
 <p>多分辨率离散保证了矩阵 L 对称、7 点模板，但高密度比让系数几乎不连续，即使多重网格预条件的 CG 也会变慢。作者提出一个完全自适应的多重网格预条件共轭梯度方法。</p>
@@ -286,7 +310,13 @@ for L = 1 .. M−1                         # 多重网格层
         F[i,L][j,a] = s · (该粗面对应的 2×2 个细面系数之和) / 4</div>
 <h3>6.2 借助 MSBG</h3>
 <p>MSBG 同时承载两套层级：MSBG 的分辨率层级 l 和多重网格层级 L；比 MSBG 块索引还粗的多重网格层用额外的均匀网格。和 SPGrid 的多分辨率金字塔相比，不需要额外的八叉树；多分辨率结构本身就允许平滑跨越分辨率边界，不需要额外的层间传递来收集和传播幽灵格子。</p>
-<div class="fig" id="fig10"><span class="lab">图 10、图 11 · 原文第 12、13 页 · <a href="https://ge.in.tum.de/download/Adaptive_Phase_Field_FLIP_preprint.pdf#page=12">看原图 ↗</a></span><p>图 10 用一维例子说明多分辨率多重网格：MSBG 的多重网格层级和分辨率层级相互独立，左下角是均匀网格上 Galerkin 粗化的一维示意。图 11：(a) 八叉树上做不了红黑（棋盘）着色，块格上标着问号；(b) 本文两级红黑平滑器在一个并行半扫描中的活跃元素：两个分辨率层级（0 和 1）的块，每块里是按 SIMD 向量组织的格子，红黑交替。</p></div>
+<figure class="pfig" id="fig10">
+<div class="pfig-grid">
+<img src="pf-flip/fig10.webp" width="818" height="393" alt="图 10：图 10 用一维例子说明多分辨率多重网格：MSBG 的多重网格层级和分辨率层级相互独立，左下角是均匀网格上 Galerkin 粗化的一维示意。图 11：(a) 八叉树上做" loading="lazy">
+<img src="pf-flip/fig11.webp" width="834" height="420" alt="图 11：图 10 用一维例子说明多分辨率多重网格：MSBG 的多重网格层级和分辨率层级相互独立，左下角是均匀网格上 Galerkin 粗化的一维示意。图 11：(a) 八叉树上做" loading="lazy">
+</div>
+<figcaption><span class="lab"><span>图 10、图 11 · 原文第 12、13 页 · Braun 等，© 2025 ACM 预印本，仅作裁切，经站点作者决定放原图</span><a href="https://ge.in.tum.de/download/Adaptive_Phase_Field_FLIP_preprint.pdf#page=12">看原图 ↗</a></span>图 10 用一维例子说明多分辨率多重网格：MSBG 的多重网格层级和分辨率层级相互独立，左下角是均匀网格上 Galerkin 粗化的一维示意。图 11：(a) 八叉树上做不了红黑（棋盘）着色，块格上标着问号；(b) 本文两级红黑平滑器在一个并行半扫描中的活跃元素：两个分辨率层级（0 和 1）的块，每块里是按 SIMD 向量组织的格子，红黑交替。</figcaption>
+</figure>
 <h3>6.3 按块松弛</h3>
 <p>平滑器通常是 1–3 次加权 Jacobi 或 Gauss–Seidel。Jacobi 好并行但收敛慢，还要一个临时的目标数组。作者在 MSBG 上做了一个混合 Gauss–Seidel（Baker 等 2011）：<b>块之间</b>按红黑顺序做并行的 Jacobi 半扫描，<b>块内</b>也按红黑顺序做原地 Gauss–Seidel，以整个 SIMD 字（AVX 下 8 个浮点数）为单位更新。块内的部分 Gauss–Seidel 收敛更快；红黑排序的块可以原地更新，不需要额外缓冲，内存省一半。和 P2G 一样，这依赖全局统一的块结构，树结构做不到。因为还有 Jacobi 成分，要乘阻尼因子 ω = 6/7（三维的最优值）保证收敛。</p>
 <h3>6.4 自适应松弛</h3>
@@ -306,12 +336,18 @@ for iter = 1 .. N_max（10–20）
 <p><b>有效残差的定义。</b>Kowarschik 等用按对角元缩放的残差。在两相问题里，空气区的对角元比水区大几个数量级（β = 1/ρ），缩放会把空气区残差的动态范围压小 1000 倍，空气块几乎永远进不了活跃列表。作者改用“块内局部松弛后所有变量的最大变化量乘以对角元”，相当于把两相的反差拉平。</p>
 <p><b>自适应阈值。</b>以前的工作用固定 θ 却不说怎么选。这里多重网格只是 CG 的预条件器，残差每轮 CG 迭代都在指数下降，固定 θ 不合适。作者对初始有效残差取对数直方图，θ 取均值加两倍标准差；直方图只用每块的残差最大值来建，很快。</p>
 <p><b>柔性预条件共轭梯度。</b>CG 要求预条件器对称，所以前后平滑次数必须一样，而自适应松弛天然不对称。作者用柔性 PCG（Bouwmeester 等 2015）：把 Fletcher–Reeves 更新换成 Polak–Ribière，即使预条件器不对称正定也稳健。它要多存一个向量，正好被红黑块平滑省下的缓冲抵消。</p>
-<div class="fig" id="fig12"><span class="lab">图 12 · 原文第 14 页 · <a href="https://ge.in.tum.de/download/Adaptive_Phase_Field_FLIP_preprint.pdf#page=14">看原图 ↗</a></span><p>自适应多重网格松弛：一个三维模拟沿 XY、XZ、YZ 的三张切片（蓝色水、黄色空气、橙色活跃块）。左列是涡量大小，空气里的湍流比水体内部强；中列是平滑 2 次后的残差和活跃块，约占全部块的 10%；右列是平滑 6 次后，活跃块只剩约 1%，集中在界面和湍流区。</p></div>
+<figure class="pfig" id="fig12">
+<img src="pf-flip/fig12.webp" width="822" height="544" alt="图 12 · 原文第 14 页：自适应多重网格松弛：一个三维模拟沿 XY、XZ、YZ 的三张切片（蓝色水、黄色空气、橙色活跃块）。左列是涡量大小，空气里的湍流比水体内部强；中列是平" loading="lazy">
+<figcaption><span class="lab"><span>图 12 · 原文第 14 页 · Braun 等，© 2025 ACM 预印本，仅作裁切，经站点作者决定放原图</span><a href="https://ge.in.tum.de/download/Adaptive_Phase_Field_FLIP_preprint.pdf#page=14">看原图 ↗</a></span>自适应多重网格松弛：一个三维模拟沿 XY、XZ、YZ 的三张切片（蓝色水、黄色空气、橙色活跃块）。左列是涡量大小，空气里的湍流比水体内部强；中列是平滑 2 次后的残差和活跃块，约占全部块的 10%；右列是平滑 6 次后，活跃块只剩约 1%，集中在界面和湍流区。</figcaption>
+</figure>
 
 <h2 id="s7">7 喷雾和渲染</h2>
 <p>喷雾大体沿用已有做法：逃逸的水粒子（3.4 节）变成纯拉格朗日液滴，受重力和空气速度场产生的阻力驱动（Gissler 2017；Song 2005），用带局部自适应步长的 RK2 积分。另外在界面附近速度梯度大的地方按 Ihmsen 2012 的方式额外发射喷雾粒子。每个液滴有自己的半径，发射时从对数正态分布采样，之后按蒸发方程 dr_p/dt ∼ −1/r 缩小。</p>
 <p>作者发现，喷雾一定要用比压力求解器高得多的分辨率来模拟和渲染：喷雾密度场用 16 位浮点，分辨率是压力和速度场的 2–4 倍，喷雾粒子按这个分辨率模拟并光栅化成体积密度。渲染用基于 MSBG 的体积光线追踪器，带近似多次散射；水面用标准的粒子蒙皮和表面平滑重建（Bhattacharya 2011）。喷雾光栅化和水面重建只在渲染帧做，即每 5–10 步一次。高曲率的水气界面用类似泡沫的散射系数渲染，此外没有后处理或程序纹理。</p>
-<div class="fig" id="fig13"><span class="lab">图 13 · 原文第 15 页 · <a href="https://ge.in.tum.de/download/Adaptive_Phase_Field_FLIP_preprint.pdf#page=15">看原图 ↗</a></span><p>笔记本电脑上跑的陨石撞海：6 亿粒子，压力有效分辨率 1024³，喷雾 3072³，平均每步约 70 秒。画面是撞击后升起的巨大水幕和四散的喷雾；右下角是一张按速度旋度着色的相场二维切片。</p></div>
+<figure class="pfig" id="fig13">
+<img src="pf-flip/fig13.webp" width="1486" height="576" alt="图 13 · 原文第 15 页：笔记本电脑上跑的陨石撞海：6 亿粒子，压力有效分辨率 1024³，喷雾 3072³，平均每步约 70 秒。画面是撞击后升起的巨大水幕和四散的喷雾；右" loading="lazy">
+<figcaption><span class="lab"><span>图 13 · 原文第 15 页 · Braun 等，© 2025 ACM 预印本，仅作裁切，经站点作者决定放原图</span><a href="https://ge.in.tum.de/download/Adaptive_Phase_Field_FLIP_preprint.pdf#page=15">看原图 ↗</a></span>笔记本电脑上跑的陨石撞海：6 亿粒子，压力有效分辨率 1024³，喷雾 3072³，平均每步约 70 秒。画面是撞击后升起的巨大水幕和四散的喷雾；右下角是一张按速度旋度着色的相场二维切片。</figcaption>
+</figure>
 
 <h2 id="s8">8 结果</h2>
 <p>除特别说明外都在一台 AMD Threadripper 工作站上跑（32 核、256 GB 内存）；图 13 在笔记本上跑（Intel Core i7、14 核、32 GB）。求解器不用 GPU，作者强调这是为了不受显存容量限制。</p>
@@ -332,7 +368,13 @@ for iter = 1 .. N_max（10–20）
 <p>论文的论点是：一个自适应方案如果在自适应网格上每个活跃格子的速度接近均匀网格，就算是最优的；均匀网格上的模板运算基本受内存带宽限制，所以用“占峰值带宽的比例”来衡量。SPGrid 的数字来自 Aanjaneya 2017 表 1，不是本文重测。</p>
 <p><b>1000 亿体素。</b>把斯坦福兔子的 32k 个点各缩成一只小兔子，摆成 32k 只兔子，一共 32k × 32k ≈ 10 亿粒子；光栅化到 32k³ 的 MSBG（基本块分辨率 32）上作为窄带符号距离场，约 1000 亿个活跃体素（虚拟体素 35 万亿）。然后做 10 次平均曲率流平滑。为了放进内存，用单个半精度通道，平均曲率流（二阶、宽模板）用 8 色块方案并行原地更新，不需要临时通道。4K 渲染约 30 秒。</p>
 <div class="note" id="n6"><span class="lab">读者注 6 · 1000 亿体素这组数核对</span><p>32768³ = 3.52 × 10¹³，即 35 万亿虚拟体素，和论文一致；MSBG 仓库 README 写的是“30 trillion virtual”，偏小。32768² = 1.07 × 10⁹，即“10 亿粒子”。图 15 的图注说平均曲率流每次迭代每秒处理 100 亿个未知量；10 次迭代 × 1000 亿 / (100 亿/秒) = 100 秒，和引言说的“两分钟以内”一致。仓库 README 还说这是在“32 核、256 GB”的单 CPU 上跑的，和第 8 节的硬件一致。</p></div>
-<div class="fig" id="fig14"><span class="lab">图 14、图 15 · 原文第 16 页 · <a href="https://ge.in.tum.de/download/Adaptive_Phase_Field_FLIP_preprint.pdf#page=16">看原图 ↗</a></span><p>图 14：表 2 的测试场景，16 亿粒子按 3 格半径的球光栅化后，经拉普拉斯扩散得到一片稀疏的体积。图 15：32k³ MSBG 网格上的“兔子堆兔子”，远看是一只大兔子，近看每个点都是一只小兔子，表面经平均曲率流平滑。</p></div>
+<figure class="pfig" id="fig14">
+<div class="pfig-grid">
+<img src="pf-flip/fig14.webp" width="853" height="458" alt="图 14：图 14：表 2 的测试场景，16 亿粒子按 3 格半径的球光栅化后，经拉普拉斯扩散得到一片稀疏的体积。图 15：32k³ MSBG 网格上的“兔子堆兔子”，远看是一只大" loading="lazy">
+<img src="pf-flip/fig15.webp" width="853" height="483" alt="图 15：图 14：表 2 的测试场景，16 亿粒子按 3 格半径的球光栅化后，经拉普拉斯扩散得到一片稀疏的体积。图 15：32k³ MSBG 网格上的“兔子堆兔子”，远看是一只大" loading="lazy">
+</div>
+<figcaption><span class="lab"><span>图 14、图 15 · 原文第 16 页 · Braun 等，© 2025 ACM 预印本，仅作裁切，经站点作者决定放原图</span><a href="https://ge.in.tum.de/download/Adaptive_Phase_Field_FLIP_preprint.pdf#page=16">看原图 ↗</a></span>图 14：表 2 的测试场景，16 亿粒子按 3 格半径的球光栅化后，经拉普拉斯扩散得到一片稀疏的体积。图 15：32k³ MSBG 网格上的“兔子堆兔子”，远看是一只大兔子，近看每个点都是一只小兔子，表面经平均曲率流平滑。</figcaption>
+</figure>
 
 <h3 id="s8-2">8.2 相场的基本测试</h3>
 <p><b>规定速度场里的相场输运。</b>标准的剪切流测试：一个球在随时间变化的剪切速度场里被拉伸，到 T/2 时形变最大，再反向流回来。误差按 (Σ_i (φ(x_i, 0) − φ(x_i, T))² / φ²(x_i, 0))^{1/2} 计算。</p>
@@ -345,7 +387,10 @@ for iter = 1 .. N_max（10–20）
 <p>作者说：拉格朗日—欧拉混合输运比纯欧拉的相场输运误差小，在意料之中。</p>
 <p><b>三维 Rayleigh–Taylor 不稳定。</b>按 He 等 1999 的设置：Atwood 数 A = (ρ_l − ρ_g)/(ρ_l + ρ_g) = 0.9，不计表面张力，网格 256×64×64，区域长度 L = 0.05，ν_l = ν_g = 4 × 10⁻⁵，g = 9.81（SI 单位），α_φ = 0.5，CFL = 0.5。尖端位置随时间的曲线和参考一致。后期因为没有表面张力，薄片会碎成丝和液滴，参考结果里没有这个现象，作者认为这说明 ε_φ = Δx 的尖锐相场能解析接近网格奈奎斯特极限的细结构。</p>
 <div class="note" id="n7"><span class="lab">读者注 7 · 表 4 和 RT 测试能说明多少</span><p>表 4 的两个对照数字取自对方论文，本文没有重跑；三者用的分辨率、时间步、相场厚度论文没有写，所以“误差小 36%”（1 − 0.0314/0.049 = 0.36）只能算参考。RT 测试的 L = 0.05 没说是哪条边；如果是 256 格那条边，Δx ≈ 0.2 mm。尖端位置的对比只有图 16(b) 的曲线，没有数值误差。RT 后期出现参考里没有的破碎，作者解释为相场更尖锐，但也可能和 FLIP 噪声有关，论文没有区分（我的推断）。</p></div>
-<div class="fig" id="fig16"><span class="lab">图 16 · 原文第 17 页 · <a href="https://ge.in.tum.de/download/Adaptive_Phase_Field_FLIP_preprint.pdf#page=17">看原图 ↗</a></span><p>(a) 剪切流测试的三帧：t = 0 时的圆球、t = T/2 时被拉成薄片的螺旋形、t = T 时恢复成近似圆球。(b) Rayleigh–Taylor 不稳定：上面是界面形态的渲染，下面是尖端位置随归一化时间的曲线，本文的点和 He 等 1999 的参考曲线基本重合。</p></div>
+<figure class="pfig" id="fig16">
+<img src="pf-flip/fig16.webp" width="835" height="482" alt="图 16 · 原文第 17 页：(a) 剪切流测试的三帧：t = 0 时的圆球、t = T/2 时被拉成薄片的螺旋形、t = T 时恢复成近似圆球。(b) Rayleigh–Tay" loading="lazy">
+<figcaption><span class="lab"><span>图 16 · 原文第 17 页 · Braun 等，© 2025 ACM 预印本，仅作裁切，经站点作者决定放原图</span><a href="https://ge.in.tum.de/download/Adaptive_Phase_Field_FLIP_preprint.pdf#page=17">看原图 ↗</a></span>(a) 剪切流测试的三帧：t = 0 时的圆球、t = T/2 时被拉成薄片的螺旋形、t = T 时恢复成近似圆球。(b) Rayleigh–Taylor 不稳定：上面是界面形态的渲染，下面是尖端位置随归一化时间的曲线，本文的点和 He 等 1999 的参考曲线基本重合。</figcaption>
+</figure>
 
 <h3 id="s8-3">8.3 自适应泊松求解器</h3>
 <p>用最难的陨石场景对比各种压力求解器：有效分辨率 1536³，约 16 亿粒子，取水、空气、固体相对速度最剧烈的阶段平均 10 步。</p>
@@ -378,7 +423,10 @@ for iter = 1 .. N_max（10–20）
 <tr><td>Zeng 等 2022（CFD 溃坝）</td><td>–</td><td>83%</td><td>–</td><td>17%</td></tr>
 </tbody></table></div>
 <p>作者说在所有例子里压力求解都不超过总时间的约三分之一，不论分辨率和流动多复杂。</p>
-<div class="fig" id="fig18"><span class="lab">图 18 · 原文第 18 页 · <a href="https://ge.in.tum.de/download/Adaptive_Phase_Field_FLIP_preprint.pdf#page=18">看原图 ↗</a></span><p>上排：MacLachlan 等 2008 的“困难场景”，几个气泡上升、变形、破碎。下排：t = 0.0266 秒时放大的二维切片，显示相场（蓝水黄气）和涡量。(a) 按原研究的 200³ 重跑，气泡边缘比较圆钝；(b) 本文 10 倍分辨率的自适应模拟，界面上出现大量细小的褶皱和碎片，涡量结构也细得多。</p></div>
+<figure class="pfig" id="fig18">
+<img src="pf-flip/fig18.webp" width="841" height="823" alt="图 18 · 原文第 18 页：上排：MacLachlan 等 2008 的“困难场景”，几个气泡上升、变形、破碎。下排：t = 0.0266 秒时放大的二维切片，显示相场（蓝水黄" loading="lazy">
+<figcaption><span class="lab"><span>图 18 · 原文第 18 页 · Braun 等，© 2025 ACM 预印本，仅作裁切，经站点作者决定放原图</span><a href="https://ge.in.tum.de/download/Adaptive_Phase_Field_FLIP_preprint.pdf#page=18">看原图 ↗</a></span>上排：MacLachlan 等 2008 的“困难场景”，几个气泡上升、变形、破碎。下排：t = 0.0266 秒时放大的二维切片，显示相场（蓝水黄气）和涡量。(a) 按原研究的 200³ 重跑，气泡边缘比较圆钝；(b) 本文 10 倍分辨率的自适应模拟，界面上出现大量细小的褶皱和碎片，涡量结构也细得多。</figcaption>
+</figure>
 
 <h3 id="s8-4">8.4 完整的大场景</h3>
 <p>通用设置：每步 30–100 秒，CFL 3–4，每帧 2–7 步；α_FLIP 水 0.985、空气 0.96；分辨率都写成“有效分辨率”，即要在最细层分辨界面所需的等价均匀网格；全部是物理模拟，没有涡量约束或其他人工湍流增强。</p>
@@ -402,7 +450,18 @@ for iter = 1 .. N_max（10–20）
 <div class="note" id="n10"><span class="lab">读者注 10 · 表 7 能算出的几件事</span><p><b>活跃比例。</b>活跃压力格子 = 粒子数 / 8，除以有效分辨率的体积：图 1 为 3.875 亿 / 201 亿 = 1.9%；图 3 为 1.375 亿 / 21.5 亿 = 6.4%；图 4、5、25 为 2.5 亿 / 48.3 亿 = 5.2%；图 22 为 1.25 亿 / 21.5 亿 = 5.8%；图 24 为 1.5 亿 / 42.9 亿 = 3.5%。也就是说，“有效分辨率”里只有 2%–6% 的格子真正存在，这是自适应带来的节省。</p>
 <p><b>每帧步数。</b>每帧分钟数除以每步分钟数：5.0、5.7、5.7、10.2、8.75。正文说每帧 2–7 步，图 22 和图 24 对不上。可能“每帧”时间还包括只在渲染帧做的水面重建和喷雾光栅化（我的推断，论文没说每帧时间里包含什么）。</p>
 <p><b>其他核对。</b>图 1 的 3.5 天 = 5040 分钟，按每帧 9.5 分钟约 530 帧（24 fps 约 22 秒）；图注“约 30 亿粒子、每步约 2 分钟”和表 7 的 3.1 B、1.9 分钟一致；正文“6k × 2k × 1.6k”“18k × 6k × 5k”和表 7 一致。图 3 正文“每步约 40 秒”= 0.7 分钟。喷雾和压力的分辨率比依次是 3、4、4、3、3，和第 7 节“2–4 倍”一致。</p></div>
-<div class="fig" id="fig19"><span class="lab">图 19–25 · 原文第 19–21 页 · <a href="https://ge.in.tum.de/download/Adaptive_Phase_Field_FLIP_preprint.pdf#page=19">看原图 ↗</a></span><p>图 19：溃坝的 2×2 对比，左列 3 米、右列 400 米；上行单相、下行两相。只有右下（400 米两相）出现爆炸状的喷射和紫圈标出的喷雾丝带。图 20：海浪在沙滩上破碎时的两相速度场（涡量），左上角嵌一张三维渲染，有效分辨率 4096 × 1024 × 512。图 21：斜置造波板的场景设置。图 22：500 米区域的大浪，(a) 二维涡量切片显示浪峰后空气中的边界层分离、自由剪切层和湍流尾流，(b) 同一道浪破碎时的三维渲染。图 23：图 25 场景的局部放大，浪管内部翻卷的水和湍流。图 24：大浪高速冲击海岸，和 AP 的真实照片对比，两者都有大片被风吹散的喷雾云。图 25：20 亿粒子的海浪列破碎全景，浪顶飘着水雾丝，浪舌拍下处炸起喷雾羽流。</p></div>
+<figure class="pfig" id="fig19">
+<div class="pfig-grid">
+<img src="pf-flip/fig19.webp" width="852" height="702" alt="图 19：图 19：溃坝的 2×2 对比，左列 3 米、右列 400 米；上行单相、下行两相。只有右下（400 米两相）出现爆炸状的喷射和紫圈标出的喷雾丝带。图 20：海浪在沙滩上" loading="lazy">
+<img src="pf-flip/fig20.webp" width="853" height="532" alt="图 20：图 19：溃坝的 2×2 对比，左列 3 米、右列 400 米；上行单相、下行两相。只有右下（400 米两相）出现爆炸状的喷射和紫圈标出的喷雾丝带。图 20：海浪在沙滩上" loading="lazy">
+<img src="pf-flip/fig21.webp" width="854" height="597" alt="图 21：图 19：溃坝的 2×2 对比，左列 3 米、右列 400 米；上行单相、下行两相。只有右下（400 米两相）出现爆炸状的喷射和紫圈标出的喷雾丝带。图 20：海浪在沙滩上" loading="lazy">
+<img src="pf-flip/fig22.webp" width="849" height="976" alt="图 22：图 19：溃坝的 2×2 对比，左列 3 米、右列 400 米；上行单相、下行两相。只有右下（400 米两相）出现爆炸状的喷射和紫圈标出的喷雾丝带。图 20：海浪在沙滩上" loading="lazy">
+<img src="pf-flip/fig23.webp" width="853" height="464" alt="图 23：图 19：溃坝的 2×2 对比，左列 3 米、右列 400 米；上行单相、下行两相。只有右下（400 米两相）出现爆炸状的喷射和紫圈标出的喷雾丝带。图 20：海浪在沙滩上" loading="lazy">
+<img src="pf-flip/fig24.webp" width="1600" height="622" class="wide" alt="图 24：图 19：溃坝的 2×2 对比，左列 3 米、右列 400 米；上行单相、下行两相。只有右下（400 米两相）出现爆炸状的喷射和紫圈标出的喷雾丝带。图 20：海浪在沙滩上" loading="lazy">
+<img src="pf-flip/fig25.webp" width="1600" height="362" class="wide" alt="图 25：图 19：溃坝的 2×2 对比，左列 3 米、右列 400 米；上行单相、下行两相。只有右下（400 米两相）出现爆炸状的喷射和紫圈标出的喷雾丝带。图 20：海浪在沙滩上" loading="lazy">
+</div>
+<figcaption><span class="lab"><span>图 19–25 · 原文第 19–21 页 · Braun 等，© 2025 ACM 预印本，仅作裁切，经站点作者决定放原图</span><a href="https://ge.in.tum.de/download/Adaptive_Phase_Field_FLIP_preprint.pdf#page=19">看原图 ↗</a></span>图 19：溃坝的 2×2 对比，左列 3 米、右列 400 米；上行单相、下行两相。只有右下（400 米两相）出现爆炸状的喷射和紫圈标出的喷雾丝带。图 20：海浪在沙滩上破碎时的两相速度场（涡量），左上角嵌一张三维渲染，有效分辨率 4096 × 1024 × 512。图 21：斜置造波板的场景设置。图 22：500 米区域的大浪，(a) 二维涡量切片显示浪峰后空气中的边界层分离、自由剪切层和湍流尾流，(b) 同一道浪破碎时的三维渲染。图 23：图 25 场景的局部放大，浪管内部翻卷的水和湍流。图 24：大浪高速冲击海岸，和 AP 的真实照片对比，两者都有大片被风吹散的喷雾云。图 25：20 亿粒子的海浪列破碎全景，浪顶飘着水雾丝，浪舌拍下处炸起喷雾羽流。</figcaption>
+</figure>
 
 <h2 id="s9">9 局限，10 结论和展望</h2>
 <p><b>局限。</b></p>
@@ -483,7 +542,7 @@ for iter = 1 .. N_max（10–20）
 <tr><td>mantaflow</td><td>Thuerey 组的流体框架，Blender 流体的底层</td><td><a href="https://github.com/thunil/mantaflow">thunil/mantaflow</a></td><td>–</td></tr>
 </tbody></table></div>
 
-<footer><p>本页为 PF-FLIP 预印本的学习整理与独立核对记录，非作者官方材料。原文：Bernhard Braun、Jan Bender、Nils Thuerey，《Adaptive Phase-Field-FLIP for Very Large Scale Two-Phase Fluid Simulation》，ACM Transactions on Graphics 44(4)，SIGGRAPH 2025，DOI 10.1145/3730854；© 2025 作者，出版权授予 ACM。本页不含原图；图 17 是我按 PDF 矢量路径读数重画的，示意图和交互图是我按论文公式画的；“我们的复现”两张图是我们自己的 Taichi 渲染。MSBG 代码为 Apache-2.0。</p></footer>
+<footer><p>本页为 PF-FLIP 预印本的学习整理与独立核对记录，非作者官方材料。原文：Bernhard Braun、Jan Bender、Nils Thuerey，《Adaptive Phase-Field-FLIP for Very Large Scale Two-Phase Fluid Simulation》，ACM Transactions on Graphics 44(4)，SIGGRAPH 2025，DOI 10.1145/3730854；© 2025 作者，出版权授予 ACM。文中嵌入的论文原图取自公开预印本裁切（经站点作者决定用于个人阅读对照）；图 17 按 PDF 矢量路径读数重画，示意图和交互图按论文公式绘制；“我们的复现”两张图是我们自己的 Taichi 渲染。MSBG 代码为 Apache-2.0。</p></footer>
 </div>
 <a class="totop" href="#toc">目录</a>
 <script>

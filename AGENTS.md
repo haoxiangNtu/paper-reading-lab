@@ -80,6 +80,7 @@ interactives/graspgen/     GraspGen 动画（index.html）+ 网络结构拆解�
 - **FabricBench**（2026-11-25）：非独占许可，用户要求放原图（“我们也不会对外的”），图 1 到 6 已裁切到 `papers/fabricbench/`，图注写法同 SHAC。只对这一篇有效。
 - **Real2Worlds2Real**（2026-11-26）：非独占许可，用户要求放原图，图 1 到 5 已裁切到 `papers/real2worlds2real/`，图注写法同 SHAC；图 4、图 5 的重画保留。只对这一篇有效。
 - **RPL**（2026-11-23）：非独占许可，用户要求放原图，图 1 到 14 已裁切到 `papers/rpl/`（fig1–fig14.webp，图 3、4 合成一张 fig3），图注写法同 SHAC；算法 1 仍用文字。只对这一篇有效。
+- **B-IPC / RGBench / GAUGE / PF-FLIP**（2026-12-02）：用户要求把 B-IPC 及关联仿真论文的原图附上（“只是我们自己阅读”），已分别裁切嵌入 `papers/b-ipc/`（fig1–fig18.webp）、`papers/rgbench/`（fig1–fig14.webp）、`papers/gauge/`（fig1–fig10.webp）与 `papers/pf-flip/`（fig1–4、6–16、18–25.webp），图注写明原文许可与“经站点作者决定放原图”，同时保留原有的矢量重绘交互图。只对这四篇有效。
 - **SONIC、GraspGen** 的 arXiv 许可是 CC BY-SA，但 PDF 页脚写着 “NVIDIA. All rights reserved”。用户决定保留原图，页面上已写明这个矛盾。
 - **MaskedMimic** 的 arXiv 许可是 CC BY-NC-SA，PDF 上有 ACM 版权声明，处理方式同上（读者注 1 里写明）。
 

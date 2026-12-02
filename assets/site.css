@@ -559,12 +559,15 @@ header.top nav a:hover,header.top nav a:focus-visible{
 .paper .links{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13.5px;margin-top:10px}
 .paper .links a.go{font-weight:600;color:var(--accent)}
 
-/* ---- Paper figures (open-license cropped figures) ---- */
+/* ---- Paper figures (open-license or reader-curated cropped figures) ---- */
 figure.pfig{margin:24px 0;max-width:100%}
-figure.pfig.narrow{max-width:600px}
+figure.pfig.narrow{max-width:580px}
 figure.pfig img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:3px;background:#fff}
-figure.pfig figcaption{font-size:14px;line-height:1.75;color:var(--muted);margin-top:10px;max-width:70ch}
-figure.pfig figcaption .lab{display:block;font-family:var(--font-body);font-weight:600;font-size:12.5px;color:var(--fg);margin-bottom:3px}
+figure.pfig .pfig-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px}
+figure.pfig .pfig-grid img.wide{grid-column:1 / -1}
+figure.pfig figcaption{font-size:14px;line-height:1.75;color:var(--muted);margin-top:10px;max-width:72ch}
+figure.pfig figcaption .lab{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;font-family:var(--font-body);font-weight:600;font-size:12.5px;color:var(--fg);margin-bottom:4px}
+figure.pfig figcaption .lab a{font-weight:500;white-space:nowrap}
 
 @media (max-width:640px){
   body{font-size:15.5px}

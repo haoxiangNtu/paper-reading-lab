@@ -24,7 +24,7 @@
 <p class="en">Sharing Structure, Not Decisions: Batched Incremental Potential Contact for Robot Rollouts</p>
 <div class="meta"><span>arXiv 2611.39802v1</span><span>CMU · Genesis AI</span><span>2026-12-02 读</span></div>
 <p class="d">机器人回合“结构相同、进度不同”：网格拓扑、BSR 稀疏模式、BVH、MAS 预条件层级只存一份，私有数值按“环境下标在最内层”（地址 i·B + e）交错存放；接触项用私有低秩因子 UUᵀ，不重排稀疏模式；牛顿终止、线搜索、PCG 收敛、CCD 步长、障碍刚度都按环境判断；做完一步的环境下一轮牛顿就开始下一步（refill）。严格收敛、无相交的契约下，H100 上 36,000 环境步/秒，是 CGQIPC 最佳多进程的 4.9–10.0×、libuipc 的 7.3–8.2×；只给平铺求解器加按环境停止只补回 1.05–1.20×。核算：加速 = 牛顿少 1.55–1.9× × 每次 PCG 迭代便宜 2.9–5.4×；式 (4) 的 ρ 是 3.1–8.4，refill 实测只快 1.21–1.67×，因为尾部轮次很便宜；批不变性是统计等价，逐位相同要付 0.57× 吞吐；主基线 CGQIPC 是作者公司的内部实现，代码都未发布。</p>
-<div class="tags"><span class="pill">GPU 批量仿真 · IPC</span><span class="pill">arXiv 非独占 · 文字描述图</span><span class="pill rn">16 条读者注</span></div>
+<div class="tags"><span class="pill">GPU 批量仿真 · IPC</span><span class="pill">arXiv 非独占 · 经决定放原图</span><span class="pill rn">16 条读者注</span></div>
 <div class="links"><a class="go" href="papers/b-ipc.html">读精读 →</a><a href="papers/b-ipc.html#w-f7">图 7 重画（交互）</a><a href="papers/b-ipc.html#w-rf">refill 玩具</a><a href="https://roushelfy.github.io/b-ipc/">项目页</a></div>
 </article>
 <article class="paper">
@@ -40,7 +40,7 @@
 <p class="en">Adaptive Phase-Field-FLIP for Very Large Scale Two-Phase Fluid Simulation</p>
 <div class="meta"><span>ACM TOG 44(4) · SIGGRAPH 2025</span><span>TUM · RWTH Aachen</span><span>2026-11-26 读</span></div>
 <p class="d">水和空气都用 FLIP 粒子，靠 1000:1 的密度差直接把溅射质量压成相场，不做表面重建；MSBG 用稠密块索引、固定几何块大小、可变块分辨率做多分辨率，8 色溅射和块级红黑平滑；粒子按离水面距离拆分、随机删除粗化；自适应多重网格 + 柔性 PCG 让压力求解只占三成时间。核算：式 (12) 按字面多加一份速度增量（推断漏括号）；式 (13) 的黏性约为真实水的 2800 倍；随机粗化只在期望上守质量；图 17 按矢量读数，几何多重网格比不完全 Cholesky 迭代少 16 倍但时间只少 3.8 倍；表 7 里活跃格子只占有效体积的 2%–6%。附 MSBG 代码对照和我们的 Taichi 单相复现对照。</p>
-<div class="tags"><span class="pill">流体仿真 · 两相 FLIP</span><span class="pill">ACM 版权 · 文字描述图</span><span class="pill rn">14 条读者注</span></div>
+<div class="tags"><span class="pill">流体仿真 · 两相 FLIP</span><span class="pill">ACM 预印本 · 经决定放原图</span><span class="pill rn">14 条读者注</span></div>
 <div class="links"><a class="go" href="papers/pf-flip.html">读精读 →</a><a href="papers/pf-flip.html#w-phi">相场交互图</a><a href="papers/pf-flip.html#repro">复现对照</a><a href="https://ge.in.tum.de/publications/very-large-scale-two-phase-flip/">项目页</a></div>
 </article>
 <article class="paper">
