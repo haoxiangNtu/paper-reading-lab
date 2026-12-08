@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BennuFork 论文精读 · Paper Reading Lab</title>
+<meta name="description" content="arXiv 2612.07080 BennuFork 中文逐节精读：Sprout-and-Graft 协议在开发期并行分叉编码代理会话、用预先登记的配对交错门槛决定嫁接，产出推理时不调用 LLM/VLM 的 RoboDojo 代码策略（seed-2 自测 86.4 / 81.0%）。含全部 17 张 CC BY 4.0 原图、门槛误嫁接率模拟器、榜单口径对照与 12 条读者注。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+.t-sm{min-width:460px}.t-t1{min-width:620px}.t-t2{min-width:640px}.t-t3{min-width:760px}.t-t4{min-width:640px}.t-t5{min-width:720px}.t-t7{min-width:620px}.t-links{min-width:640px}.t-cmp{min-width:720px}
+.t-t3 td,.t-t3 th,.t-t5 td,.t-t5 th,.t-t1 td,.t-t1 th{font-size:12.5px}
+td.num,th.num{text-align:right;font-family:var(--font-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.authors{font-size:14.5px;color:var(--fg);margin:0 0 8px;line-height:1.7}
+.algo{border:1px solid var(--line);border-radius:3px;padding:10px 14px;background:var(--bg2);font-size:13.5px;margin:16px 0;max-width:74ch}
+.algo ol{margin:4px 0;padding-left:2.4em}
+.algo li{margin:2px 0;max-width:none}
+.algo .h{font-family:var(--font-mono);font-size:12.5px;color:var(--muted);margin:0 0 4px}
+.brief{border-left:3px solid var(--line-strong);padding:4px 14px;margin:14px 0;color:var(--fg);font-size:14.5px;max-width:74ch}
+
+.viz-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 14px;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+.viz .cap{margin:0}
+.viz .subcap{font-family:var(--font-mono);font-size:11.5px;color:var(--muted);margin:0}
+.viz-stage{position:relative;margin:8px 0 4px}
+.viz svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.viz-grid{stroke:var(--line);stroke-width:1;opacity:.85}
+.viz-tick{fill:var(--muted);font:11.5px var(--font-mono)}
+.viz-lab{fill:var(--fg);font:12px var(--font-body);font-weight:600}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:13px;color:var(--muted);margin:8px 0}
+.ctl[hidden],.ctl [hidden]{display:none}
+.ctl label{display:inline-flex;align-items:center;gap:6px}
+.ctl input[type=range]{width:120px;accent-color:var(--accent)}
+.ctl .v{font-family:var(--font-mono);font-size:12px;color:var(--fg);min-width:3.5em}
+.seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:3px;overflow:hidden}
+.seg button{background:none;border:0;border-right:1px solid var(--line);color:var(--muted);font:inherit;font-size:12.5px;padding:3px 12px;cursor:pointer;transition:background .15s ease,color .15s ease}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--bg2);color:var(--fg);font-weight:600}
+.readout{font-family:var(--font-mono);font-size:12px;color:var(--muted);margin:8px 0 0;max-width:none;line-height:1.65}
+.viz-tip{position:absolute;z-index:20;pointer-events:none;background:var(--surface);border:1px solid var(--line-strong);border-radius:3px;padding:8px 11px;min-width:200px;max-width:340px;box-shadow:var(--shadow);font-size:12px;line-height:1.55;color:var(--fg)}
+.viz-tip .tip-title{font-weight:600;display:flex;align-items:center;gap:6px;margin-bottom:2px}
+.viz-tip .tip-title i{display:inline-block;width:9px;height:9px;border-radius:1.5px;flex:none}
+.viz-tip .tip-val{font-family:var(--font-mono);font-size:12px}
+.viz-tip .tip-sub{font-size:11px;color:var(--muted);margin-top:1px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><a class="brand" href="../index.html">Paper Reading Lab</a>
+<nav><a href="../index.html#list">论文列表</a><a href="gpt6-astra-embodied.html">GPT-6-Astra</a><a href="robouniverse-10k.html">RoboUniverse-10K</a><a href="https://github.com/haoxiangNtu/paper-reading-lab">GitHub</a></nav></header>
+
+<p class="eyebrow">arXiv 2612.07080v1 · cs.RO · 2026-12-04 · RoboScience 技术报告 · CC BY 4.0 · 论文精读</p>
+<h1>BennuFork：把算力花在开发期，用分叉的编码代理写出推理时不调用大模型的机器人策略</h1>
+<p class="orig">BennuFork: Scaling Agent Forks at Development Time for LLM-Free Robot Policies</p>
+<p class="authors">Zheng Sun*、Ge Wang*、Mingkai Jia*、Ziyue Zhu*†、Rui Zhang、Qiang He、Zhiqi Xiao、Yi Zhong、Quanxing Pan、Ye Tian、Lin Shao‡（* 同等贡献，† 项目负责人，‡ 通讯作者）。论文以 RoboScience 技术报告发布，正文没有列作者单位。</p>
+<div class="meta"><a href="https://embodion.github.io/BennuFork/">项目主页</a><a href="https://arxiv.org/abs/2612.07080">arXiv 摘要</a><a href="https://arxiv.org/pdf/2612.07080v1">PDF</a><a href="https://arxiv.org/html/2612.07080v1">HTML 版</a><a href="https://github.com/Embodion/BennuFork">GitHub 代码</a><span>正文与参考文献到第 23 页，附录 A–E 到第 25 页</span></div>
+
+<div class="callout">
+<p><b>许可与原图。</b>论文在 arXiv 以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 发布，PDF 上没有与之矛盾的版权声明。图 1–17 全部从 arXiv PDF v1 裁切（270 dpi 渲染，只做了裁切和缩放，转成 webp），图注写明出处页码并链接到 arXiv HTML 的同一张图。正文按原文第 1–9 节和附录 A–E 的顺序整理，表 1–5、表 7 的数字照录原文，用自己的话写，不逐字翻译。“读者注”是独立核算或对照代码的结果，不属于论文，页尾有汇总。</p>
+<p><b>代码。</b>官方仓库 <a href="https://github.com/Embodion/BennuFork">Embodion/BennuFork</a>，读的是提交 <code>3b8125e</code>（2026-12-07）。仓库根目录没有 LICENSE 文件，GitHub 也没有识别出许可，所以本页只引文件名和配置键，不复制代码。仓库里是发布的策略包（XPolicyLab 适配器，1,877 个 Python 文件，含 ft7 深度权重和 SAM 权重的下载项），论文说的自我改进框架、代理提示词和完整迭代日志还没有放出来。只读，没有运行。</p>
+</div>
+
+<nav class="toc" id="toc" aria-label="目录">
+<a href="#tldr">摘要与速览</a>
+<a href="#rel">站内关联与对比</a>
+<a href="#s1">1 引言</a>
+<a href="#s2">2 相关工作</a>
+<a href="#s3">3 Sprout-and-Graft</a>
+<a href="#s3-3">3.3 嫁接门槛</a>
+<a href="#w-gate">门槛交互图</a>
+<a href="#s4">4 产物 BennuFork</a>
+<a href="#s5">5 共享资产：RGB 度量深度</a>
+<a href="#s6">6 Real2Sim2Real</a>
+<a href="#s7">7 实验</a>
+<a href="#s7-2">7.2 协议是否有效</a>
+<a href="#s7-3">7.3 技能复用</a>
+<a href="#s7-5">7.5 主结果</a>
+<a href="#w-board">榜单交互图</a>
+<a href="#s8">8 局限</a>
+<a href="#s9">9 结论</a>
+<a href="#app">附录 A–E</a>
+<a href="#code">代码对照</a>
+<a href="#notes" class="rn">读者注汇总（12）</a>
+<a href="#links">链接表</a>
+</nav>
+
+<h2 id="tldr">摘要与速览</h2>
+<p>RoboDojo 榜单上靠前的条目多数在测试时调用大模型，每一步都要付推理费。这篇反过来：让编码代理在开发期把控制器写好，推理时只剩普通代码。开发期的算力怎么花得有效，作者给出一套叫 <b>Sprout-and-Graft</b> 的协议：</p>
+<ul>
+<li><b>主干（trunk）。</b>每个任务由一个长期运行的编码代理会话负责，从读懂任务的成功判据一路做到冻结的、只读官方观测的控制器。</li>
+<li><b>分芽（sprout）。</b>主干卡住时，从它冻结的代码复制出一到两个新会话，给不同的任务书（brief），明确要求把主干的结论（“接触物理极限”“够不着”“深度不够”）当作待检验的假设。</li>
+<li><b>嫁接（graft）。</b>候选只有通过一个在本轮开始前就写好的门槛才能并回主干：在它从没见过的保留布局上，和基线配对、交错、各跑 3 次，总成功数至少多 3，且没有任何布局少 2 次及以上。</li>
+</ul>
+<p>12 轮、约 17,000 个仿真批次下来，147 个分芽里有 31 个被嫁接。冻结后的全部主干组成 <b>BennuFork</b>：按指令路由到 43 个闭环程序，只读官方观测（3 路 RGB、机器人状态、语言指令），推理时不调用任何 LLM/VLM，只在本地跑一个微调过的多视角度量深度模型和 SAM 2.1 / SAM 3。在公开的 seed-2 布局上按官方协议自测，54 个任务变体总分 86.4、成功率 81.0%，高于官方榜单第一名 Q0-Preview 的 74.2 / 68.9%。同一套开发流程也搬到了一台真实双臂机器人上（定性演示）。</p>
+
+<h3>核心数字</h3>
+<div class="tablewrap"><table class="t-sm"><thead><tr><th>指标</th><th>数值</th><th>出处</th></tr></thead><tbody>
+<tr><td>开发规模</td><td>12 轮、147 个分芽、16,942 个批次（其中分芽及其参照臂 10,484 个），18 天，最多 32 张 GPU</td><td>§1、§7.2、图 14</td></tr>
+<tr><td>分芽结局</td><td>嫁接 31、拒绝 56、无候选 35、天花板任务只做“不退化”检查 13、冻结但未评测 8、人工例外合并 4</td><td>图 12</td></tr>
+<tr><td>评测噪声</td><td>同一代码同一布局：第 0 步就有 36%–94% 像素不同；4 次重复的批均分 10 / 43 / 100 / 10</td><td>§7.2、图 11</td></tr>
+<tr><td>深度模型</td><td>DA3 Nested-Giant 多视角分支微调 6 版（ft2–ft7），ft7 训练 120,713 条；头部相机未见布局中位误差 1.42 mm</td><td>§5、表 2</td></tr>
+<tr><td>代码复用</td><td>6,776 个任务代码函数中 36.7% 在别的包里语法树完全相同，21.0% 同名改写，42.3% 独有</td><td>§7.3、图 15</td></tr>
+<tr><td>seed-2 自测</td><td>总分 86.4、成功率 81.0%（2,100 回合）；五组 75.9 / 91.2 / 83.2 / 93.6 / 87.9</td><td>表 5、附录 D</td></tr>
+<tr><td>推理代价</td><td>0 次 LLM/VLM 调用；三视角深度每帧 170–190 ms；策略端峰值显存约 27 GB</td><td>§4、§7.5</td></tr>
+</tbody></table></div>
+
+<h2 id="rel">站内关联与对比</h2>
+<p>站内已经精读过几篇“大模型 / 编码代理 + 机器人”的工作，BennuFork 和它们的区别在于<b>模型出现在什么时候</b>：</p>
+<div class="tablewrap"><table class="t-cmp"><thead><tr><th>维度</th><th>BennuFork（本文）</th><th><a href="gpt6-astra-embodied.html">GPT-6-Astra 具身评测</a></th><th><a href="robouniverse-10k.html">RoboUniverse-10K</a></th><th><a href="real2worlds2real.html">Real2Worlds2Real</a></th></tr></thead><tbody>
+<tr><td>大模型在什么时候用</td><td>只在开发期写代码；测试时 0 次调用</td><td>测试时由 GPT-6-Astra 闭环控制</td><td>测试时编码代理在沙盒里现场写代码</td><td>开发期调度工具建仿真、训策略</td></tr>
+<tr><td>RoboDojo</td><td>seed-2 自测 86.4 / 81.0%（官方协议，非官方评测）</td><td>成功率 81.9%，但步数放宽 10 倍、每任务 5 次，口径不同</td><td>不在 RoboDojo 上评测；相关工作 EmbodiedEvo 与它有共同作者</td><td>不在 RoboDojo 上评测</td></tr>
+<tr><td>算力去向</td><td>约 17,000 个仿真批次 + 未报告的代理调用</td><td>RoboDojo 10× 每回合约 38.6M token</td><td>SFT 约 1,500 H100 小时</td><td>每个任务一次建图与训练</td></tr>
+<tr><td>怎么防“运气好”</td><td>预先登记的配对交错门槛 + 逐布局不退化条款</td><td>附录给出回合数，Wilson 区间由本站补算</td><td>500 题单次尝试、隐藏验证器</td><td>每格 30 次真机</td></tr>
+<tr><td>真机</td><td>11 个任务重建进仿真，3 个端到端上真机，定性</td><td>8 台真机零样本，每任务约 3 次</td><td>Franka 白板画徽标，定性</td><td>真机每格 30 次</td></tr>
+</tbody></table></div>
+<p>本站 <a href="wall-oss-05.html#w10-rd">WALL-OSS-0.5 页的 RoboDojo 榜单分析</a>（2026-11-24 抓取）记录了榜单规则和当时的排名，可以和本文表 5 对照着看，见<a href="#n3">读者注 3</a>和<a href="#n8">读者注 8</a>。</p>
+
+<figure class="pfig" id="fig1">
+<img src="bennufork/fig1.webp" width="1600" height="517" alt="图 1：Sprout-and-Graft 四格示意，局部打磨、分芽、嫁接与无代理推理">
+<figcaption><span class="lab"><span>图 1 · 原文第 1 页 · Sun 等，CC BY 4.0，只做了裁切</span><a href="https://arxiv.org/html/2612.07080v1#S0.F1">看原图 ↗</a></span>四格分别是：(1) 局部打磨，同一个代理反复小改同一种做法，卡在局部最优；(2) 分芽，多个代理并行试不同策略，用同一组测试对比；(3) 嫁接，通过预先登记门槛的候选并入可复用技能，跨技能包有 36.7% 的任务代码函数语法树完全相同；(4) 无代理推理，策略直接以代码运行，0 次 LLM 调用。</figcaption>
+</figure>
+
+<h2 id="s1"><span class="no">1</span>引言</h2>
+<p>编码代理写出的机器人控制器已经能在 RoboDojo 上竞争，但多数强条目在测试时仍然把大模型留在回路里（图 2b）。作者问：如果把这部分算力全部挪到开发期、去增加每个任务上工作的代理数量，推理时只留代码，会怎样？</p>
+<p>最自然的做法是每个任务交给一个长期迭代的编码代理。作者观察了几十条这样的迭代线、跑了几周，发现它们停滞的原因更多是<b>视角不够</b>而不是编码能力不够：代理一直在打磨自己最初的做法，每次尝试只是上一次的小变体；一旦某类失败修不好，解释就固化成结论（“接触物理”“够不着”“深度极限”），代理就不再去查。好几个这样的结论后来证明是错的：投币任务的主干把 88 次失败中的 82 次归为亚毫米级接触物理，一个新会话重读同一份日志，发现原因是夹取点偏离中心（§7.2）。人类团队的老办法是请新人、让几组人并行试不同方案、留下有效的；在自动科研代理里，分叉成新上下文的轨迹也被证明能跳出“想法盆地”。</p>
+<p>放到机器人上还有第二个问题：<b>评测噪声</b>。同一份代码跑两次，第一个动作之前就有 36%–94% 的像素不同；一个程序在同样三个布局上重复四次，批均分是 10、43、100、10。如果每个并行代理自己评判自己的改动，扩大探索只会同时放大假阳性。所以并行探索需要一个探索者无法影响的裁判。</p>
+<p>Sprout-and-Graft 把两件事合在一起：新代理的发散探索，和事先固定的测试做收敛选择（图 3）。分叉到新上下文本身不是新东西，作者加的是：(i) 任务书明确要求挑战现任主干的结论；(ii) 在任何结果出现之前就封存的裁判。协议刻意保守：147 个分芽只有 31 个通过门槛；其中一个被拒的分芽比基线多赢 6 回合，却让一个布局从 3/3 掉到 1/3，被逐布局条款拦下。</p>
+
+<figure class="pfig" id="fig2">
+<img src="bennufork/fig2.webp" width="1600" height="840" alt="图 2：BennuFork 一览，左为五个能力组的雷达图，右为总分山峰图">
+<figcaption><span class="lab"><span>图 2 · 原文第 2 页 · Sun 等，CC BY 4.0，只做了裁切</span><a href="https://arxiv.org/html/2612.07080v1#S1.F2">看原图 ↗</a></span>(a) BennuFork（†，非官方评测）和官方榜单前五个条目在五个能力组上的得分与成功率（各轴刻度不同）。(b) BennuFork 与官方前八名的总分：六边形标 AGENT 的是测试时调用 LLM/VLM 的智能体，圆点是测试时运行网络的模型；只有 BennuFork 是 0 次 LLM 调用。图中 GO-3 Nano 和 WorldScape-R²SI 标为 AGENT，和 §2 的说法不一致，见<a href="#n3">读者注 3</a>。</figcaption>
+</figure>
+
+<figure class="pfig" id="fig3">
+<img src="bennufork/fig3.webp" width="1600" height="616" alt="图 3：叠衣任务上的 Sprout-and-Graft 四步：主干、分芽、嫁接门槛、部署">
+<figcaption><span class="lab"><span>图 3 · 原文第 3 页 · Sun 等，CC BY 4.0，只做了裁切</span><a href="https://arxiv.org/html/2612.07080v1#S1.F3">看原图 ↗</a></span>以叠衣服为例：① 主干会话负责从成功判据做到冻结的、只读观测的控制器，每个修复都放在默认关闭的开关后面；② 卡住时协调者在冻结代码的副本上启动新会话，各自独占一个仿真器，分芽 a 攻最大的失败类，分芽 b 换一种策略，两者都把主干的结论当假设；③ 每个冻结候选与基线配置在保留布局上各跑 3 次，配对增益 δ ≥ 3 且没有布局少 2 次及以上才嫁接（这个任务第 6 轮的真实结果是 29/30 对 24/30，+5，最差布局 0）；④ 冻结的主干作为 BennuFork 发布，不调用 LLM 或 VLM。</figcaption>
+</figure>
+
+<p><b>四项贡献：</b>(1) 用代理分叉在开发期扩展算力，用互补任务书的新会话打破代理的惯性（§3）；(2) 事先固定的裁判：预先登记、配对、交错，加逐布局不退化条款，依据是实测的渲染不确定性、同代码的大幅波动和回合位置效应（§7.2）；(3) BennuFork，覆盖 RoboDojo 全部 54 个任务变体、推理时不调用 LLM/VLM 的策略，配一个各任务线共同训练的纯 RGB 多视角度量深度模型（§4、§5）；(4) Real2Sim2Real，把同一套开发流程搬到真实双臂机器人（§6、§7.4）。</p>
+
+<h2 id="s2"><span class="no">2</span>相关工作</h2>
+<figure class="pfig" id="fig4">
+<img src="bennufork/fig4.webp" width="1600" height="374" alt="图 4：三类方法在运行时模型所处的位置">
+<figcaption><span class="lab"><span>图 4 · 原文第 4 页 · Sun 等，CC BY 4.0，只做了裁切</span><a href="https://arxiv.org/html/2612.07080v1#S2.F4">看原图 ↗</a></span>运行时模型在哪里：学习式策略（VLA、WAM）每一步都跑一个大网络；模型在回路中的智能体每回合多次调用前沿模型；Sprout-and-Graft 的编码代理只在开发期工作，机器人运行它们留下的冻结代码。</figcaption>
+</figure>
+<p><b>学习式通用策略。</b>VLA 和世界动作模型用训练好的权重把观测映射成动作。作者列举 RoboDojo 上最强的学习式条目有 GO-3 Nano Preview、WorldScape 和 VPP2（把视频预测先验迁移到动作生成）。BennuFork 不训练策略，唯一学习的部件是感知模型。</p>
+<p><b>模型在回路中的智能体。</b>RoboDawn 让 VLM 闭环下发离散运动指令；PyRUA-Lean 让 GPT-6 Astra 把原语组合成可本地检查和重试的 Python 单元，在提高成功率的同时减少 token；URAI 和 HexaShell 把工作分给写工具的编程代理和调用工具的执行代理，HexaShell 的优化器在每次失败后重写工具，工具还会跨视角三角化位置。这些方法都在测试时由模型做决定。</p>
+<p><b>自我改进的代理。</b>让代理改进自己的控制器（运行、读失败、改代码、再运行）是递归自我改进（RSI）最简单的物理形态。EmbodiedEvo 在每个任务一个练习场景里把物理反馈蒸馏成技能和教训，测试时冻结；PhysicalRSI 让 System-2 模型重写自己的 System-1 外壳并按实际表现挑选；PhysEvo 加了一个修改工具和自身诊断的元代理；RoboDoctor 保存关联的经验记录；RoboHarn-Evo 演化层级物理知识；RAX 扩展在线探索并把代理编译成代码；RESET 从一次示范重建一个经过验证的仿真世界来跨形态自我改进（与本文第一作者相同）。最接近本文门槛的是 Recursia，用配对选择和回归检查来推进共享的可执行栈。Sprout-and-Graft 的不同在于严格性放在哪里：探索单位是拥有独立代码副本的独立会话，接受单位是在探索者没见过的布局上预先登记的配对测试，带逐布局条款和交错，后两者是噪声测量逼出来的。</p>
+<p><b>跳出想法盆地。</b>Fork-and-Flush 发现自动科研代理的独立运行会停在不同的“想法盆地”里，定期分叉成新上下文的并行轨迹、从最高分继续可以跳出。作者不声称并行的新上下文探索是新的，区别在于：那篇按代理能看到的评测取最高分，而机器人仿真噪声大到最高分常常只是运气。所以本文加了事先固定的选择规则、针对主干结论的任务书、让多个被接受的改动可以叠加的默认关闭开关、几十条任务线的协调，以及测试时不含模型的部署。</p>
+<p><b>代码即策略。</b>“具身图灵机”主张测试时不含模型的纯代码策略，BennuFork 是这一立场在 RoboDojo 官方无深度配置下的一个实例。评测通过 XPolicyLab 策略标准接入 RoboDojo。</p>
+
+<h2 id="s3"><span class="no">3</span>Sprout-and-Graft</h2>
+<figure class="pfig" id="fig5">
+<img src="bennufork/fig5.webp" width="1600" height="751" alt="图 5：两个飞轮：分芽-嫁接与深度模型">
+<figcaption><span class="lab"><span>图 5 · 原文第 6 页 · Sun 等，CC BY 4.0，只做了裁切</span><a href="https://arxiv.org/html/2612.07080v1#S3.F5">看原图 ↗</a></span>两个飞轮。左：新分芽 a、b 改造冻结的主干，只有通过配对门槛的候选被嫁接。右：共享深度模型用各任务线自己失败时的帧来微调，改进后的深度模型再回馈给每条主干。</figcaption>
+</figure>
+<p>协议分两半：被要求怀疑主干的新代理做发散探索，探索者影响不了的裁判做收敛选择。裁判必须在任何结果出现前固定，因为同一份代码在仿真里跑两次可能差几十分。</p>
+<p>全文用三类布局：<b>开发布局</b>供主干和分芽搭建、调试；<b>保留布局</b>只给嫁接门槛用，任何分芽都看不到；<b>留出布局</b>只用来报告最终结果，不进入开发也不进入门槛。所有控制器都由编码代理会话编写和修改，每个会话有自己的终端、文件系统和共享集群的 shell 权限。人只设定目标、批准代理上报的少数决定（例如打开一组保留布局、在门槛之外合并），以及叫停任务线，不写控制器代码。</p>
+
+<h3 id="s3-1"><span class="no">3.1</span>主干</h3>
+<p>每个任务（或一个基础任务加它的随机化变体）由一个长期会话负责，经过六个阶段：(1) 读基准代码里的成功判据和部分得分规则，跑一个什么都不做的回合；(2) 写一个读仿真状态的参考控制器，看机器人到底能不能完成，这个版本永不提交，上限太低就提前停线；(3) 把每一处状态读取换成从官方观测做感知，配一个资产门禁，运行时碰到未声明文件的批次一律作废；(4) 把仿真深度换成共享深度模型（§5），这是唯一可提交的配置；(5) 一次修一个失败，每个修复放在新的默认关闭开关后面，必须在和当前配置的配对 A/B 里赢；(6) 冻结：给代码打包校验清单和深度权重哈希，写交接文档，记录结果、已知局限和被拒的开关。事先写好的停止规则会终止一直达不到目标的任务线。</p>
+
+<h3 id="s3-2"><span class="no">3.2</span>分芽</h3>
+<div class="algo"><p class="h">算法 1 · 一轮 Sprout-and-Graft（协调者视角）</p><ol>
+<li>任何分芽开始前，为每个卡住的任务 t 把保留布局 R<sub>t</sub>、重复次数 k 和门槛（式 1）写入文件；</li>
+<li>对每个卡住的任务并行：在冻结主干 c<sub>0</sub> 的副本上新建分芽会话 a、b（任务书不同、互不协调）；</li>
+<li>每个分芽只在 R<sub>t</sub> 之外的布局上探索，最后冻结一个所有开关都显式写出的候选 c；</li>
+<li>对每个冻结候选：在 R<sub>t</sub> 上跑 c<sub>0</sub> 和 c，k = 3 次，交错、同一顺序、轮流先跑；</li>
+<li>式 (1) 成立则把 c 嫁接进主干并在留出布局上确认；否则保留分芽的发现、丢弃它的代码。</li>
+</ol></div>
+<p>任务线卡住时协调者为它开一轮：把主干冻结的包复制到一两个新目录、记录哈希，在每个目录里启动一个新会话并发一份任务书（附录 C）。后期每个任务的两个分芽分工不同：a 攻剩下最大的失败类，b 试一种不同的策略，互不协调。每个分芽在非保留布局上探索固定时长（3–6 小时）。任务书明确三件事：主干的结论（“已关闭”“物理极限”“不可行”）是要重新检验的假设；每个新行为放在自己的默认关闭开关后面，起始配置与主干逐字节相同；“没有比起点更好”也是可以接受的结果。分芽最后冻结一个候选：两臂完整的开关串、带主机和终止步的逐布局配对结果、前后失败类，以及放弃了什么、为什么。</p>
+
+<h3 id="s3-3"><span class="no">3.3</span>嫁接</h3>
+<p>每轮开始前，协调者为每个任务写下一组任何分芽都不能跑的保留布局、重复次数和采纳规则。分芽冻结后，它在同一时间窗口内交错运行起始臂和候选臂，批次顺序相同，轮流先跑，再用脚本从回合日志打分。设任务 t 的保留布局集为 R<sub>t</sub>，s<sub>ℓ</sub>(·) 是布局 ℓ 在各次重复中的成功数，候选 c 在满足下式时取代起点 c<sub>0</sub>：</p>
+<div class="eq"><div class="m">\[ \Delta=\sum_{\ell\in R_t}\big[s_\ell(c)-s_\ell(c_0)\big]\ \ge\ 3 \quad\text{且}\quad \min_{\ell\in R_t}\big[s_\ell(c)-s_\ell(c_0)\big]\ >\ -2 \]</div><span class="no">(1)</span></div>
+<p>第二个条件区分稳健的改进和此消彼长的交换：靠弄坏一个布局在多数布局上赢的候选会被拒绝。嫁接后的候选还要在留出布局上再确认一次才进入提交包，门槛略低（Δ ≥ 2），因为这些布局不是按目标失败挑的。早期几轮用过别的预先登记规则（逐布局均值的 Wilcoxon 符号秩检验、配对回合的精确 McNemar 检验），但一轮的规则在看到结果后从未改过。</p>
+
+<h3 id="s3-4"><span class="no">3.4</span>协调与基础设施</h3>
+<p>一个协调者会话每 15 分钟巡查一次集群：检查调度器是否存活、看各主机的批次和各任务线的队列、催促空闲的任务线、复核每条线结论背后的统计、把一条线发现的教训提升到所有线都读的共享任务书里，只有改变“允许做什么”的决定才上报给人。一个调度器服务三到四台各 8 张 GPU 的主机，每张 GPU 两个作业槽；空闲 GPU 借给其他线，同级分芽公平轮转。每次最多入队三个布局的批次；调度器在每次运行中记录代码指纹、启动前跑资产门禁，并拒绝任何没有协调者确认标签的封存种子作业。批次只能通过启动时记录的进程号停止，起因是一次按名字模式的 kill 误杀了另一条线的批次。</p>
+
+<h3 id="s3-5"><span class="no">3.5</span>每条规则都对应一次事故</h3>
+<h4>表 1 · Sprout-and-Graft 的主要规则和引出它的事故（<a href="https://arxiv.org/html/2612.07080v1#S3.T1">看原表 ↗</a>；完整列表见附录 A）</h4>
+<div class="tablewrap"><table class="t-t1"><thead><tr><th>规则</th><th>事故</th></tr></thead><tbody>
+<tr><td>每个布局重复多次；逐布局比较</td><td>同一份代码同样布局：批均分 10 / 43 / 100 / 10</td></tr>
+<tr><td>同一窗口、交错、同一批次顺序</td><td>存档的基线得 3/4，和候选同跑时同一代码得 0/4；一个布局作为第 1 回合通过，作为第 2 回合失败</td></tr>
+<tr><td>两臂把每个开关都写出来</td><td>一臂依赖默认值，两臂实际跑的是同一份代码，结果被报成“无退化”</td></tr>
+<tr><td>确认开关确实触发了</td><td>好几个开关从未触发，它们的 A/B 什么也没测</td></tr>
+<tr><td>按分数而不是按道理接受</td><td>投币任务里一个真实的 bug 修复得 74.3，对照 84.3</td></tr>
+<tr><td>不看中间合计；看过之后不加轮次</td><td>插钥匙在部分布局上读数 0.12，布局跑全后是 0.25</td></tr>
+<tr><td>保留集和留出集只用一次</td><td>在“干净”集里发现了已经进入深度训练集的布局</td></tr>
+<tr><td>常数只能来自可观测量</td><td>两条线试图用仿真真值拟合常数</td></tr>
+</tbody></table></div>
+
+<div class="viz" id="w-gate">
+<div class="viz-head">
+<p class="cap">交互图 · 嫁接门槛：第 6 轮的 12 个候选与门槛的接受概率</p>
+<span class="subcap">左视图照录附录 B 表 7；右视图为独立二项噪声模型的蒙特卡洛</span>
+</div>
+<div class="ctl">
+<span class="seg" id="gate-mode" role="group" aria-label="视图切换"><button data-v="r6" aria-pressed="true">第 6 轮 12 个候选</button><button data-v="sim" aria-pressed="false">门槛接受概率模拟</button></span>
+<span><span class="seg" id="gate-rule" role="group" aria-label="规则切换"><button data-v="full" aria-pressed="true">完整规则</button><button data-v="margin" aria-pressed="false">只看 Δ ≥ 3</button></span></span>
+</div>
+<div class="ctl" id="gate-sim-ctl" hidden>
+<label>保留布局数 <input type="range" id="sim-L" min="4" max="16" step="1" value="10"><span class="v" id="sim-L-v"></span></label>
+<label>基线成功率 <input type="range" id="sim-p" min="10" max="95" step="5" value="60"><span class="v" id="sim-p-v"></span></label>
+<label>每布局重复 <input type="range" id="sim-k" min="1" max="6" step="1" value="3"><span class="v" id="sim-k-v"></span></label>
+</div>
+<div class="viz-stage">
+<svg id="gate-svg" viewBox="0 0 720 352" role="img" aria-label="嫁接门槛交互图"></svg>
+<div class="viz-tip" id="gate-tip" hidden></div>
+</div>
+<p class="readout" id="gate-out"></p>
+</div>
+
+<h2 id="s4"><span class="no">4</span>产物：BennuFork</h2>
+<p>所有主干冻结后剩下的就是 BennuFork。它遵循 XPolicyLab 标准，<code>env_cfg=arx_x5</code>，末端位姿动作。</p>
+<p><b>输入和约束。</b>每一步策略收到指令、三张 RGB 图（头部和两个腕部）和机器人状态（关节角、末端位姿、夹爪指令的回显）。配置里没有深度图，也没有相机矩阵。<code>task_name</code>、<code>seed</code> 和其他基准标识在代理看到配置之前就被删掉。策略不读仿真状态和物体资产；开发期间每个只用观测的批次都通过了运行时文件访问门禁。</p>
+<p><b>路由。</b>第一帧时，路由器把规范化后的指令和 43 个已登记能力的指令模式匹配，选中的程序一直用到复位。只有一个活动两种程序共用同一指令、但场景条件不同：干净桌面上推 T 形块，和换了纹理、有干扰物的桌面上推 T 形块，这时再加一个头部图像的固定检测（纯桌面像素比例和边缘密度）。其他随机化变体都跑和基础任务相同的程序。路由器是 75 行 Python，没有学习部件。</p>
+<figure class="pfig" id="fig6">
+<img src="bennufork/fig6.webp" width="1085" height="801" alt="图 6：不用 LLM/VLM 的感知：头部 RGB、数字卡片俯视、度量深度和桌面高度图">
+<figcaption><span class="lab"><span>图 6 · 原文第 9 页 · Sun 等，CC BY 4.0，只做了裁切</span><a href="https://arxiv.org/html/2612.07080v1#S4.F6">看原图 ↗</a></span>发布包一个 seed-2 回合里的感知：(a) 官方头部图像；(b) 四块数字卡片在模型深度里被分割成高出桌面 1–3.5 cm 的薄物体，矫正到度量俯视图后和渲染的数字模板比轮廓；(c) 只用 RGB 和末端位姿算出的度量深度；(d) 用重算的相机把桌面区域反投影，按离桌面的高度上色。</figcaption>
+</figure>
+<p><b>程序库。</b>每个能力是一个闭环程序，在独立进程里用固定版本的解释器运行；发布包有 38 个程序包。虽然由不同会话为不同活动编写，它们收敛到相同的结构：(1) 从图像测出显式的、以物体为中心的任务状态（位置、朝向、哪个槽已填、序列进行到哪一步），不会变的锁定（如桌面平面），会变的反复测；(2) 分阶段控制：接近、对齐、执行、撤回，几何目标来自上述状态；(3) 每阶段后带有限重试的检查（夹爪有没有夹住物体、物体动了没有、手臂自己是否挡在视野里），检查反复失败就走固定兜底；(4) 开发中加入的每个行为都有命名开关，值固定为它在自己的配对测试里胜出的那一个。</p>
+<p><b>感知栈。</b>策略 GPU 上跑三个本地模型：自研度量深度模型（§5）、SAM 2.1、用于文本提示分割的 SAM 3。相机内外参由机器人描述文件里的公开常数和当前末端位姿重算，和仿真器矩阵相差在 5 × 10<sup>−7</sup> 以内。3D 位置来自深度反投影（图 6），两台相机都看到物体时再用三角化交叉检查。策略端每台服务器峰值显存约 27 GB。</p>
+<div class="note" id="n4"><span class="lab">读者注 4 · 能力数、程序包数和路由行数，论文前后与仓库各不相同</span><p>论文 §4 写“43 个已登记能力”“发布包有 38 个程序包”“路由器 75 行”；§7.3 写“54 个变体经 44 个能力路由到 43 个代码包”；图 3 写“43 个程序之一”，图 15 列了 43 个包。仓库提交 <code>3b8125e</code> 里，<code>policy/BennuFork/configs/capability_memory.json</code> 有 45 个能力条目，<code>policy/BennuFork/skills/</code> 下有 44 个技能目录（另有 <code>depth_client_sdk</code>，比图 15 多一个 <code>mug_hanging_cluttered</code>），路由文件 <code>selector.py</code> 115 行（含文档字符串和注释）。仓库比论文晚三天，可能后来加了挂杯子随机变体的独立程序。数字本身对结论没有影响，但“38 个包”与“43 个包”在论文内部就对不上。</p></div>
+
+<h2 id="s5"><span class="no">5</span>共享资产：纯 RGB 的度量深度</h2>
+<p>榜单配置既不给深度也不给相机矩阵，可多数程序需要厘米级的 3D 位置，插入类任务需要毫米级。单目基础模型开箱即用达不到（表 2），这和 HexaShell 观察到“现成深度网络在 RoboDojo 上不如三角化”一致。所以作者把深度当成所有任务线一起改进的共享资产。</p>
+<h4>表 2 · 零样本深度模型在任务线 750 张头部帧上的表现（中位绝对误差 mm，<a href="https://arxiv.org/html/2612.07080v1#S5.T2">看原表 ↗</a>）</h4>
+<div class="tablewrap"><table class="t-t2"><thead><tr><th>模型</th><th class="num">原始</th><th class="num">逐帧仿射拟合</th><th class="num">仿射拟合，物体区域</th><th class="num">ms / 帧</th></tr></thead><tbody>
+<tr><td>DA3 Nested-Giant（3 个带位姿视角）</td><td class="num best">67.6</td><td class="num best">9.1</td><td class="num best">26.2</td><td class="num">188</td></tr>
+<tr><td>DA3 Large（3 个带位姿视角）</td><td class="num">68.9</td><td class="num">19.2</td><td class="num">41.5</td><td class="num">131</td></tr>
+<tr><td>VGGT-Omega（3 视角，尺度未定）</td><td class="num">149.0</td><td class="num">10.5</td><td class="num">42.1</td><td class="num">164</td></tr>
+<tr><td>DA3 Metric-Large（逐视角）</td><td class="num">156.6</td><td class="num">17.9</td><td class="num">38.2</td><td class="num">158</td></tr>
+<tr><td>MoGe-2 ViT-L（逐视角）</td><td class="num">446.9</td><td class="num">10.8</td><td class="num">38.9</td><td class="num">198</td></tr>
+</tbody></table></div>
+<p class="tcap">“原始”是模型自己的度量输出，“仿射拟合”是逐帧对真值做仿射拟合之后（对模型有利）。照录原文。微调后的模型不需要拟合：两种模型都有预测的 38 帧上，逐帧中位误差从零样本 DA3 Nested-Giant 原始输出的 21.2 mm 降到 3.7 mm，发布的 ft7 在未见的 seed-1 布局上头部相机为 1.42 mm。</p>
+<p><b>模型。</b>在仿真 RGB-D 帧上微调 Depth Anything 3 Nested-Giant 的多视角（any-view）分支。输入是三张 RGB 和它们的相机位姿（由公开相机常数和当前末端位姿算出，§4）。度量尺度来自把预测的相机中心对齐到三个已知相机位置（Sim(3) 拟合），不需要标定桌面。输出和仿真深度格式相同，所以在仿真深度上开发的程序不改一行就能跑在模型深度上。三视角一帧在单 GPU bf16 下 170–190 ms。</p>
+<p><b>各任务线回收自己的失败。</b>训练集经过六个版本（ft2–ft7）。除了全部 54 个变体的探索帧，每条任务线还回收并提交自己失败场景的帧：手持瓶子、细杆、钥匙孔、插座和投币口的特写、篮子把手、盘子和相邻物体。ft7 用 120,713 条数据训练，带区域加权损失（凹面内部 ×2、底部边缘 ×1.5、边缘 ×2.5），分辨率 644 × 476，只用 seed-0 布局和 seed-1 的布局 0–7。新版本只有在某任务上配对的物体误差差值在 90% 置信度下不更差时才替换上一版；在某任务上退化的版本不强加给那条线。这还是嫁接门槛，只是作用对象从程序换成了共享模型。</p>
+<figure class="pfig" id="fig7">
+<img src="bennufork/fig7.webp" width="1600" height="1003" alt="图 7：零样本与微调深度在同一批头部帧上的对比和误差图">
+<figcaption><span class="lab"><span>图 7 · 原文第 11 页 · Sun 等，CC BY 4.0，只做了裁切</span><a href="https://arxiv.org/html/2612.07080v1#S5.F7">看原图 ↗</a></span>插钥匙、笔筒、倒球入瓶、模仿排序四行，每行依次是头部 RGB、零样本 DA3-Giant、微调模型（ft2）、仿真真值，以及两种模型的误差图（截断在 30 mm）。零样本模型逐帧中位误差 12–32 mm，微调模型除物体边界和远处墙面外都在约 2 mm 以内。</figcaption>
+</figure>
+<figure class="pfig" id="fig8">
+<img src="bennufork/fig8.webp" width="912" height="521" alt="图 8：各版本深度模型按物体类别的高度误差热力表">
+<figcaption><span class="lab"><span>图 8 · 原文第 11 页 · Sun 等，CC BY 4.0，只做了裁切</span><a href="https://arxiv.org/html/2612.07080v1#S5.F8">看原图 ↗</a></span>头部相机物体高度的中位绝对误差，按物体类别、在同一批 seed-1 物体上比较 ft3 到 ft7。全部物体从 3.9 mm 降到 2.8 mm；细高物体（4.3 → 3.0）进步最多，凹面物体（碗、盘，7.1 → 4.8）和扁平物体（5.1 → 4.2）仍然最难。</figcaption>
+</figure>
+<p><b>深度仍然限制成功的地方。</b>平均误差会掩盖真正要命的失败。为了把深度的影响和渲染图像的影响分开（榜单渲染器和产生仿真深度的渲染器略有不同），作者用同一个程序跑三种组合：ft7 加官方图像、ft7 加与仿真深度一起渲染的图像、仿真深度本身。按图像从传送带取物：前两种分别 9/35 和 6/35；插钥匙：2/20、5/20、12/20。所以原因不在渲染图像，差距在深度本身。传送带任务上 ft7 在单帧里把扁平干扰物量高了，程序锁定了错误的物体；插钥匙的毫米级公差低于模型能稳定给出的精度。多帧融合和改变锁定时机都没有补上，两条线带着写明的局限冻结。</p>
+<div class="note" id="n9"><span class="lab">读者注 9 · 深度诊断用的是难布局，而且只有插钥匙有第三档</span><p>“差距在深度本身”这个结论只有插钥匙有完整的三档对照（2/20 → 5/20 → 12/20）；传送带任务只给了前两档（9/35、6/35），换成仿真深度后能到多少没有报告。另外这些诊断集的成功率远低于附录 D 的 seed-2 自测：按图像取物 9/35 = 26%，而自测 70%；插钥匙 2/20 = 10%，而自测 82%。诊断集应当是特意挑出的失败布局，数字只能说明“在这些布局上深度是瓶颈”，不能外推成任务整体的深度损失。</p></div>
+
+<h2 id="s6"><span class="no">6</span>Real2Sim2Real：把循环搬到真机</h2>
+<p>作者在自己的双臂平台上重建了 11 个 RoboDojo 任务：ARX AC-one 上半身配两条 X5 机械臂、头部一台 D435i、两个腕部 D405。编码代理在这个平台的仿真器（而不是基准的仿真器）里迭代控制器，循环分四步（图 9），图 10 是其中三个任务在仿真和真机上的样子。</p>
+<figure class="pfig" id="fig9">
+<img src="bennufork/fig9.webp" width="1600" height="464" alt="图 9：Real2Sim2Real 四步：一次示范、重建世界、代理迭代、冻结控制器上真机">
+<figcaption><span class="lab"><span>图 9 · 原文第 12 页 · Sun 等，CC BY 4.0，只做了裁切</span><a href="https://arxiv.org/html/2612.07080v1#S6.F9">看原图 ↗</a></span>① 在真实平台上手把手做一次示范，记录关节和 RGB-D；② 重建的仿真世界叠在示范图像上核对是否吻合，标定和几何在示范上拟合，打分器冻结；③ 编码代理在真机的限制下迭代控制器，只在加扰动的留出布局上采纳；④ 冻结的控制器带哈希固定，依次只跑感知、驱动仿真臂、驱动真实臂，真机失败作为新的扰动项和检查回流到仿真。</figcaption>
+</figure>
+<p><b>真到仿。</b>任务世界由一次手把手示范搭建；没有示范时，用 RoboDojo 的任务定义加上实测的真实物体尺寸。标定在示范本身上拟合：把头部深度和在记录关节角下渲染的机器人对齐后，头部相机残差从 15.1 mm 降到 1.8 mm。物体几何来自示范的 RGB-D 而不是尺子，任务打分器在任何练习运行之前冻结。</p>
+<figure class="pfig" id="fig10">
+<img src="bennufork/fig10.webp" width="1600" height="936" alt="图 10：叠碗、插试管、分类物体三个任务的重建仿真世界与真机首末帧">
+<figcaption><span class="lab"><span>图 10 · 原文第 12 页 · Sun 等，CC BY 4.0，只做了裁切</span><a href="https://arxiv.org/html/2612.07080v1#S6.F10">看原图 ↗</a></span>每行依次是从真实场景重建的仿真世界、冻结控制器一个真机回合的头部相机首帧和末帧：叠三个碗、把离心管插进试管架（末帧取自腕部相机，可以看到管子进入架孔）、把方块和管子分到两个托盘。</figcaption>
+</figure>
+<p><b>在真机的限制内迭代。</b>仿真器强制执行真实关节限位、0.35 rad/s 的速度上限、指尖安全盒和桌面地板，违反任何一项该回合记 0 分。和 Sprout-and-Graft 一样，每个任务由一个代理会话负责，版本只在加扰动的留出布局上采纳，扰动覆盖标定拟合后剩下的误差（头部位姿 1°/8 mm、夹爪开口 ±5 mm、物体尺寸 ±3%、桌面高度 ±4 mm）。</p>
+<p><b>仿到真。</b>冻结的控制器以哈希固定的包发布，分三阶段启动：只跑感知；用实时相机驱动仿真臂；最后驱动真实臂，操作员守在电源开关旁。共享安全层拦截任何超限指令。</p>
+<p><b>真机失败回流仿真。</b>真机失败改的是仿真器，不是机器人端代码。物体分类里约 1 cm 的系统性抓取偏差，让扰动集加入了深度尺度、逐物体和臂坐标系误差；真实光照下找不到管帽的颜色阈值换成了文本提示分割；规划停顿 50–85 s，于是换了一个快约 12 倍、所有规划决策不变的逆运动学求解器。</p>
+
+<h2 id="s7"><span class="no">7</span>实验</h2>
+<h3 id="s7-1"><span class="no">7.1</span>协议</h3>
+<p>RoboDojo 对每个任务给成功判定和进度分；榜单先在五个能力组内对任务取平均（随机化变体与基础任务合并），再对五组取平均。官方数字来自一个隐藏种子，每任务 50 个布局。开发用了种子 0 和 1 的公开布局，报告这些会高估，所以作者改报<b>公开 seed-2 布局上按官方协议的自测</b>：每个独立任务取前 50 个布局，每个泛化任务取前 25 个标准布局加 25 个随机化布局，共 2,100 回合，每布局一回合，用官方汇总脚本合计。所有运行都通过官方评测入口使用发布包，<code>arx_x5</code>、末端位姿动作、ft7 深度，环境里没有 API 凭据；一次故意设置了凭据的冒烟测试记录到 0 次 API 调用和 0 个外连。seed 2 并不严格留出：发布前最后几轮，有少数候选是在 seed-2 布局上配对运行后采纳的，这些任务的自测可能略偏乐观；隐藏的官方种子作者从未拿到。逐任务数字约有 ±10 分噪声，组均值和总均值才有意义。</p>
+<div class="note" id="n7"><span class="lab">读者注 7 · seed-2 自测和官方评测的三处差别</span><p>(1) <b>不是盲测</b>：论文自己承认最后几轮有候选在 seed-2 布局上配对后采纳，但没有列出是哪些任务、几个候选。(2) <b>种子数</b>：官方汇总脚本的表头写“126 = 42 tasks × 3 seeds”（见 <code>policy/BennuFork/SUBMISSION.md</code> 里贴出的输出），本站 WALL-OSS-0.5 页记录的官方规则也是每任务 50 回合 × 3 个种子；自测只覆盖其中一个公开种子，汇总表里进度一栏是 33.3%（42/126）。(3) <b>布局替补</b>：SUBMISSION.md 说被 PhysX 监视器放弃的布局按顺序换成下一个（“as the seed manager does”），论文正文没提这一步。按官方 seed manager 的做法这是合规的，但说明 2,100 回合并不总是“前 50 个布局”。</p></div>
+
+<h3 id="s7-2"><span class="no">7.2</span>Sprout-and-Graft 有用吗</h3>
+<p><b>为什么裁判要事先固定。</b>分芽会产生很多候选想法，难的是分辨哪些是真的。本节量化机器人仿真有多容易骗过这种判断。本节所有数字都来自代码、覆盖参数、布局列表、布局顺序和 GPU 主机完全相同的运行。</p>
+<p><b>渲染不确定。</b>图 11a、b 比较了两次这样的运行第 0 步的头部图像：差值很小但几乎处处都有，比较的 12 帧里有 36%–94% 的像素不同。经过感知传播，估计的槽位中心移动 0.03–0.93 mm，钥匙轴向偏 0.12–0.43°。单凭这些不足以翻转一个回合，但接触物理和贴近阈值的决策会把它放大。深度模型不是来源：相同输入调用两次逐位相同。</p>
+<figure class="pfig" id="fig11">
+<img src="bennufork/fig11.webp" width="1600" height="1016" alt="图 11：相同输入不同结果：两次运行的像素差、插钥匙四次重复、投币六轮">
+<figcaption><span class="lab"><span>图 11 · 原文第 14 页 · Sun 等，CC BY 4.0，只做了裁切</span><a href="https://arxiv.org/html/2612.07080v1#S7.F11">看原图 ↗</a></span>(a, b) 代码、覆盖、布局、顺序和设备都相同的两次运行，第一个动作前保存的帧在三台相机的 12 帧里有 36%–94% 的像素不同（每通道平均绝对差 0.31–3.94），多数是反光表面的稀疏斑点，但有些布局在工作区内也不同。(c) 一个插入程序在同样三个布局上重复四次：批均分 10、43、100、10。(d) 一个投币程序在同样的 seed-1 布局上跑六轮：60.0 到 88.6。</figcaption>
+</figure>
+<p><b>结果能差几十分。</b>一个插入程序在同样三个布局上跑四次，批均分 10、43、100、10（图 11c）；两次都“必败”的布局，四次里也能成功一次。一个投币程序六轮在 60.0–88.6 之间（图 11d）；一个插钥匙版本在四个布局上三次相同的模型深度运行得 78.8、36.2、57.5：一个布局次次失败，一个次次成功，另两个像抛硬币。要把 25% 的布局和 0% 的布局分开，大约需要十次运行。</p>
+<p><b>批次内的顺序有影响。</b>在一个传送带任务里，同一布局作为批次第一个回合通过，作为第二、第三个回合失败，初始位姿和代码都相同：同一个仿真会话内渲染帧会在回合间漂移，夹爪晚了 8 步才闭合。所以只有两臂按同样顺序跑同样的布局，比较才公平。</p>
+<p><b>存档的基线会误导。</b>当天早些时候测的基线在一个布局上得 3/4，同一份代码和候选一起跑时得 0/4。拿候选和存档基线比，任何方向的大效应都能凭空造出来。</p>
+<p><b>发现 1：</b>在这种噪声下，跑一次或两次的比较既不能接受也不能拒绝一个改动；和另一个时间窗口或另一种批次顺序的基线比，根本不算比较。这些事实每一条都变成了 Sprout-and-Graft 的规则（表 1）。</p>
+
+<figure class="pfig" id="fig12">
+<img src="bennufork/fig12.webp" width="1600" height="637" alt="图 12：按轮次和结局列出的全部 147 个分芽">
+<figcaption><span class="lab"><span>图 12 · 原文第 15 页 · Sun 等，CC BY 4.0，只做了裁切</span><a href="https://arxiv.org/html/2612.07080v1#S7.F12">看原图 ↗</a></span>每根竖枝是从主干分出的一个分芽会话，箭头表示嫁接。横轴从 pilot、R3 到 R12，日期 10 月 16 日到 11 月 1 日，各轮分芽数 5、2、2、5、15、30、28、19、16、10、15。147 个里：门槛嫁接 31，天花板任务只过“不退化”检查 13，被拒 56，有记录的人工例外合并 4，冻结在基线代码没出候选 35，冻结了候选但从未进入终评 8。</figcaption>
+</figure>
+<p><b>12 轮、147 个分芽。</b>试点轮把两条任务线分别分成三路和两路；第 3–5 轮每次分一两个任务；第 6 轮并行分了 7 个任务、每个两个分芽；第 7、8 轮各约 30 个；第 9–12 轮收窄到仍然偏低的任务，每轮 10–20 个，第 12 轮加入扫方块、挂杯子和笔记本线。门槛很严：12 轮大约每五个分芽嫁接一个（表 3），而且随着容易修的失败类用完，产出下降：第 11、12 轮里，在开发布局上多赢至多 7 回合的修复，到保留布局上打平（插钥匙 20 对 20，然后 9 对 10），因为它们修的失败类在那里很少出现。第 12 轮因此改用事先固定的符号检验门槛（胜减负至少 max(3, ⌈0.15n⌉)，单侧 p ≤ 0.10），结果一个都没采纳。被拒的分芽也不白费：每个都在结果文件里记下试了什么、为什么失败，后面好几个分芽就是从这些发现出发的。</p>
+<div class="note" id="n1"><span class="lab">读者注 1 · 计数自洽，但“十二轮”在图上只有十一个标签</span><p>能对上的：147 = 31 + 13 + 56 + 4 + 35 + 8；图 12 各轮分芽数 5 + 2 + 2 + 5 + 15 + 30 + 28 + 19 + 16 + 10 + 15 = 147；引言说的“其余 25 个”= 13 + 8 + 4；嫁接率 31/147 = 21.1%，即“约五分之一”；分芽及参照臂占批次 10,484 / 16,942 = 61.9%；10 月 15 日到 11 月 1 日含首尾正好 18 天。对不上的是轮次：图 12 的标签是 pilot、R3、R4 … R12，共 11 个，正文和摘要都说“twelve rounds”，推测试点轮算作第 1、2 轮，论文没有说明。另外图 14 的图注说画的是“调度器启动的每个批次”，横轴却只到 10 月 28 日，第 8–12 轮（10 月 29 日到 11 月 1 日）不在图里。</p></div>
+
+<h4>表 3 · 各轮试了什么、门槛怎么判（节选，<a href="https://arxiv.org/html/2612.07080v1#S7.T3">看原表 ↗</a>）</h4>
+<div class="tablewrap"><table class="t-t3"><thead><tr><th>轮</th><th>任务</th><th>分芽的假设 → 证据</th><th>结论</th></tr></thead><tbody>
+<tr><td>pilot</td><td>倒液体</td><td>倒的时候瓶子在夹爪里转 → 配对 79/100 对 64/100，McNemar p = 0.014</td><td>嫁接</td></tr>
+<tr><td>pilot</td><td>倒液体</td><td>倒口偏了 0.9 cm → 移动倒口，50/80 对 60%</td><td>拒绝</td></tr>
+<tr><td>pilot</td><td>整理桌面</td><td>并行处理加报警低带 → 16 对，p = 0.008，+14.8</td><td>嫁接</td></tr>
+<tr><td>3</td><td>传送带配对取物</td><td>捏相机的镜筒 → 相机类 12/14 对 2/14；回归检查 12/14 对 12/14</td><td>嫁接</td></tr>
+<tr><td>3</td><td>插试管</td><td>竖直摆动时伸直肘部 → +14.5 但 p = 0.075</td><td>例外</td></tr>
+<tr><td>4</td><td>按图像传送带取物</td><td>色度直方图匹配 → 55/72 对 52/72，p ≈ 0.52</td><td>拒绝</td></tr>
+<tr><td>5</td><td>投币</td><td>修一个真实的阈值 bug → 4 轮配对 74.3 对 84.3</td><td>拒绝</td></tr>
+<tr><td>6</td><td>投币（a）</td><td>“接触物理”失败其实是夹取点偏心导致首次夹空；重新对中 → 22/24 对 15/24，最差布局 0</td><td>嫁接</td></tr>
+<tr><td>6</td><td>推 T，随机（a）</td><td>每臂设伸展上限、放宽停止容差、跳过一个 45 步的停靠 → 13/20 对 7/20，最差布局 0</td><td>嫁接</td></tr>
+<tr><td>6</td><td>叠衣，随机（a）</td><td>拒绝不可能的布料掩码；松开下摆后后撤 → 29/30 对 24/30，最差布局 0</td><td>嫁接</td></tr>
+<tr><td>6</td><td>倒球（b）</td><td>避开腕部奇异的接近偏航 → 23/30 对 20/30，最差布局 −1</td><td>嫁接</td></tr>
+<tr><td>6</td><td>插钥匙（b）</td><td>只接受距观测面 4 mm 内的立体钥匙孔面 → 13/30 对 7/30，但一个布局 3/3 → 1/3</td><td>拒绝</td></tr>
+<tr><td>6</td><td>插试管（a, b）</td><td>三根管都在一侧时的接力 → 10 个保留布局只有 1 个是这种情况</td><td>拒绝</td></tr>
+<tr><td>7</td><td>充电器（a）</td><td>五个找类开关，其一假设充电器高度固定 → 26/27 对 18/27，最差布局 0</td><td>嫁接</td></tr>
+<tr><td>7</td><td>木琴（a, b）</td><td>起点已经 26/27 → “不退化”检查得 24/27 和 25/27</td><td>拒绝</td></tr>
+<tr><td>9</td><td>按图像传送带取物（a）</td><td>形状模式、平放偏航、速度守卫 → 15/18 对 8/18，最差布局 0</td><td>嫁接</td></tr>
+<tr><td>10</td><td>插钥匙（b）</td><td>从 RGB 识别齿和柄 → 12/27 对 8/27，但一个布局 0/3 对 2/3</td><td>拒绝</td></tr>
+<tr><td>10</td><td>推 T，随机（b）</td><td>垫圈先验加二次观察 → 25/27 对 23/27（+2，差一点到 +3），最差布局 0</td><td>例外</td></tr>
+<tr><td>11</td><td>投币（a, b）</td><td>夹之前再看一次 → 42/45 对 37/45，但布局 L41 两臂都 0/3 对 3/3</td><td>例外</td></tr>
+<tr><td>11</td><td>插钥匙（a）</td><td>开发布局 +7 → 保留布局 20/45 对 20/45</td><td>拒绝</td></tr>
+<tr><td>12</td><td>插钥匙（a）</td><td>开发面板又 +7 → 9/15 对 10/15，符号检验 p = 0.875</td><td>拒绝</td></tr>
+</tbody></table></div>
+
+<figure class="pfig" id="fig13">
+<img src="bennufork/fig13.webp" width="1125" height="504" alt="图 13：第 6 轮门槛，12 个冻结分芽的配对成功数差">
+<figcaption><span class="lab"><span>图 13 · 原文第 15 页 · Sun 等，CC BY 4.0，只做了裁切</span><a href="https://arxiv.org/html/2612.07080v1#S7.F13">看原图 ↗</a></span>第 6 轮门槛：12 个冻结分芽在各自任务的保留布局上（×3，交错）。5 个跨过 Δ ≥ 3 且没有布局少 2 次；插钥匙分芽跨过了差值线，但被逐布局条款拦下（一个布局 3/3 → 1/3）。数字是配对成功数。</figcaption>
+</figure>
+<div class="note" id="n5"><span class="lab">读者注 5 · 表 7 有两行的回合数不是 3 的倍数</span><p>附录 B 说每个候选在保留布局上“×3 次重复”，所以配对回合数应当是 3 的倍数。12 行里 10 行是（24、21、30、27），但推 T 随机（a）是 20、插试管（a）是 26。20 和 26 都不能被 3 整除，说明有回合缺失（崩溃、超时或被作废），论文没有说明，也没有说缺失的回合在门槛里怎么计。推 T（a）在缺失的情况下 +6 嫁接，插试管（a）是 0/0 拒绝，缺失不改变这两个结论，但这说明“同一布局、同一顺序、三次重复”的配对并不总是完整。</p></div>
+
+<p><b>各条线的故事。</b>四条线分别对应图 1 的四格。<i>投币：推翻旧结论（第 1、2 格）。</i>同一程序六轮得分在 60.0 和 88.6 之间，主干把 88 次失败中的 82 次归为“放置 / 亚毫米接触物理”，一个谁也修不了的极限。第 6 轮的分芽被告知主干的结论是假设，重读主干日志和 100 个新的带真值日志的回合，发现第一次夹取常常夹空或把硬币碰平，因为夹取点沿边缘偏离中心 3–9 mm；重新对中后首次夹取保持率从 27/40 升到 29/31。<i>投币，反方向（第 3 格）。</i>第 5 轮一个分芽修了一个真实的阈值 bug，修复版四轮配对得 74.3，对照 84.3；差距多半是噪声（基线本身在 60–100 之间波动），但事先写下的规则是“不掉分才合并”，所以没合并。<i>插钥匙：看起来好，其实不是（第 3 格）。</i>第 6 轮一个分芽比起点多赢 6 回合，但一个布局从 3/3 掉到 1/3，被拒（图 13）；第 11、12 轮两个分芽在开发布局上多赢 7 回合，到保留布局上增益消失（20 对 20，然后 9 对 10），门槛都拒了。<i>叠衣：嫁接成功（第 4 格）。</i>第 6 轮随机化变体的分芽拒绝不可能的布料掩码、在松开下摆后后撤，29/30 对 24/30、没有布局退化，成为 BennuFork 的一部分。</p>
+<p><b>逐布局条款。</b>图 13 是第 6 轮的决定，12 个候选通过 5 个。插钥匙分芽总共比起点多赢 6 回合，但在一个布局上从 3/3 掉到 1/3：它靠弄坏一种钥匙几何帮了另几种。只看差值的规则会把它嫁接进去。</p>
+<p><b>保留集的局限。</b>两个插试管分芽都瞄准同一种失败（三根管都躺在架子一侧），而这种情况在 10 个保留布局里只出现在 1 个。所以即使修复有效，门槛也不可能嫁接它们；作者在评测前就记下了这一点，没有改规则。怎样在不让分芽看到的前提下挑出包含目标失败的保留布局，仍然是开放问题。</p>
+<div class="note" id="n6"><span class="lab">读者注 6 · 这个门槛防退化很严，防假阳性没有想象中严</span><p>论文称协议“刻意保守”。按最简单的模型核算一下：两臂在每个保留布局上的成功都是独立的二项分布，候选与基线的真实成功率相同（零提升），10 个布局各 3 次。蒙特卡洛 20 万次的结果是：基线成功率 0.5 时，式 (1) 误嫁接的概率约 15.9%；0.8 时约 17.7%；8 个布局、0.6 时约 17.2%；4 个必胜 + 3 个必败 + 3 个抛硬币的混合布局约 11.9%。也就是说，一个真实无效的候选每次过门槛的概率在 12%–18% 之间，逐布局条款只把它从 21%–26% 压下来几个点。反过来，候选真实提升 10 个百分点时，通过概率只有 37%–54%。</p>
+<p>所以这个门槛主要防的是“有布局被弄坏”和“开发布局上的过拟合”（第 11、12 轮的插钥匙就是例子），对零效果候选的单次误判率并不低。论文没有报告进入终评的 87 个候选（31 嫁接 + 56 拒绝）里有多少可能是这种误嫁接，留出布局上 Δ ≥ 2 的二次确认会再过滤一部分，但论文没给那一步的布局数和通过率，无法复算。真实噪声还有批次漂移和主机效应，这些会让独立二项模型偏乐观或偏悲观，方向不确定。上方交互图右视图可以调参数看曲线。</p></div>
+
+<figure class="pfig" id="fig14">
+<img src="bennufork/fig14.webp" width="1600" height="698" alt="图 14：调度器启动的每个批次，按 GPU 与日期排列">
+<figcaption><span class="lab"><span>图 14 · 原文第 17 页 · Sun 等，CC BY 4.0，只做了裁切</span><a href="https://arxiv.org/html/2612.07080v1#S7.F14">看原图 ↗</a></span>上：共享调度器启动的每个批次，最多四台 8 卡主机、每张 GPU 一行（蓝色是主干线，橙色是分芽及其配对基线）。下：每天的启动数。分芽轮次表现为密集的橙色带（10 月 23–25 日、10 月 28 日）。横轴只到 10 月 28 日。</figcaption>
+</figure>
+<p><b>规模。</b>从 10 月 15 日到第 12 轮结束（11 月 1 日），调度器启动了 16,942 个批次（图 14），其中 10,484 个属于分芽或它们的参照臂。各任务线和分芽记录了 16,899 个不同的运行目录。</p>
+<p><b>更多案例：分类任务里三次误诊才找到原因。</b>一个分类布局平均只有 13.8 分。主干先发现示范区里的手表被遮挡没检测到，修了分数不动；又发现图像里一个“竖着的手机”其实是夹爪，被深度模型抹到桌面上，还是不动。真正的原因是抓手机时把旁边的手表一起提了起来。加一个闭合前检查两个夹指都没碰到别的东西的开关后，这个布局四次重复都满分。</p>
+<p><b>随机化下的颜色假设（推 T）。</b>推 T 的随机化变体起点是 0%：它的颜色阈值是在仿真深度渲染器的图像上定的，颜色和官方渲染器不同，换了纹理的桌面又进一步破坏了它们。改成按几何形状检测 T 形块后，干净的 seed-1 成功率升到 27.5%。第 6 轮的分芽离线分析了主干的 486 个回合，发现夹取点超过 0.47 m 的推动一定会越过中线，而一个扁平垫面积检测在每个回合都触发 45 步停靠；限制伸展、放宽停止容差、跳过停靠后以 +6 通过门槛。</p>
+<p><b>撤回结论。</b>交接文档必须书面撤回错误结论。一次插充电器失败最初诊断为“对角够不着”，其实是手臂在那个距离下降不下去。一个自写逆运动学求解器声称能够到 0.51 m，靠的是关节绕好几圈，物理上不可能，真实可达距离是 0.47–0.49 m。工具收纳里一个看似分错槽的错误，其实是工具箱朝向估计错了 90°。</p>
+
+<h3 id="s7-3"><span class="no">7.3</span>跨任务的技能复用与通用性</h3>
+<p>发布包把 54 个任务变体经 44 个能力路由到 43 个代码包。为了衡量有多少代码是共享而非重写的，作者把每个包的每个 Python 文件解析成抽象语法树，比较函数。分两层：框架层（共享的代理图、运行器和感知脚手架，按路径识别）有 11,141 个函数，其中图和运行器模块出现在 17 个包里，感知模块在 12 个包里；其余 6,776 个函数是任务代码层。每个任务代码函数和其他所有包的任务代码比较：别的包里有语法树完全相同的函数记为“相同”，只有名字相同记为“改写”，否则记为“独有”。结果 2,488 个（36.7%）相同，1,424 个（21.0%）改写，2,864 个（42.3%）独有（图 15）。复用集中在家族内：十个包（多是相互衍生的插入、推动、倒、叠衣线）复用了 70% 以上的任务代码，而早期独立编写的包大多只共享名字。</p>
+<figure class="pfig" id="fig15">
+<img src="bennufork/fig15.webp" width="1600" height="1274" alt="图 15：43 个包的任务代码函数复用比例和共享框架层">
+<figcaption><span class="lab"><span>图 15 · 原文第 19 页 · Sun 等，CC BY 4.0，只做了裁切</span><a href="https://arxiv.org/html/2612.07080v1#S7.F15">看原图 ↗</a></span>(a) 43 个包各自的任务代码函数中，在别的包里完全相同、同名改写、独有的比例（括号里是函数数，按“相同”比例排序）：叠衣 95%、投币 93%、杂乱推动 93%、插充电器 93% 居前，语言物体分类 1% 垫底。(b) 每个共享框架模块出现在多少个包里：代理图 17、运行器 17、pg_agent 12。</figcaption>
+</figure>
+<h4>表 4 · 按能力组的技能复用（<a href="https://arxiv.org/html/2612.07080v1#S7.T4">看原表 ↗</a>）</h4>
+<div class="tablewrap"><table class="t-t4"><thead><tr><th>组</th><th class="num">包数</th><th class="num">函数数</th><th class="num">框架 %</th><th class="num">相同 %</th><th class="num">改写 %</th><th class="num">复用 %</th></tr></thead><tbody>
+<tr><td>泛化</td><td class="num">14</td><td class="num">6,475</td><td class="num">65.9</td><td class="num">13.0</td><td class="num">6.7</td><td class="num best">78.9</td></tr>
+<tr><td>精度</td><td class="num">8</td><td class="num">3,084</td><td class="num">42.3</td><td class="num">35.3</td><td class="num">8.2</td><td class="num">77.6</td></tr>
+<tr><td>长程</td><td class="num">8</td><td class="num">4,529</td><td class="num">70.1</td><td class="num">3.4</td><td class="num">7.9</td><td class="num">73.6</td></tr>
+<tr><td>开放</td><td class="num">8</td><td class="num">3,423</td><td class="num">69.9</td><td class="num">7.4</td><td class="num">7.7</td><td class="num">77.2</td></tr>
+<tr><td>记忆</td><td class="num">6</td><td class="num">958</td><td class="num">11.6</td><td class="num">19.6</td><td class="num">26.3</td><td class="num">31.2</td></tr>
+</tbody></table></div>
+<p class="tcap">“复用”= 框架层 + 在别的包里完全相同的任务代码。照录原文。</p>
+<p>泛化、精度、长程和开放四组的包有 74%–79% 的函数来自共享框架层或与别的包完全相同的代码，所以这些组里的新任务一开始就有大部分代码现成。记忆组的包都是早期独立写的短程序，只共享 31%。包数有重叠：叠方块的包同时服务一个泛化任务和一个长程任务。</p>
+<div class="note" id="n10"><span class="lab">读者注 10 · “36.7% 相同”说的是任务代码层，框架层另算；复用率高不等于跨任务泛化</span><p>算术能对上：2,488 + 1,424 + 2,864 = 6,776，三个比例 36.72% / 21.02% / 42.27%；表 4 的复用列等于框架 + 相同（65.9 + 13.0 = 78.9，42.3 + 35.3 = 77.6，70.1 + 3.4 = 73.5 写作 73.6，69.9 + 7.4 = 77.3 写作 77.2，11.6 + 19.6 = 31.2），两处差 0.1 是舍入。表 4 函数数合计 18,469，比框架 11,141 + 任务 6,776 = 17,917 多出 552，包数合计 44 比 43 多 1，都和“叠方块的包被两个组各算一次”一致。</p>
+<p>要注意两点。(1) 36.7% 只在任务代码层里算，若把框架层也算进去，整个发布包里“共享或相同”的比例更高，但那主要是同一套脚手架被复制进 17 个包。(2) 语法树相同说明代码被复制或衍生，不说明一个程序能做新任务：论文 §8 明确说 BennuFork 只在已知活动的布局和场景随机化上泛化，不泛化到没见过的活动。</p></div>
+
+<h3 id="s7-4"><span class="no">7.4</span>真机迁移</h3>
+<p>重建的任务里有三个用冻结控制器在真机上端到端跑过：叠三个碗、把一根离心管插进试管架（试管任务的简化版）、把方块和管子分到两个托盘（图 10）。其他重建任务（填笔筒、挂杯子、把东西放进篮子、装背包、插充电器、把东西存进保险箱、做面包、装水果和倒水果）目前只在仿真里评估过。这些是用自己的物体做的案例级演示，不是基准评测。</p>
+<div class="note" id="n11"><span class="lab">读者注 11 · 真机部分没有成功率</span><p>§7.4 只说三个任务“端到端跑过”，图 10 每个任务展示一个回合的首末帧，没有给回合数、成功率或失败统计；另外 8 个重建任务只在仿真里评估，也没有给仿真分数。能核对的定量只有两处：头部相机标定残差 15.1 → 1.8 mm，逆运动学求解器提速约 12 倍。与之相关的 RESET（arXiv 2611.31894，同一第一作者）是“一次示范重建验证世界”的方法来源，本文没有把真机部分的细节放进正文。</p></div>
+
+<h3 id="s7-5"><span class="no">7.5</span>主结果</h3>
+<h4>表 5 · 与 RoboDojo 官方榜单前列条目对比（各能力组得分，<a href="https://arxiv.org/html/2612.07080v1#S7.T5">看原表 ↗</a>）</h4>
+<div class="tablewrap"><table class="t-t5"><thead><tr><th>方法</th><th class="num">泛化</th><th class="num">精度</th><th class="num">长程</th><th class="num">记忆</th><th class="num">开放</th><th class="num">总分</th><th class="num">SR (%)</th></tr></thead><tbody>
+<tr><td>Q0-Preview</td><td class="num">64.0</td><td class="num">65.3</td><td class="num">69.8</td><td class="num best">93.7</td><td class="num">78.2</td><td class="num">74.2</td><td class="num">68.9</td></tr>
+<tr><td>GO-3 Nano Preview</td><td class="num">36.5</td><td class="num">78.7</td><td class="num">68.2</td><td class="num">64.5</td><td class="num">61.7</td><td class="num">61.9</td><td class="num">56.4</td></tr>
+<tr><td>PyRUA-Lean</td><td class="num">48.3</td><td class="num">44.8</td><td class="num">54.3</td><td class="num">68.4</td><td class="num">60.6</td><td class="num">55.3</td><td class="num">50.4</td></tr>
+<tr><td>HexaShell-Preview</td><td class="num">39.2</td><td class="num">41.3</td><td class="num">42.9</td><td class="num">84.5</td><td class="num">58.0</td><td class="num">53.2</td><td class="num">46.9</td></tr>
+<tr><td>WorldScape-R²SI</td><td class="num">43.0</td><td class="num">23.5</td><td class="num">51.5</td><td class="num">65.8</td><td class="num">49.2</td><td class="num">46.6</td><td class="num">39.4</td></tr>
+<tr><td>EmbodiedEvo</td><td class="num">35.2</td><td class="num">25.2</td><td class="num">33.8</td><td class="num">79.4</td><td class="num">51.8</td><td class="num">45.1</td><td class="num">39.0</td></tr>
+<tr><td>WALL-OSS-1.0-lite</td><td class="num">46.7</td><td class="num">38.2</td><td class="num">49.9</td><td class="num">57.4</td><td class="num">20.8</td><td class="num">42.6</td><td class="num">35.0</td></tr>
+<tr><td>VPP2</td><td class="num">36.4</td><td class="num">43.0</td><td class="num">56.3</td><td class="num">56.0</td><td class="num">4.6</td><td class="num">39.3</td><td class="num">32.3</td></tr>
+<tr><td><b>BennuFork（本文）†</b></td><td class="num best">75.9</td><td class="num best">91.2</td><td class="num best">83.2</td><td class="num">93.6</td><td class="num best">87.9</td><td class="num best">86.4</td><td class="num best">81.0</td></tr>
+</tbody></table></div>
+<p class="tcap">泛化是标准和随机化变体的平均；官方条目取于 2026-11-03。† 本文一行是公开 seed-2 布局上按官方协议的自测（§7.1），不是官方评测。表里其他方法测试时都运行大模型，BennuFork 不运行。照录原文。</p>
+<p>seed-2 自测总分 86.4、成功率 81.0%，总分和五组中的四组都高于官方最好条目（Q0-Preview 74.2 / 68.9%）；记忆组与 Q0-Preview 持平（93.6 对 93.7）。相对各组最好条目领先最多的是长程（83.2 对 Q0-Preview 的 69.8）和精度（91.2 对 GO-3 Nano Preview 的 78.7）。记忆任务奖励的正是代码擅长、模型在一个回合内不擅长的事：记住一个测量值（哪个杯子下面有方块、示范按了几下），很多步之后再用。泛化是最弱的一组（75.9），其中又以随机化变体最弱：换纹理的桌面和最多 20 个干扰物破坏了每个程序在干净场景上学到的颜色和形状假设。图 16 按任务变体展开，54 个里有 39 个得分 80 以上，1 个成功率低于 15%。</p>
+<p><b>推理代价。</b>BennuFork 在任何回合都不调用 LLM 或 VLM。每步代价是程序自身逻辑加上按需的本地感知（三视角深度 170–190 ms，分割按需）。作为对比，表中模型在回路的条目 PyRUA-Lean 每回合预算 40 次 LLM 调用。</p>
+
+<figure class="pfig" id="fig16">
+<img src="bennufork/fig16.webp" width="1600" height="1263" alt="图 16：seed-2 上每个任务变体的得分与成功率">
+<figcaption><span class="lab"><span>图 16 · 原文第 21 页 · Sun 等，CC BY 4.0，只做了裁切</span><a href="https://arxiv.org/html/2612.07080v1#S7.F16">看原图 ↗</a></span>seed-2 上每个任务变体的结果（实心点是得分，空心点是成功率，虚线是组均值），按记忆、精度、长程、开放和泛化分栏。官方协议下的自测，逐任务数字约有 ±10 分噪声。最低的是扫方块（标准 20%、随机 8%）。</figcaption>
+</figure>
+
+<div class="viz" id="w-board">
+<div class="viz-head">
+<p class="cap">交互图 · 表 5 的两种总分口径与 54 个变体的置信区间</p>
+<span class="subcap">数据：表 5、附录 D；智能体 / 模型的标记按图 2b</span>
+</div>
+<div class="ctl">
+<span class="seg" id="board-mode" role="group" aria-label="视图切换"><button data-v="five" aria-pressed="true">五组平均（论文口径）</button><button data-v="four" aria-pressed="false">不含开放（Agent 赛道口径）</button><button data-v="tasks" aria-pressed="false">54 个变体 + Wilson 区间</button></span>
+</div>
+<div class="viz-stage">
+<svg id="board-svg" viewBox="0 0 720 316" role="img" aria-label="BennuFork 榜单与逐变体交互图"></svg>
+<div class="viz-tip" id="board-tip" hidden></div>
+</div>
+<p class="readout" id="board-out"></p>
+</div>
+
+<div class="note" id="n2"><span class="lab">读者注 2 · 用附录 D 逐任务复算：组分全对，总分是 86.35 而不是 86.4，按回合算成功率是 79.5%</span><p>按附录 D 的 54 行（泛化任务先对标准和随机两半取平均）复算五组：泛化 75.87 / 71.17%，精度 91.21 / 89.75%，长程 83.21 / 68.00%，记忆 93.57 / 92.67%，开放 87.88 / 83.25%，和表 5 一位小数全部一致，和仓库 <code>SUBMISSION.md</code> 贴出的官方汇总脚本输出两位小数也一致。五组平均的成功率是 80.97%，写作 81.0% 没问题；得分是 (75.87 + 91.21 + 83.21 + 93.57 + 87.88) / 5 = 86.348，SUBMISSION.md 写 86.35，一步舍入到一位小数应为 86.3，论文的 86.4 是把 86.35 再舍入一次。差 0.1，对结论没有影响，只是总分本身应写 86.3。</p>
+<p>另外两点。(1) 榜单是“组内平均再组间平均”，记忆组 6 个任务（300 回合）和泛化组 12 个任务（600 回合）权重相同。按 2,100 个回合直接汇总，成功 1,669 回合，成功率 79.5%（95% Wilson 区间 77.7%–81.1%）。(2) 长程组得分 83.2 而成功率只有 68.0%，差 15 个点来自进度分：整理桌面成功率 30% 但进度分 76.5，填蛋托 40% / 61.3，填笔筒 44% / 64.8。只看总分会高估“做完任务”的能力。</p></div>
+
+<div class="note" id="n3"><span class="lab">读者注 3 · GO-3 Nano 和 WorldScape 到底算智能体还是学习式策略</span><p>§2 把 GO-3 Nano Preview 和 WorldScape 列为 RoboDojo 上“最强的学习式条目”，但图 2b 给 GO-3 Nano 61.9 和 WorldScape-R²SI 46.6 都标了 AGENT（测试时调用 LLM/VLM）。本站 WALL-OSS-0.5 页 2026-11-24 抓取的主榜（非智能体）显示 WALL-OSS-1.0-lite 以 42.59 排第一；如果 GO-3 Nano 61.9 是非智能体条目，它应该排在 WALL 之前。所以图 2b 的标记更可能正确，§2 的文字是错的，或者 WorldScape 论文本身（WorldScape Policy 2.0）与榜单上的 WorldScape-R²SI 条目不是同一个系统（R²SI 像是递归自我改进的智能体版本）。这一点影响“BennuFork 打败了哪类方法”的读法：表 5 前六名里，按 §2 的说法有四个智能体，按图 2b 六个全是智能体；学习式策略里最好的是 WALL-OSS-1.0-lite 的 42.6。</p></div>
+
+<div class="note" id="n8"><span class="lab">读者注 8 · BennuFork 按哪条赛道的规则比</span><p>本站 WALL-OSS-0.5 页记录的 RoboDojo 规则（2026-11-24）：主榜要求“所有任务用同一个检查点，不许按任务切换模型”；Agent 赛道明确“只能用官方示范数据”，并且 11-14 起平均分不含开放组。BennuFork 在推理时按指令把每个任务路由到一个独立程序，和“不许按任务切换”的主榜规则字面冲突；仓库的 <code>SUBMISSION.md</code> 把它描述成“one fixed agent for every task”，并单独给出 Agent 赛道口径的 85.96 / 80.40%，说明作者把它当 Agent 赛道条目提交。但 §8 自述开发期离线使用了仿真状态（测上限的参考控制器、用于失败分析的真值日志、少数任务的公开示范），深度模型也是在仿真 RGB-D 帧上训练的，这些是否符合“只用官方示范数据”要由榜单方判断。表 5 拿它和 2026-11-03 的榜单条目放在一起比，但 BennuFork 那一行是自测，其他行是官方评测，两边的种子数和审核流程都不同。</p></div>
+
+<h2 id="s8"><span class="no">8</span>局限</h2>
+<p>BennuFork 是一组程序，每个活动一个：它在已知活动的布局和场景随机化上泛化，不泛化到没见过的活动。开发期离线用过仿真状态（测任务上限的参考控制器、失败分析用的真值日志、少数任务的公开示范）；发布的策略里没有这些路径，只读官方观测，运行时常数必须来自可观测量，这条规则是开发中途才加的。门槛只看得到在保留布局上出现的失败，所以对罕见失败的正确修复可能过不去（§7.2）。自测只覆盖三个官方种子之一，最后几次采纳用过它的布局，逐任务数字约有 ±10 分噪声。扫方块仍是最弱的任务（标准 20%、随机 8%），即使是用特权状态的参考控制器，6 个布局里也只成功 1 个。真机结果是定性的：一台平台、几个重建任务、自己的物体，没有基准规模的评估。最后，把模型从推理中拿掉，是把成本挪到了开发期：18 天、最多 32 张 GPU、约 17,000 个仿真批次。</p>
+<div class="note" id="n12"><span class="lab">读者注 12 · 开发期成本只报了仿真批次，没报编码代理用的是哪个模型、花了多少</span><p>全文提到 GPT-6 Astra 只在介绍别人的方法（PyRUA-Lean）时；本文的主干、分芽和协调者会话用的是哪个编码代理、哪个底座模型、多少 token 或 API 费用，正文和附录都没有写。§8 说“把模型从推理中拿掉，是把成本挪到了开发期”，给出的只有 18 天、最多 32 张 GPU、约 17,000 个批次（GPU 时间上限约 18 × 24 × 32 = 13,824 GPU 小时，实际用量未报告）。和 PyRUA-Lean 的“每回合 40 次调用”或 GPT-6-Astra 具身评测的“RoboDojo 10× 每回合约 38.6M token”相比，缺了开发期 LLM 用量这一项就无法判断总账谁更省；BennuFork 的优势在于开发期成本是一次性的，部署后每回合不再付模型费。</p></div>
+
+<h2 id="s9"><span class="no">9</span>结论</h2>
+<p>编码代理已经能写出能干的机器人控制器。作者认为它们缺的是两样：陷入错误诊断时的出路，以及自以为已经走出来时骗不过的裁判。Sprout-and-Graft 用从冻结主干分叉并行代理会话、只嫁接通过配对交错预先登记测试（带逐布局不退化条款）的候选，同时解决两者。多数候选没能存活，存活下来的组成了 BennuFork，一个推理时不调用 LLM 或 VLM 的机器人策略。同一套代理循环通过从一次示范重建的仿真器延伸到真实双臂机器人，目前停留在案例演示。作者计划发布策略包、深度权重、自我改进框架、代理任务书和完整迭代日志。</p>
+
+<h2 id="app">附录 A–E</h2>
+<h3 id="apA">A · 规则和背后的事故（完整列表，<a href="https://arxiv.org/html/2612.07080v1#A1.T6">看原表 ↗</a>）</h3>
+<p>在表 1 之外，附录 A 还列了这些规则：每布局 ≥ 3–4 次重复并报告置信区间；去掉一个缺陷不等于有增益（插钥匙去掉第一层失败后暴露了第二层）；轮数事先固定，防止“看到结果再决定何时停”；两臂在主机间平衡（一个传送带记忆布局在某台主机上 5/5 失败）；分析失败之前先查崩溃（有半天的“正式结果”其实是程序崩溃）；单元测试在干净的代码副本上跑（测试依赖一个碰巧存在、合并时被删的日志目录）；新开关默认关闭、停止规则事先写好（防止无限调参）；测试配置实际选中的类（模型深度下一个子类覆盖了打过补丁的方法，开关成了死代码）；日志序列化不用浮点兜底（一次日志调用在数组上崩溃，终评时弄死了一个回合）；启动守卫要给终评留显式旁路（一个分芽防止跑保留布局的守卫拒绝了协调者自己的终评作业）。</p>
+
+<h3 id="apB">B · 第 6 轮终评（表 7，<a href="https://arxiv.org/html/2612.07080v1#A2.T7">看原表 ↗</a>）</h3>
+<div class="tablewrap"><table class="t-t7"><thead><tr><th>任务</th><th>分芽</th><th class="num">候选</th><th class="num">起点</th><th class="num">Δ / 最差布局</th><th>结论</th></tr></thead><tbody>
+<tr><td>投币</td><td>a</td><td class="num">22/24</td><td class="num">15/24</td><td class="num">+7 / 0</td><td>嫁接</td></tr>
+<tr><td>投币</td><td>b</td><td class="num">19/24</td><td class="num">15/24</td><td class="num">+4 / 0</td><td>嫁接</td></tr>
+<tr><td>推 T（随机）</td><td>a</td><td class="num">13/20</td><td class="num">7/20</td><td class="num">+6 / 0</td><td>嫁接</td></tr>
+<tr><td>推 T（随机）</td><td>b</td><td class="num">10/21</td><td class="num">8/21</td><td class="num">+2 / −1</td><td>拒绝</td></tr>
+<tr><td>叠衣（随机）</td><td>a</td><td class="num">29/30</td><td class="num">24/30</td><td class="num">+5 / 0</td><td>嫁接</td></tr>
+<tr><td>叠衣（随机）</td><td>b</td><td class="num">24/30</td><td class="num">24/30</td><td class="num">0 / −1</td><td>拒绝</td></tr>
+<tr><td>倒球入瓶</td><td>a</td><td class="num">20/30</td><td class="num">20/30</td><td class="num">0 / 0</td><td>拒绝</td></tr>
+<tr><td>倒球入瓶</td><td>b</td><td class="num">23/30</td><td class="num">20/30</td><td class="num">+3 / −1</td><td>嫁接</td></tr>
+<tr><td>插钥匙</td><td>b</td><td class="num">13/30</td><td class="num">7/30</td><td class="num">+6 / −2</td><td>拒绝</td></tr>
+<tr><td>插试管</td><td>a</td><td class="num">17/26</td><td class="num">17/26</td><td class="num">0 / 0</td><td>拒绝</td></tr>
+<tr><td>插试管</td><td>b</td><td class="num">18/27</td><td class="num">18/27</td><td class="num">0 / 0</td><td>拒绝</td></tr>
+<tr><td>填笔筒</td><td>b</td><td class="num">2/27</td><td class="num">3/27</td><td class="num">−1 / −1</td><td>拒绝</td></tr>
+</tbody></table></div>
+<p class="tcap">保留布局上的配对成功数，sprout 对 start，×3 次重复；Δ ≥ 3 且最差布局 &gt; −2 才嫁接。另有三个分芽冻结时没有候选（插钥匙 a、笔筒 a、按图像传送带 b）。照录原文；每行 Δ 都按“候选 − 起点”复算过，判定与规则一致。</p>
+
+<h3 id="apC">C · 分芽任务书（节选）</h3>
+<p>每个分芽会话从一份共享任务书和一个任务专属的起始文件开始。第 7 轮任务书节选（意译）：</p>
+<div class="brief"><p><b>把主干的结论当假设。</b>“已关闭”“极限”“物理”“不可行”这些词不是事实，上一轮就有好几个是错的。你可以重新检验任何一个，用实验来争论。</p>
+<p><b>开关。</b>所有新行为放在默认关闭的开关后面。比较时两臂都把每个开关写出来。只和同一窗口、交错、同样布局上跑的起始臂比，历史基线不算数。</p>
+<p><b>改动要窄。</b>尽量把改动限定在它针对的布局上，其他布局逐字节走起始路径。</p>
+<p><b>诚实的结果。</b>如果什么都没比起点好，就冻结起始配置并写下学到了什么，这也算结果。</p></div>
+
+<h3 id="apD">D · seed-2 逐任务结果（<a href="https://arxiv.org/html/2612.07080v1#A4.T8">看原表 ↗</a>）</h3>
+<p>54 个变体的成功率和进度分全部录入了上方<a href="#w-board">交互图</a>的第三个视图（悬停可看每个变体的回合数和 Wilson 区间）。要点：记忆组 6 个任务有 2 个满分（盖方块、按数字）；精度组全部 ≥ 80%；长程组成功率最低的是整理桌面 30%、填蛋托 40%、填笔筒 44%；开放组最低的是收纳工具 56%（进度分 87）；泛化组最低的是扫方块 20% / 8% 和挂杯子 48% / 32%。逐行复算见<a href="#n2">读者注 2</a>。</p>
+
+<h3 id="apE">E · seed-2 回合示例</h3>
+<figure class="pfig" id="fig17">
+<img src="bennufork/fig17.webp" width="1392" height="1105" alt="图 17：seed-2 上八个任务的成功回合首末帧">
+<figcaption><span class="lab"><span>图 17 · 原文第 25 页 · Sun 等，CC BY 4.0，只做了裁切</span><a href="https://arxiv.org/html/2612.07080v1#A5.F17">看原图 ↗</a></span>策略在 seed-2 上的成功回合，每个任务一个回合的头部相机首末帧和仿真时长：排最大数（随机）26 s、叠衣 15 s、搭塔 32 s、插试管 17 s、做 kong 19 s、分类物体 21 s、玩叠叠乐 42 s、装箱 32 s。记忆任务首末帧看起来差不多，省略。</figcaption>
+</figure>
+
+<h2 id="code">代码对照</h2>
+<p>仓库 <a href="https://github.com/Embodion/BennuFork">Embodion/BennuFork</a> 提交 <code>3b8125e</code>（2026-12-07），无 LICENSE，只引文件名和配置键，只读未运行。</p>
+<div class="tablewrap"><table class="t-links"><thead><tr><th>论文里的东西</th><th>仓库位置</th><th>对照结果</th></tr></thead><tbody>
+<tr><td>路由器（§4，“75 行 Python”）</td><td><code>policy/BennuFork/selector.py</code></td><td>115 行（含文档字符串）；按指令里的物体 / 动作线索给每个能力打分，平局且只差场景条件时，用头部图像的纯桌面像素比例和边缘密度判断干净还是杂乱</td></tr>
+<tr><td>43 个已登记能力</td><td><code>policy/BennuFork/configs/capability_memory.json</code></td><td>45 个条目，每条有描述、<code>object_cues</code>、<code>action_cues</code> 和运行时配置（读者注 4）</td></tr>
+<tr><td>程序库（§4、图 15）</td><td><code>policy/BennuFork/skills/</code></td><td>44 个技能目录 + <code>depth_client_sdk</code>，比图 15 多 <code>mug_hanging_cluttered</code></td></tr>
+<tr><td>ft7 深度模型（§5）</td><td><code>policy/BennuFork/skills/depth_client_sdk/</code>；<code>download_assets.py</code></td><td>仓库树里有 <code>sdk/weights/ft7_full.pt</code> 这一路径；README 说感知权重由 <code>download_assets.py</code> 下载并校验 sha256，合计约 9.4 GB</td></tr>
+<tr><td>不调用外部 API（§7.1）</td><td><code>policy/BennuFork/SUBMISSION.md</code></td><td>声明运行时不读官方网格、布局文件或资产元数据（静态导入闭包 + strace 审计）；贴出了 seed-2 官方汇总输出（读者注 2、7）</td></tr>
+<tr><td>自我改进框架、任务书、迭代日志</td><td>—</td><td>论文和 SUBMISSION.md 都说“将发布”，截至 3b8125e 还不在仓库里</td></tr>
+</tbody></table></div>
+
+<h2 id="notes">读者注汇总</h2>
+<p>以下各条是本页加的核算或对照，不属于论文内容。</p>
+<ol class="notes">
+<li><a href="#n1">计数自洽，轮次标签只有 11 个</a>：147 个分芽各项加总、批次占比、18 天都对；图 12 是 pilot + R3–R12，图 14 横轴只到 10 月 28 日。</li>
+<li><a href="#n2">逐任务复算</a>：五组分数全对；总分是 86.348，一步舍入应为 86.3；按 2,100 回合汇总成功率 79.5%；长程组进度分比成功率高 15 分。</li>
+<li><a href="#n3">GO-3 Nano 的归类</a>：§2 说是学习式，图 2b 标 AGENT；本站 11-24 的榜单记录支持图 2b。</li>
+<li><a href="#n4">能力数、包数、路由行数</a>：43 / 44 / 45 个能力，38 / 43 / 44 个包，75 / 115 行，论文前后与仓库各不相同。</li>
+<li><a href="#n5">表 7 两行回合数不是 3 的倍数</a>：推 T（a）20、插试管（a）26，有回合缺失未说明。</li>
+<li><a href="#n6">门槛的误嫁接率</a>：独立二项模型下零提升候选通过概率 12%–18%，真实 +10 个百分点只有 37%–54% 通过。</li>
+<li><a href="#n7">seed-2 自测与官方评测的差别</a>：非盲、只一个种子、被放弃的布局按顺序替补。</li>
+<li><a href="#n8">赛道与规则</a>：按任务路由与主榜“同一检查点”冲突；作者按 Agent 赛道提交，开发期用仿真真值是否合规待榜单方判断。</li>
+<li><a href="#n9">深度诊断用的是难布局</a>：只有插钥匙有三档对照；诊断集成功率远低于自测。</li>
+<li><a href="#n10">36.7% 复用的含义</a>：算术对得上；只算任务代码层，语法树相同不等于能做新任务。</li>
+<li><a href="#n11">真机部分没有成功率</a>：3 个任务端到端，只给首末帧；定量只有标定残差和逆运动学提速。</li>
+<li><a href="#n12">开发期 LLM 用量未报告</a>：没写编码代理用哪个模型、多少 token；GPU 时间上限约 13,824 小时。</li>
+</ol>
+
+<h2 id="links">链接表</h2>
+<p>链接在 2026-12-08 用脚本核对过。</p>
+<div class="tablewrap"><table class="t-links"><thead><tr><th>名称</th><th>是什么</th><th>主页 / 仓库</th><th>论文</th></tr></thead><tbody>
+<tr><td>BennuFork</td><td>本文</td><td><a href="https://embodion.github.io/BennuFork/">项目主页</a> · <a href="https://github.com/Embodion/BennuFork">GitHub</a></td><td><a href="https://arxiv.org/abs/2612.07080">arXiv 2612.07080</a></td></tr>
+<tr><td>RoboDojo</td><td>评测基准（42 个仿真任务、5 个能力组）</td><td><a href="wall-oss-05.html#w10-rd">本站榜单分析</a></td><td><a href="https://arxiv.org/abs/2607.04434">arXiv 2607.04434</a></td></tr>
+<tr><td>XPolicyLab</td><td>策略评测与部署标准</td><td>—</td><td><a href="https://arxiv.org/abs/2608.09892">arXiv 2608.09892</a></td></tr>
+<tr><td>Depth Anything 3</td><td>深度模型的起点（Nested-Giant 多视角分支）</td><td>—</td><td><a href="https://arxiv.org/abs/2511.10647">arXiv 2511.10647</a></td></tr>
+<tr><td>SAM 3</td><td>文本提示分割</td><td>—</td><td><a href="https://arxiv.org/abs/2511.16719">arXiv 2511.16719</a></td></tr>
+<tr><td>RESET</td><td>一次示范重建验证世界（同一第一作者）</td><td>—</td><td><a href="https://arxiv.org/abs/2611.31894">arXiv 2611.31894</a></td></tr>
+<tr><td>Fork-and-Flush</td><td>自动科研代理的分叉跳出想法盆地</td><td>—</td><td><a href="https://arxiv.org/abs/2610.07447">arXiv 2610.07447</a></td></tr>
+<tr><td>PyRUA-Lean</td><td>表 5 对比条目，GPT-6 Astra 组合原语</td><td>—</td><td><a href="https://arxiv.org/abs/2610.01939">arXiv 2610.01939</a></td></tr>
+<tr><td>HexaShell</td><td>表 5 对比条目，VLM 编码代理薄外壳</td><td>—</td><td><a href="https://arxiv.org/abs/2610.23479">arXiv 2610.23479</a></td></tr>
+<tr><td>EmbodiedEvo</td><td>表 5 对比条目，自我演化编码代理（与 RoboUniverse-10K 有共同作者）</td><td><a href="robouniverse-10k.html">本站 RoboUniverse-10K</a></td><td><a href="https://arxiv.org/abs/2610.18867">arXiv 2610.18867</a></td></tr>
+<tr><td>VPP2</td><td>表 5 对比条目，视频预测策略</td><td><a href="https://haoxiangntu.github.io/world-model-lab/docs/vpp2.html">World Model Lab 导读</a></td><td><a href="https://arxiv.org/abs/2610.10270">arXiv 2610.10270</a></td></tr>
+<tr><td>GPT-6-Astra 具身评测</td><td>本站精读：测试时调用大模型的 RoboDojo 实验</td><td><a href="gpt6-astra-embodied.html">本站精读页</a></td><td><a href="https://arxiv.org/abs/2610.22471">arXiv 2610.22471</a></td></tr>
+<tr><td>Real2Worlds2Real</td><td>本站精读：代理建仿真、训策略</td><td><a href="real2worlds2real.html">本站精读页</a></td><td><a href="https://arxiv.org/abs/2611.31098">arXiv 2611.31098</a></td></tr>
+</tbody></table></div>
+
+<footer><p>本页为 arXiv 2612.07080v1 的学习整理与独立核对记录，非作者官方材料。原文：Zheng Sun、Ge Wang、Mingkai Jia、Ziyue Zhu 等，《BennuFork: Scaling Agent Forks at Development Time for LLM-Free Robot Policies》，RoboScience Technical Report，arXiv 2026，CC BY 4.0。图 1–17 从原文 PDF 裁切（只做了裁切和缩放，沿用 CC BY 4.0）；表格数字照录原文；交互图依据表 5、表 7 和附录 D 绘制，门槛模拟器的噪声模型是本页的假设。代码对照基于 Embodion/BennuFork 提交 3b8125e（无 LICENSE），只引文件名和配置键。</p></footer>
+</div>
+<a class="totop" href="#toc">返回顶部</a>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] },
+  svg: { fontCache: 'global', mtextInheritFont: true },
+  options: { enableMenu: false }
+};
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
+<script src="bennufork/widgets.js" defer></script>
+</body>
+</html>

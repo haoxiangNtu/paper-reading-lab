@@ -20,6 +20,14 @@
 <h2 id="list">逐节精读</h2>
 <div class="papers">
 <article class="paper">
+<p class="t"><a href="papers/bennufork.html">BennuFork：把算力花在开发期，用分叉的编码代理写出推理时不调用大模型的机器人策略</a></p>
+<p class="en">BennuFork: Scaling Agent Forks at Development Time for LLM-Free Robot Policies</p>
+<div class="meta"><span>arXiv 2612.07080v1</span><span>RoboScience</span><span>2026-12-08 读</span></div>
+<p class="d">每个 RoboDojo 任务由一个长期编码代理会话（主干）负责；卡住时从冻结代码分出新会话（分芽），任务书要求把主干的结论当假设；候选只有在没见过的保留布局上配对、交错、各跑 3 次，总成功数多 3 且没有布局少 2 次及以上，才嫁接回主干。12 轮 147 个分芽嫁接 31 个，产物按指令路由到 43 个闭环程序，推理时 0 次 LLM/VLM 调用，只跑本地微调的 DA3 多视角度量深度和 SAM。seed-2 自测 86.4 / 81.0%，高于官方第一 Q0-Preview 的 74.2 / 68.9%。核算：五组分数逐任务复算全对，但总分是 86.348，一步舍入应为 86.3；按回合汇总成功率 79.5%；门槛在独立二项模型下对零效果候选的误嫁接率约 12%–18%；§2 把 GO-3 Nano 说成学习式策略，图 2b 和本站榜单记录都显示它是智能体；按任务路由与主榜“同一检查点”规则冲突，作者按 Agent 赛道提交；开发期用了哪个编码代理、多少 token 都没报告；真机只有 3 个定性案例。</p>
+<div class="tags"><span class="pill">编码代理 · 代码即策略</span><span class="pill">CC BY 4.0 · 放原图</span><span class="pill rn">12 条读者注</span></div>
+<div class="links"><a class="go" href="papers/bennufork.html">读精读 →</a><a href="papers/bennufork.html#w-gate">门槛模拟器</a><a href="papers/bennufork.html#w-board">榜单口径对照</a><a href="https://github.com/Embodion/BennuFork">官方代码</a><a href="https://embodion.github.io/BennuFork/">项目主页</a></div>
+</article>
+<article class="paper">
 <p class="t"><a href="papers/robouniverse-10k.html">RoboUniverse-10K：用万级自动 Real-to-Sim 沙盒把 Agentic Robotics 推入规模化时代</a></p>
 <p class="en">RoboUniverse-10K: Toward the Scaling Era of Agentic Robotics via Real-to-Sim Environments</p>
 <div class="meta"><span>arXiv 2611.31002v1</span><span>清华 · Einsia.AI · 北大等</span><span>2026-12-02 读</span></div>
@@ -605,6 +613,7 @@
 <thead><tr><th>路径</th><th>内容</th></tr></thead>
 <tbody>
 <tr><td><code>index.html</code></td><td>本页：论文列表和写法约定</td></tr>
+<tr><td><code>papers/bennufork.html</code><br><code>papers/bennufork/</code></td><td>BennuFork 精读（CC BY 4.0，原图 1–17 裁切；<code>widgets.js</code> 有嫁接门槛模拟器和榜单口径对照）</td></tr>
 <tr><td><code>papers/robouniverse-10k.html</code><br><code>papers/robouniverse-10k/</code></td><td>RoboUniverse-10K 精读（CC BY 4.0，原图 1–13 裁切与 <code>widgets.js</code> 交互评测/数据构成图）</td></tr>
 <tr><td><code>papers/nablamimic.html</code></td><td>∇Mimic 精读（无 PDF 原图；仓库图和重画图在 <code>papers/nablamimic/</code>），11 幕动画在 <code>interactives/nablamimic/</code></td></tr>
 <tr><td><code>papers/b-ipc.html</code><br><code>papers/b-ipc/widgets.js</code></td><td>B-IPC 精读（arXiv 非独占不放原图）：图 7 按矢量读数重画、refill / lockstep 玩具模拟</td></tr>
