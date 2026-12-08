@@ -8,7 +8,7 @@
 
 | 论文 | 精读页 | 主题 | 读者注 |
 |---|---|---|---|
-| BennuFork: Scaling Agent Forks at Development Time for LLM-Free Robot Policies（[arXiv 2612.07080](https://arxiv.org/abs/2612.07080)，2026-12，CC BY 4.0） | [bennufork 精读](https://haoxiangntu.github.io/paper-reading-lab/papers/bennufork.html) | Sprout-and-Graft：开发期分叉编码代理会话，预先登记的配对交错门槛（Δ ≥ 3 且无布局 ≤ −2）决定嫁接；产物是推理时 0 次 LLM 调用的 RoboDojo 代码策略，seed-2 自测 86.4 / 81.0%。CC BY 4.0 裁切全部 17 张原图，附门槛误嫁接率模拟器和榜单口径对照；仓库已发布策略包（无 LICENSE），框架和日志未发布。 | 12 条 |
+| BennuFork: Scaling Agent Forks at Development Time for LLM-Free Robot Policies（[arXiv 2612.07080](https://arxiv.org/abs/2612.07080)，2026-12，CC BY 4.0） | [bennufork 精读](https://haoxiangntu.github.io/paper-reading-lab/papers/bennufork.html) | Sprout-and-Graft：开发期分叉编码代理会话，预登记配对交错门槛（Δ ≥ 3 且无布局 ≤ −2）决定嫁接；离线编译型 RUA 推理 0 次 LLM 调用，seed-2 自测 86.4 / 81.0%。CC BY 4.0 裁切全部 17 张原图，附门槛模拟、深度飞轮与榜单/泛化三组交互图、附录 D 全表及仓库 3b8125e 核查。 | 14 条 |
 | RoboUniverse-10K: Toward the Scaling Era of Agentic Robotics via Real-to-Sim Environments（[arXiv 2611.31002](https://arxiv.org/abs/2611.31002)，2026-11，CC BY 4.0） | [robouniverse-10k 精读](https://haoxiangntu.github.io/paper-reading-lab/papers/robouniverse-10k.html) | 万级自动 Real-to-Sim Isaac Sim 沙盒（10,307 训练 + 500 Verified 零样本评测），Harbor 隔离架构，11 模型评测与 RoboUniverse-35B-A3B SFT（0.8%→21.2%）。CC BY 4.0 裁切全部 13 张原图，附交互主评测/数据构成图；代码（Apache-2.0）、数据集与权重均已公开。 | 12 条 |
 | Sharing Structure, Not Decisions: Batched Incremental Potential Contact for Robot Rollouts（[arXiv 2611.39802](https://arxiv.org/abs/2611.39802)，2026-11） | [b-ipc 精读](https://haoxiangntu.github.io/paper-reading-lab/papers/b-ipc.html) | 一张 GPU 上批量跑几千个 IPC 仿真：结构只存一份、环境下标放最内层、接触用低秩因子、所有数值决策按环境、做完一步就补进下一步（refill）。对 CGQIPC 4.9–10.0×，对 libuipc 7.3–8.2×。arXiv 非独占，图用文字描述；图 7 按矢量读数重画，另有 refill 玩具模拟。代码未发布。 | 16 条 |
 | Has GPT-6-Astra Achieved Embodied Intelligence?（[arXiv 2610.22471](https://arxiv.org/abs/2610.22471)，2026-10） | [gpt6-astra-embodied 精读](https://haoxiangntu.github.io/paper-reading-lab/papers/gpt6-astra-embodied.html) | 通用大模型不训练、靠上下文学习和 10× 步数当机器人控制器：12 个仿真基准、RoboDojo 上的 harness 消融、8 台真机、下一代基准原则。arXiv 非独占，图用文字描述；表 2、表 13 重画成交互图，附显著性计算器。 | 14 条 |
@@ -104,7 +104,7 @@
 - 思路：把算力从推理期挪到开发期。每个 RoboDojo 任务一个长期编码代理会话（主干），卡住时分出新会话（分芽），任务书要求把主干的“物理极限”“够不着”之类结论当假设重新检验；每个新行为放在默认关闭的开关后面，起始配置与主干逐字节相同。
 - 裁判：每轮开始前写好保留布局、重复次数和规则；候选与基线在同一窗口交错、同一顺序、各跑 3 次，Δ ≥ 3 且没有布局少 2 次及以上才嫁接，再在留出布局上以 Δ ≥ 2 确认。动机是实测噪声：同代码第 0 步 36%–94% 像素不同，四次重复批均分 10 / 43 / 100 / 10，存档基线 3/4 而同跑 0/4。
 - 规模与结果：12 轮（图上是 pilot + R3–R12）147 个分芽，嫁接 31、拒绝 56；16,942 个批次、18 天、最多 32 张 GPU。产物按指令路由到 43 个程序，本地只跑微调的 DA3 多视角度量深度（ft7，头部 1.42 mm）和 SAM 2.1 / SAM 3。seed-2 自测 86.4 / 81.0%（官方第一 Q0-Preview 74.2 / 68.9%），记忆组持平，泛化最弱（75.9），扫方块 20% / 8%。
-- 核算：附录 D 逐任务复算五组全对；总分 86.348，一步舍入应为 86.3；按 2,100 回合汇总成功率 79.5%；长程组进度分比成功率高 15 分。表 7 推 T（a）20、插试管（a）26 回合不是 3 的倍数。能力数 43 / 44 / 45、程序包 38 / 43 / 44、路由 75 / 115 行，论文前后与仓库各不相同。
+- 核算与仓库核查（3b8125e）：§4 称仅推 T 按干净/杂乱拆分两个程序，但论文图 15 已拆分 2 项、仓库 `capability_memory.json` 实为 3 项（叠衣、推 T、挂杯子）；“0 次调用”背后是本地 9.38 GB 感知权重、7 套 Python 环境（~25 GB）与至多 27 GB 显存，且 `ft7` 衍生自 CC BY-NC 4.0 限于非商业用途；深度飞轮 `ft3→ft4` 吃掉 73%–96% 降幅后进入平台期；附录 D 总分实为 86.348（应舍为 86.3），按 2,100 回合直算 SR 79.5%，泛化 12 项随机平均仅降 −5.67 pp 但高度分化（排最大数 −20 pp、挂杯子 −16 pp）。
 - 门槛强度：独立二项模型下，零效果候选通过式 (1) 的概率约 12%–18%，真实 +10 个百分点只有 37%–54% 通过；门槛主要防布局退化和开发布局过拟合。
 - 口径与规则：§2 说 GO-3 Nano、WorldScape 是学习式策略，图 2b 标 AGENT，本站 WALL-OSS-0.5 页 11-24 的主榜记录（WALL 42.59 第一）支持图 2b。按任务路由与主榜“同一检查点”规则冲突，SUBMISSION.md 按 Agent 赛道给出 85.96 / 80.40%（不含开放）；开发期用了仿真真值和仿真 RGB-D，是否符合 Agent 赛道“只用官方示范数据”由榜单方判断。
 - 没报告的：编码代理用的哪个模型、多少 token；真机 3 个任务只有首末帧，没有成功率；自我改进框架和迭代日志还没发布。
