@@ -8,6 +8,7 @@
 
 | 论文 | 精读页 | 主题 | 读者注 |
 |---|---|---|---|
+| SageVLA-A2: Zero-Shot Instruction Following with Unified Autoregressive Reasoning（[arXiv 2612.06090](https://arxiv.org/abs/2612.06090)，2026-12，CC BY-NC-SA 4.0） | [sagevla-a2 精读](https://haoxiangntu.github.io/paper-reading-lab/papers/sagevla-a2.html) | Qwen3.5-4B + 825M 流匹配 MoT（无知识隔离、Muon），单词表统一 32 帧视觉历史、Memory/Scene/Subtask 文本推理、冻结 16K IBQ 未来图（FDM+IDM 1:1）与 FAST 动作；18k 小时机器人 + 3M QA 预训练后真机零样本 80.7%，RoboDojo 26.52 / 32.31（Memory 58.67 #1）。按 CC BY-NC-SA 4.0 同许可裁切全部 14 张原图，附三组交互图与仓库 f52d225 核查。 | 12 条 |
 | BennuFork: Scaling Agent Forks at Development Time for LLM-Free Robot Policies（[arXiv 2612.07080](https://arxiv.org/abs/2612.07080)，2026-12，CC BY 4.0） | [bennufork 精读](https://haoxiangntu.github.io/paper-reading-lab/papers/bennufork.html) | Sprout-and-Graft：开发期分叉编码代理会话，预登记配对交错门槛（Δ ≥ 3 且无布局 ≤ −2）决定嫁接；离线编译型 RUA 推理 0 次 LLM 调用，seed-2 自测 86.4 / 81.0%。CC BY 4.0 裁切全部 17 张原图，附门槛模拟、深度飞轮与榜单/泛化三组交互图、附录 D 全表及仓库 3b8125e 核查。 | 14 条 |
 | RoboUniverse-10K: Toward the Scaling Era of Agentic Robotics via Real-to-Sim Environments（[arXiv 2611.31002](https://arxiv.org/abs/2611.31002)，2026-11，CC BY 4.0） | [robouniverse-10k 精读](https://haoxiangntu.github.io/paper-reading-lab/papers/robouniverse-10k.html) | 万级自动 Real-to-Sim Isaac Sim 沙盒（10,307 训练 + 500 Verified 零样本评测），Harbor 隔离架构，11 模型评测与 RoboUniverse-35B-A3B SFT（0.8%→21.2%）。CC BY 4.0 裁切全部 13 张原图，附交互主评测/数据构成图；代码（Apache-2.0）、数据集与权重均已公开。 | 12 条 |
 | Sharing Structure, Not Decisions: Batched Incremental Potential Contact for Robot Rollouts（[arXiv 2611.39802](https://arxiv.org/abs/2611.39802)，2026-11） | [b-ipc 精读](https://haoxiangntu.github.io/paper-reading-lab/papers/b-ipc.html) | 一张 GPU 上批量跑几千个 IPC 仿真：结构只存一份、环境下标放最内层、接触用低秩因子、所有数值决策按环境、做完一步就补进下一步（refill）。对 CGQIPC 4.9–10.0×，对 libuipc 7.3–8.2×。arXiv 非独占，图用文字描述；图 7 按矢量读数重画，另有 refill 玩具模拟。代码未发布。 | 16 条 |
@@ -98,6 +99,14 @@
 | 六个操作策略对照（2026-11-25） | [six-policies](https://haoxiangntu.github.io/paper-reading-lab/papers/six-policies.html) | 改动谱系 + 任选两个对比、六张结构图（训练 / 推理切换）、FabricBench 点图 | FabricBench 评测的 ACT、DP、π0.5、GR00T N1、LingBot-VA、Fast-WAM 按 8 个部件逐格对照；外观泛化按“有没有机器人预训练”分两组，构型泛化六个都差。表和交互共用页内 `#six-data`。 |
 | VLA 设计空间（2026-11-24） | [vla-design-space](https://haoxiangntu.github.io/paper-reading-lab/papers/vla-design-space.html) | 部件图（按改动 / 按模型 / 按部件高亮）、6 种接法示意图 | VLA 拆成 8 个部件；15 类常见改动各改哪块；22 个模型总对照表（读表驱动交互）；从 Wall-OSS-0.5 §6 展开；非本站精读的模型只按摘要整理 |
 | 强化学习算法谱系（2026-11-24） | [rl-families](https://haoxiangntu.github.io/paper-reading-lab/papers/rl-families.html) | 页内四个小图：谱系图、PPO 裁剪、Q 高估、三种梯度 | REINFORCE→A2C→TRPO→PPO 和 DQN→DDPG→TD3→SAC→PQL→FastTD3→FastSAC 是同一类可互换的算法；分界在数据复用、策略更新方式、价值学法；PQL、FastTD3 对照原文核对 |
+
+## SageVLA-A2 读后要点
+
+- 核心范式：把机器人学习从短视界模仿拉回基础模型原生序列建模。在单个 `Qwen3.5-4B`（24 层 Gated DeltaNet + 8 层 Full Attention）内以 266,520 统一词表联合建模 32 帧历史视频、`Memory → Scene → Subtask` 文本推理、冻结 16,384 码本 IBQ 离散未来图与 2,048 词元 FAST 离散动作，按 1:1 交替训练 IDM（先想未来图再出动作）与 FDM（先出动作再预判未来图）；仅用 825M 轻量流匹配专家做实时连续读出，全程无知识隔离、Muon 优化器 200 卡单阶段联合训练 26 万步（批 1,600）。
+- 数据与重加权核算：9 源实算 2,082,279 轨迹 / 1,716.9M 帧 / 17,657 小时（文中记 2.1M / 1.7B / ~18,000 h），多模态 QA 实为 3,032K（批内 7:1）。两级分组采样对较小真机源强力提权：含测试本体 ARX-ACONE/LIFT2 的 `InternVLA-real` 帧占比 3.27% 却分得 12% 预算（3.67×），Galaxea 3.43×、DROID 3.11×；三大 UMI 源占轨迹 52.9% 却压缩至 27% 预算。
+- 真机零样本与“语义 vs 反应”分化：单检查点四任务均值 80.7%（关推理跌至 54.3%）；开启文本推理对三明治（+60.0 pp）、抓物（+38.1 pp）与叠杯（+16.7 pp）增益巨大，但对连续反应式倾倒反而下降 −8.9 pp（91.1% → 82.2%）。需注意对比基线 π0.5 与 OpenWAM 仅在 600 h 的 `InternVLA-real` 上追加 200k 步，预训练暴露与步级推理标注均不对等；部署教程亦要求指令中显式写明左右臂与步骤。
+- 仿真基准与延迟归因：X2Real 三赛道 SR 均第一（桌面推理 DAG 分 77.66 略低于 Wall-OSS-preview 的 79.91）；RoboDojo 26.52 / 32.31，Memory 维 58.67 居首而 Open 维仅 2.00（表 4 未收入同期站内主榜 WALL-OSS-1.0-lite 34.97 / 42.59）；WET-OP Bench（托管在同团队域名）6 项零样本任务完整成功率仅 2.5%（进度分 22.8）。RTX 5090 开/关推理延迟 764.5 vs 128.58 ms（5.95×），代码核查（`deploy/infer_sagevla_a2.py` L910）证实 Prefill 差 2.31× 源自仅无推理路径捕获 `PrefixGraph` CUDA Graph。
+- 仓库核查（`Sage-PhysicalAI/SageVLA-A-series` 提交 `f52d225`，CC BY-NC-SA 4.0）：已开源预训练/微调/部署代码及 5 组 HF 权重；但 3M 多模态 QA 协同语料、`<ctx_demo>` 视觉跟随接线与 RoboDojo / WET-OP 评测微调脚本尚未释放；表 7 动力学消融仅在 2B 无专家版完成，图 13 外接 27B/125B VLM（n=50）仅达边际显著（p=0.357 / 0.0538）。
 
 ## BennuFork 读后要点
 
@@ -486,6 +495,7 @@ papers/gan.html            概念专题：GAN（交互脚本在 papers/gan/widge
 papers/diffusion-flow.html 概念专题：扩散与流匹配（动画在 papers/diffusion-flow/widgets.js，解析最优去噪器，没有网络；U-Net 三维图在 papers/diffusion-flow/unet3d.js，用 three.js r128）
 papers/six-policies.html   六个操作策略对照（概念专题；交互在 papers/six-policies/widgets.js，数据在页内 #six-data）
 papers/fabricbench.html    FabricBench 精读（原图 1–6 和 widgets.js 在 papers/fabricbench/；没有 3D 动画）
+papers/sagevla-a2.html     SageVLA-A2 精读（CC BY-NC-SA 4.0 同许可，原图 1–14 与语料/零样本延迟/三大仿真交互图在 papers/sagevla-a2/；没有 3D 动画）
 papers/bennufork.html  BennuFork 精读（CC BY 4.0，原图 1–17、门槛模拟器与榜单交互图在 papers/bennufork/；没有 3D 动画）
 papers/robouniverse-10k.html RoboUniverse-10K 精读（CC BY 4.0，原图 1–13 与交互评测/数据构成图在 papers/robouniverse-10k/；没有 3D 动画）
 papers/b-ipc.html  B-IPC 精读（arXiv 非独占不放原图；图 7 重画和 refill 玩具在 papers/b-ipc/widgets.js；没有 3D 动画）

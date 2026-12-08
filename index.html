@@ -20,6 +20,14 @@
 <h2 id="list">逐节精读</h2>
 <div class="papers">
 <article class="paper">
+<p class="t"><a href="papers/sagevla-a2.html">SageVLA-A2：在单一自回归 VLM 中统一视觉历史、文本/视觉推理与动作预测的零样本具身模型</a></p>
+<p class="en">SageVLA-A2: Zero-Shot Instruction Following with Unified Autoregressive Reasoning</p>
+<div class="meta"><span>arXiv 2612.06090v1</span><span>上海人工智能实验室</span><span>2026-12-08 读</span></div>
+<p class="d">以 Qwen3.5-4B 为核心、外挂 825M 轻量流匹配动作专家（无知识隔离、Muon 优化器单阶段联合训练 26 万步，批 1,600 / 200 卡），把 32 帧头部历史视频、有序三段文本推理（Memory→Scene→Subtask）、冻结 16K IBQ 离散未来图与 2K FAST 动作纳入同一词表（266,520），按 1:1 交替训练 IDM（图→动作）与 FDM（动作→图）。在 9 源 2.1M 轨迹（约 18k 小时）与 3M QA 预训练后，单检查点在 ARX-ACONE / LIFT2 上零样本四任务均值 80.7%（关推理 54.3%，倾倒反升至 91.1%）；RoboDojo 26.52 / 32.31（Memory 58.67 居首，Open 2.00）；RTX 5090 开/关推理延迟 764.5 vs 128.6 ms。核算与代码核查（f52d225）：9 源实算 17,657 h，测试本体子集 InternVLA-real 获 3.67× 提权；真机基线仅追加 200k 步 600 h 数据存在暴露不对称；3M QA、&lt;ctx_demo&gt; 与 RoboDojo/WET-OP 评测脚本暂未入库；Prefill 2.31× 差距源于代码 L910 仅无推理模式捕获 PrefixGraph。</p>
+<div class="tags"><span class="pill">统一自回归 VLA · 世界建模</span><span class="pill">CC BY-NC-SA 4.0 · 同许可放原图</span><span class="pill rn">12 条读者注</span></div>
+<div class="links"><a class="go" href="papers/sagevla-a2.html">读精读 →</a><a href="papers/sagevla-a2.html#w-data">语料重加权</a><a href="papers/sagevla-a2.html#w-zs">零样本与延迟</a><a href="papers/sagevla-a2.html#w-bench">仿真与消融</a><a href="https://github.com/Sage-PhysicalAI/SageVLA-A-series">官方代码</a></div>
+</article>
+<article class="paper">
 <p class="t"><a href="papers/bennufork.html">BennuFork：把算力花在开发期，用分叉的编码代理写出推理时不调用大模型的机器人策略</a></p>
 <p class="en">BennuFork: Scaling Agent Forks at Development Time for LLM-Free Robot Policies</p>
 <div class="meta"><span>arXiv 2612.07080v1</span><span>RoboScience</span><span>2026-12-08 读</span></div>
@@ -613,6 +621,7 @@
 <thead><tr><th>路径</th><th>内容</th></tr></thead>
 <tbody>
 <tr><td><code>index.html</code></td><td>本页：论文列表和写法约定</td></tr>
+<tr><td><code>papers/sagevla-a2.html</code><br><code>papers/sagevla-a2/</code></td><td>SageVLA-A2 精读（CC BY-NC-SA 4.0 同许可，原图 1–14 裁切；<code>widgets.js</code> 含语料重加权、真机零样本/RTX 5090 延迟与三大仿真基准交互图）</td></tr>
 <tr><td><code>papers/bennufork.html</code><br><code>papers/bennufork/</code></td><td>BennuFork 精读（CC BY 4.0，原图 1–17 裁切；<code>widgets.js</code> 有嫁接门槛模拟、深度飞轮收敛与榜单/泛化交互图）</td></tr>
 <tr><td><code>papers/robouniverse-10k.html</code><br><code>papers/robouniverse-10k/</code></td><td>RoboUniverse-10K 精读（CC BY 4.0，原图 1–13 裁切与 <code>widgets.js</code> 交互评测/数据构成图）</td></tr>
 <tr><td><code>papers/nablamimic.html</code></td><td>∇Mimic 精读（无 PDF 原图；仓库图和重画图在 <code>papers/nablamimic/</code>），11 幕动画在 <code>interactives/nablamimic/</code></td></tr>

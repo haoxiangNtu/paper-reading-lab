@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SageVLA-A2 论文精读 · Paper Reading Lab</title>
+<meta name="description" content="arXiv 2612.06090 SageVLA-A2 中文逐节精读：基于 Qwen3.5-4B 与 825M 流匹配动作专家的统一任意到任意自回归具身推理模型，在 1.8 万小时机器人数据与 300 万多模态 QA 预训练后实现真机零样本指令跟随。含全部 14 张 CC BY-NC-SA 4.0 原图、三组交互图表、式 (1)–(6) 与表 1–7 完整整理、仓库 f52d225 逐项代码核对及 12 条独立读者注。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+.t-sm{min-width:460px}.t-t1{min-width:560px}.t-t2{min-width:580px}.t-t3{min-width:620px}.t-t4{min-width:780px}.t-t5{min-width:600px}.t-t6{min-width:540px}.t-t7{min-width:600px}.t-code{min-width:660px}.t-links{min-width:640px}.t-cmp{min-width:740px}
+.t-t3 td,.t-t3 th,.t-t4 td,.t-t4 th,.t-t5 td,.t-t5 th,.t-t7 td,.t-t7 th{font-size:12.5px}
+td.num,th.num{text-align:right;font-family:var(--font-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.authors{font-size:14.5px;color:var(--fg);margin:0 0 8px;line-height:1.7}
+.brief{border-left:3px solid var(--line-strong);padding:4px 14px;margin:14px 0;color:var(--fg);font-size:14.5px;max-width:74ch}
+.eq{margin:14px 0;padding:10px 14px;border-left:2px solid var(--line-strong);background:var(--bg2);overflow-x:auto}
+.eq .eq-cap{font-family:var(--font-mono);font-size:11.5px;color:var(--muted);margin:0 0 4px}
+details.tbl{margin:12px 0}
+details.tbl summary{cursor:pointer;font-size:14px;color:var(--accent);font-weight:500}
+details.tbl > *:not(summary){margin-top:8px}
+
+.viz-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 14px;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+.viz .cap{margin:0}
+.viz .subcap{font-family:var(--font-mono);font-size:11.5px;color:var(--muted);margin:0}
+.viz-stage{position:relative;margin:8px 0 4px}
+.viz svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.viz-grid{stroke:var(--line);stroke-width:1;opacity:.85}
+.viz-tick{fill:var(--muted);font:11.5px var(--font-mono)}
+.viz-lab{fill:var(--fg);font:12px var(--font-body);font-weight:600}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:13px;color:var(--muted);margin:8px 0}
+.ctl[hidden],.ctl [hidden]{display:none}
+.ctl label{display:inline-flex;align-items:center;gap:6px}
+.ctl input[type=range]{width:130px;accent-color:var(--accent)}
+.ctl input[type=checkbox]{accent-color:var(--accent)}
+.ctl .v{font-family:var(--font-mono);font-size:12px;color:var(--fg);min-width:3.5em}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line-strong);border-radius:3px;overflow:hidden}
+.seg button{background:none;border:0;border-right:1px solid var(--line);color:var(--muted);font:inherit;font-size:12.5px;padding:3px 11px;cursor:pointer;transition:background .15s ease,color .15s ease}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--bg2);color:var(--fg);font-weight:600}
+.readout{font-family:var(--font-mono);font-size:12px;color:var(--muted);margin:8px 0 0;max-width:none;line-height:1.65}
+.viz-tip{position:absolute;z-index:20;pointer-events:none;background:var(--surface);border:1px solid var(--line-strong);border-radius:3px;padding:8px 11px;min-width:210px;max-width:360px;box-shadow:var(--shadow);font-size:12px;line-height:1.55;color:var(--fg)}
+.viz-tip .tip-title{font-weight:600;display:flex;align-items:center;gap:6px;margin-bottom:2px}
+.viz-tip .tip-title i{display:inline-block;width:9px;height:9px;border-radius:1.5px;flex:none}
+.viz-tip .tip-val{font-family:var(--font-mono);font-size:12px}
+.viz-tip .tip-sub{font-size:11px;color:var(--muted);margin-top:1px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><a class="brand" href="../index.html">Paper Reading Lab</a>
+<nav><a href="../index.html#list">论文列表</a><a href="openwam.html">OpenWAM</a><a href="wall-oss-05.html">WALL-OSS</a><a href="bennufork.html">BennuFork</a><a href="https://github.com/haoxiangNtu/paper-reading-lab">GitHub</a></nav></header>
+
+<p class="eyebrow">arXiv 2612.06090v1 · cs.RO · 2026-12-03 · 上海人工智能实验室 · CC BY-NC-SA 4.0 · 论文精读</p>
+<h1>SageVLA-A2：在单一自回归 VLM 中统一视觉历史、文本/视觉推理与动作预测的零样本具身模型</h1>
+<p class="orig">SageVLA-A2: Zero-Shot Instruction Following with Unified Autoregressive Reasoning</p>
+<p class="authors">Haoxiang Ma†、Jiahao Jiang*、Liqun He*、Xiaoxu Xu*、Yuxiang Zhou*、Ziyan He*、Jiafei Cao*、Jiaqi Peng、Hangxu Liu、Guosheng Li、Zhaxizhuoma、Hongtao Zhang、Yili Tang、Yunsong Zhou、Yang Tian、Junhao Cai、Yangkun Zhu、Yuan Gao、Xing Gao、Dongzhan Zhou、Ming Zhou、Chunhua Shen、Yao Mu、Weinan Zhang♮（上海人工智能实验室 Physical Intelligence Team；† 项目负责人，* 核心贡献者，♮ 通讯作者）。</p>
+<div class="meta"><a href="https://sage-physicalai.github.io/sagevla-a2/">项目主页</a><a href="https://arxiv.org/abs/2612.06090">arXiv 摘要</a><a href="https://arxiv.org/pdf/2612.06090v1">PDF</a><a href="https://arxiv.org/html/2612.06090v1">HTML 版</a><a href="https://github.com/Sage-PhysicalAI/SageVLA-A-series">GitHub 代码</a><a href="https://huggingface.co/collections/InternRobotics/sagevla-a2">HuggingFace 模型</a><a href="https://huggingface.co/spaces/InternRobotics/SageVLA-A2-Playground">Playground</a><a href="https://pai-router.shlab.org.cn/">Policy API</a><span>正文至第 17 页，贡献者与参考文献至第 20 页</span></div>
+
+<div class="callout">
+<p><b>许可与相同方式共享声明（CC BY-NC-SA 4.0）。</b>原文在 arXiv 与官方仓库均以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>（署名—非商业性使用—相同方式共享）发布，PDF 无矛盾版权声明。文内图 1–14 均由 arXiv PDF v1 裁切并转为 webp（270 dpi，仅作裁切缩放），保留原作者署名与 arXiv HTML 原图链接。依相同方式共享（ShareAlike）条款，本页中文精读正文、交互图表及裁切原图均在相同的 <b>CC BY-NC-SA 4.0</b> 许可下提供（仅供非商业学习与研究）。</p>
+<p><b>代码核查与数据口径。</b>官方仓库 <a href="https://github.com/Sage-PhysicalAI/SageVLA-A-series">Sage-PhysicalAI/SageVLA-A-series</a>（原 InternVLA-A 系列）核对提交 <code>f52d225</code>（2026-12-07），仅读未运行；因仓库采用非商业许可，本页只引文件名、行号与配置键，不复制源码。正文严格按第 1–6 节整理，式 (1)–(6) 与表 1–7 照录原文；“读者注”为独立算术复算、统计检验与代码对照记录。</p>
+</div>
+
+<nav class="toc" id="toc" aria-label="目录">
+<a href="#tldr">摘要与速览</a>
+<a href="#rel">站内关联与具身路线</a>
+<a href="#s1">1 引言</a>
+<a href="#s2">2 方法（式 1–5）</a>
+<a href="#s2-1">2.1 具身序列表示</a>
+<a href="#s2-2">2.2 统一自回归推理</a>
+<a href="#s2-3">2.3 连续动作解码</a>
+<a href="#s2-4">2.4 注意力掩码与推理</a>
+<a href="#s3">3 训练细节（表 1）</a>
+<a href="#s4">4 数据配方（图 6 · 表 2）</a>
+<a href="#w-data">交互 · 语料重加权</a>
+<a href="#s4-3">4.3 规范末端位姿</a>
+<a href="#s4-4">4.4 自动语言标注</a>
+<a href="#s5">5 实验</a>
+<a href="#s5-1">5.1 真机评测（图 8–12）</a>
+<a href="#w-zs">交互 · 零样本与延迟</a>
+<a href="#s5-2">5.2 仿真基准（表 3–5）</a>
+<a href="#w-bench">交互 · 仿真与消融</a>
+<a href="#s5-3">5.3 消融与延迟（表 6–7）</a>
+<a href="#s6">6 结论与作者</a>
+<a href="#code">代码对照（f52d225）</a>
+<a href="#notes" class="rn">读者注汇总（12）</a>
+<a href="#links">链接表</a>
+</nav>
+
+<h2 id="tldr">摘要与速览</h2>
+<p>当前绝大多数 VLA 与世界动作模型（WAM）仍把机器人学习视作<b>短视界模仿学习</b>：仅凭一条指令和最近 1–2 帧画面回归下一小段动作，丢弃了长时程任务进度、物理动力学与动作后果，最终只能靠针对每个任务收集数据做监督微调（SFT）才能部署。<b>SageVLA-A2</b> 试图把机器人学习拉回基础模型原生的<b>统一序列建模（any-to-any autoregressive reasoning）</b>范式：</p>
+<ul>
+<li><b>单一自回归主干承接全部推理与世界建模：</b>以 <code>Qwen3.5-4B</code>（<code>3 × Gated DeltaNet + 1 × Full Attention</code> 交替混合架构）为核心，将文本、冻结 <b>IBQ</b> 离散图像词元（16,384 码本）与 <b>FAST</b> 离散动作词元（2,048 词元）纳入同一扩展词表（共 266,520 词元 + 4 个上下文标记），以统一的下词元预测（NTP）目标联合训练。</li>
+<li><b>长视觉历史 + 结构化文本推理 + 双向视觉动力学：</b>从预训练起点即输入长达 32 帧的头部相机历史视频（默认步幅 15 帧，30 fps 下跨 16 秒）；每步先有序生成 <code>Memory → Scene → Subtask</code> 三段式文本推理，再按 1:1 比例交替训练<b>逆向动力学（IDM：先想未来图再出动作）</b>与<b>正向动力学（FDM：先出动作再预判未来图）</b>。</li>
+<li><b>轻量 MoT 连续流匹配读出，无知识隔离联合优化：</b>外挂随机初始化的 <b>825M</b> 流匹配动作专家（与 Qwen3.5 相同层几何、隐藏宽 1,024 / 中间宽 3,072），在全注意力层读取 VLM 前缀 K/V，在 Gated DeltaNet 层独立前向；不做梯度截断（no knowledge insulation），以 <b>Muon</b> 优化器单阶段联合训练 26 万步（全局批 1,600，200 卡 × 8）。</li>
+<li><b>部署形态灵活切换：</b>默认以 FDM 动作优先模式直接解码 50 步连续动作块（跳过 IBQ 图像生成）。在 RTX 5090 上，关闭文本推理仅需 <b>128.6 ms</b>（约 7.8 Hz），开启文本推理则增至 <b>764.5 ms</b>（约 1.3 Hz，其中 NTP 文本解码占 69.5%）。</li>
+</ul>
+<p>经由约 18,000 小时（9 源、2.1M 轨迹、1.7B 帧）机器人数据与约 300 万条多模态 QA 预训练后，单个预训练检查点 <code>SageVLA-A2-base</code> 无需任务微调即可在预训练平台（ARX-ACONE 与 ARX-LIFT2）上零样本执行未见任务与随机摆放（四任务均值 <b>80.7%</b> vs 同平台追加训练 20 万步的 π<sub>0.5</sub> 40.9% 与 OpenWAM 16.1%）；并支持微调迁移至未见灵巧手、视频示范跟随、回合内记忆纠错，在 X2Real、RoboDojo（Memory 维 58.67% 居首）与 WET-OP Bench 上取得有竞争力的表现。</p>
+
+<h3>核心数字速览</h3>
+<div class="tablewrap"><table class="t-sm"><thead><tr><th>维度</th><th>数值与配置</th><th>出处</th></tr></thead><tbody>
+<tr><td>模型参数</td><td>Qwen3.5-4B 主干（32 层：24 DeltaNet + 8 Full Attn）+ 825M 流匹配动作专家（MoT）</td><td>§2、表 1、代码核查</td></tr>
+<tr><td>统一词表</td><td>248,077 文本 + 2,048 FAST + 11 控制符 + 16,384 冻结 IBQ = 266,520（+4 输入标记）</td><td>§2.1、<code>tokenization_sagevla_a2.py</code></td></tr>
+<tr><td>预训练规模</td><td>9 机器人源 2,082,279 轨迹 / 1,716.9M 帧（推算 17,657 h）+ 3,032K 多模态 QA（批内 7:1）</td><td>§4.1–§4.2、图 6</td></tr>
+<tr><td>优化配方</td><td>Muon（2D 矩阵）+ AdamW（其余），恒定 LR 5×10<sup>−5</sup>，warmup 2k，260k 步，批 1,600（200 卡），λ<sub>FM</sub>=10，k=4</td><td>§3、表 1、<code>pretrain_sagevla_a2.md</code></td></tr>
+<tr><td>真机零样本</td><td>4 任务均值 80.7%（叠杯 85.0 / 倒液 82.2 / 抓物 85.7 / 三明治 70.0）；关推理降至 54.3%（倒液反升至 91.1%）</td><td>§5.1、图 9</td></tr>
+<tr><td>真机微调与记忆</td><td>理线 80.0%（152 s）/ MOF 70.0% / Wuji 拧瓶盖 100.0%；钉子抓取二试恢复 11/12（20.0% → 93.3%）</td><td>§5.1、图 10、图 12</td></tr>
+<tr><td>三大仿真基准</td><td>X2Real 桌面推理 68.82 / 操作 52.33 / 移动 76.67；RoboDojo 均 26.52 / 32.31（记忆 58.67 #1）；WET-OP 全部 26.4 / 53.5（零样本 SR 2.5%）</td><td>§5.2、表 3–5</td></tr>
+<tr><td>推理延迟（5090）</td><td>开文本推理 764.5 ms（Prefill 167.1 + NTP 531.6 + FM 65.8）；关文本推理 128.58 ms（72.45 + 56.13）</td><td>§5.3、图 14</td></tr>
+</tbody></table></div>
+
+<h2 id="rel">站内关联与具身路线对照</h2>
+<p>在当前具身操作模型谱系中，SageVLA-A2 位于<b>统一自回归多模态主干 + 轻量流匹配解码</b>的交汇点，与站内精读的多条路线形成直接参照：它显式将 <a href="cosmos3.html">Cosmos 3</a> 式的“分专家 WAM”作为架构对比对象，在真机与湿实验评测中直接以 <a href="openwam.html">OpenWAM</a> 为核心基线，在 X2Real 上直接对抗 <a href="wall-oss-05.html">WALL-OSS 系列</a>，而在 RoboDojo 榜单上既与 <a href="gpt6-astra-embodied.html">GPT-6-Astra</a> 同表竞技，也与 <a href="bennufork.html">BennuFork</a> 构成“统一神经策略 vs 离线编译代码策略”的鲜明对照。</p>
+<div class="tablewrap"><table class="t-cmp"><thead><tr><th>维度</th><th>SageVLA-A2（本文）</th><th><a href="openwam.html">OpenWAM</a></th><th><a href="cosmos3.html">Cosmos 3</a></th><th><a href="wall-oss-05.html">WALL-OSS-0.5 / 1.0-lite</a></th><th><a href="bennufork.html">BennuFork</a></th></tr></thead><tbody>
+<tr><td>路线定位</td><td>单一自回归 VLM 统一文本/图像/离散动作 + 轻量 FM 专家</td><td>视频扩散 WAM 模块化研究 + 动作解码</td><td>全模态世界基础模型，MoT 分专家建模</td><td>Qwen VLM + MoE/MoT 动作流匹配（1.0 换 Qwen3.5+关键帧记忆）</td><td>开发期代理写代码、测试时 0 LLM 闭环程序</td></tr>
+<tr><td>视觉预测机制</td><td>VLM 词表内预测冻结 IBQ 离散未来图（FDM+IDM 1:1）</td><td>视频扩散模型预测连续未来视频潜在量</td><td>独立视频生成专家（扩散/流匹配）</td><td>0.5 无显式未来图；1.0 侧重多步关键帧记忆</td><td>无视频生成；微调 DA3 度量深度 + SAM 分割</td></tr>
+<tr><td>梯度流与隔离</td><td>全参数联合训练，<b>无知识隔离</b></td><td>视频主干与动作头按模块消融配置</td><td>多模态独立专家共享跨注意力</td><td>0.5 含动作词元与流匹配双目标</td><td>非端到端梯度训练（迭代代码嫁接）</td></tr>
+<tr><td>数据规模</td><td>~18k 小时机器人（9 源）+ 3M QA</td><td>万小时级多形态开源仿真/真机语料</td><td>超大规模通用视频 + 物理/机器人数据</td><td>万小时级跨本体真实与仿真数据</td><td>16,942 仿真批次 + 12 万深度样本</td></tr>
+<tr><td>RoboDojo 成绩</td><td>表 4：<b>26.52 / 32.31</b>（Memory 58.67 #1，Open 2.00）</td><td>自身表 17：SR 11.92（真机赛道总分第一）</td><td>未报 RoboDojo</td><td>1.0-lite <a href="wall-oss-05.html#w10-rd">站内主榜</a> <b>34.97 / 42.59</b>（未进本文表 4）</td><td>seed-2 自测 86.4 / 81.0%（按任务路由代码）</td></tr>
+<tr><td>零样本真机能力</td><td>ARX-ACONE / LIFT2 单检查点 4 任务均值 80.7%</td><td>本文图 9 同本体追加 200k 步后均值 16.1%</td><td>侧重仿真/世界生成与后训练迁移</td><td>X2Real 表 3 桌面推理进度分 79.91 略高于本文</td><td>需单任务仿真重建与开发期迭代</td></tr>
+</tbody></table></div>
+
+<h2 id="s1">1 引言</h2>
+<p>作者开篇提出全文核心命题：<b>“训练数据的组织方式决定了模型能学到什么”（How training data are organized shapes what a model learns）</b>。尽管 VLA（如 π<sub>0</sub>、InternVLA-A1、Xiaomi-Robotics-0/1）与 WAM（如 OpenWAM、InternW0、DreamZero）在模型结构上快速演进，但绝大多数工作仍遵循同一套范式——大规模预训练后，仍高度依赖针对目标本体和目标任务收集真机示范做 SFT，难以像 LLM/VLM 那样直接零样本执行新指令与多步组合任务。</p>
+<p>作者认为瓶颈不在于模型大小或数据量，而在于<b>短视界模仿学习的训练组织方式</b>：与 LLM/VLM 从长词元序列学习不同，传统机器人训练样本通常只看几秒钟上下文，却耦合了视觉、语言、本体感知与动作，丢弃了任务进度、物理动力学和动作后果，把监督压缩成稀疏的单模态电机目标。据此，SageVLA-A2 确立两条设计原则：</p>
+<ol>
+<li><b>从预训练起点引入长视觉记忆：</b>让策略自始至终基于长历史帧而非近 1–2 帧做决策。</li>
+<li><b>把稀疏动作扩展为显式多模态具身推理：</b>每一步同步监督结构化文本推理（已完成子任务记忆、当前场景状态、即时子任务）与未来视觉状态预测。</li>
+</ol>
+<p>在架构选择上，作者直接回应了近期两条多模态融合路径：π<sub>0.7</sub> 在 VLM 外挂外部视觉生成模型，<a href="cosmos3.html">Cosmos 3</a> 则在 MoT 中把不同模态分派给独立专家；模块化切分导致目标难统一、知识难共享。受 Emu3、SenseNova-U1 与 Xiaomi-Robotics-U0 启发，SageVLA-A2 将文本推理、未来离散图像与离散动作放进<b>同一个自回归 VLM 词表</b>，用单一下词元预测目标联合学习，并交替以<b>图像→动作（IDM，目标导向规划）</b>与<b>动作→图像（FDM，正向物理动力学）</b>两种顺序组织序列，最后仅用轻量流匹配解码器将 VLM 表示读出为实时连续动作。</p>
+
+<figure class="fig" id="fig1">
+<img src="sagevla-a2/fig1.webp" alt="Figure 1: SageVLA-A2 总览图" loading="eager">
+<figcaption><b>图 1 · SageVLA-A2 总览。</b>上排：预训练数据（18,000 小时机器人 + 3M 多模态 QA）、外部 VLM 推理标注管线（Memory/Scene/Subtask）与 32 帧视觉历史（−16 s 至 Now）；中排：单一自回归主干完成文本/视觉推理与动作块预测；下排：单个预训练检查点在 ARX-ACONE/LIFT2 上零样本指令跟随、回合内自纠错、人类视频跟随、理线微调，以及右下角实机与仿真雷达汇总。<span class="src">原图来自 arXiv 2612.06090v1 PDF 第 1 页（仅作裁切缩放，CC BY-NC-SA 4.0）· <a href="https://arxiv.org/html/2612.06090v1#S0.F1">arXiv HTML 原图 ↗</a></span></figcaption>
+</figure>
+
+<h2 id="s2">2 方法</h2>
+<p>SageVLA-A2 采用非对称 MoT（Mixture-of-Transformers）设计（图 2）：主体是预训练 <code>Qwen3.5-4B</code>（负责感知、多模态具身推理、世界建模与离散动作预测），侧翼是随机初始化的轻量级 <code>825M</code> 流匹配动作专家（仅作低延迟连续动作读出）。Qwen3.5 的每个 MoT 周期由 <code>3 × Gated DeltaNet</code>（线性循环注意力）与 <code>1 × Full Attention</code> 组成；两个模块在 Gated DeltaNet 层各自独立运行，仅在 Full Attention 层由动作专家读取 VLM 可见前缀的 K/V。</p>
+
+<figure class="fig" id="fig2">
+<img src="sagevla-a2/fig2.webp" alt="Figure 2: SageVLA-A2 架构图" loading="lazy">
+<figcaption><b>图 2 · SageVLA-A2 模型架构。</b>上下文前缀按 <code>&lt;ctx_hist&gt;</code>（≤32 帧历史）、可选 <code>&lt;ctx_demo&gt;</code>（人类视频示范）、任务规格（输出列表、<code>&lt;Joint/EEF&gt;</code>、<code>&lt;IDM|FDM&gt;</code>、自然语言指令）与 <code>&lt;ctx_now&gt;</code>（全视角当前图像 + 状态词元）依次拼接；VLM 在因果掩码下依次生成文本推理（Memory/Scene/Subtask）与双向视觉-动作序列（IDM 或 FDM）；右侧 825M 动作专家跨全注意力层读取 K/V，从噪声去噪输出连续动作。<span class="src">原图来自 PDF 第 3 页（CC BY-NC-SA 4.0）· <a href="https://arxiv.org/html/2612.06090v1#S2.F2">arXiv HTML 原图 ↗</a></span></figcaption>
+</figure>
+
+<h3 id="s2-1">2.1 具身序列表示</h3>
+<p>常规模仿学习基于当前多视角图像 \(o_t\)、本体状态 \(q_t\) 与指令 \(\ell\) 预测长度为 \(H\) 的动作块 \(\mathbf{a}_t = (a_t, \dots, a_{t+H-1})\)（代码中 \(H = 50\)）。SageVLA-A2 将输入扩充为统一上下文前缀 \(X_t\)，按“视觉上下文 → 任务规格 → 当前观测与状态”排序：</p>
+<ul>
+<li><b>视觉上下文（Visual context）：</b>执行历史 \(\mathcal{H}_t = (h_{t_1}, \dots, h_{t_N})\) 按固定时间步幅从头部相机采样（\(t_1 &lt; \dots &lt; t_N &lt; t\)），保留最多 \(N=32\) 帧（代码中默认步幅 15 帧、历史帧长边缩放至 192 px，30 fps 下覆盖过去 16 s）。可选的人类视频示范则沿整段视频均匀采样作为视觉指令。二者分别带源标记（<code>&lt;ctx_hist&gt;</code> / <code>&lt;ctx_demo&gt;</code>），并复用 Qwen3.5 原生带时间戳的视频编码管线。</li>
+<li><b>任务规格与当前观测（Task spec &amp; current obs）：</b>包含自然语言指令 \(\ell\)、动作空间标记（<code>&lt;Joint/EEF&gt;</code>）、预测模式标记（<code>&lt;IDM|FDM&gt;</code>）与显式请求输出列表。当前观测 \(o_t = \{o_t^{(k)}\}_{k=1}^K\) 汇总本体全部 \(K\) 个相机视角（长边 256 px），紧跟 <code>&lt;ctx_now&gt;</code> 标记；本体状态 \(q_t\) 经线性投影编码为单个状态词元（<code>&lt;|learned_state|&gt;</code>）。</li>
+<li><b>多模态词元化（Multimodal tokenization）：</b>输入图像/视频保留 VLM 原生 ViT 编码器；离散未来图像采用冻结的 <b>IBQ</b>（Index Backpropagation Quantization，Shi et al., ICCV 2025，<code>TencentARC/IBQ-Tokenizer-16384-Pretrain</code>，16× 下采样、16,384 码本，256×256 图像对应 16×16=256 词元/视角）在线编码，其中当前选定视角作为离散条件块（<code>cond</code>），\(t+H\) 时刻对应视角作为未来监督目标（<code>future</code>）；连续动作块经 <b>FAST</b>（<code>physical-intelligence/fast</code>，2,048 词元）编码为离散序列 \(A_t\)。文本、FAST 与 IBQ 共享 VLM 词嵌入表与输出投影头，以模态分隔符标定边界。</li>
+</ul>
+
+<h3 id="s2-2">2.2 统一自回归具身推理</h3>
+<p>单一骨干 \(p_\theta\) 在统一因果序列上以次词元预测学习三类互补目标：</p>
+<div class="eq">
+<p class="eq-cap">式 (1) · 有序三段式文本推理（§2.2）</p>
+\[
+R_t = [\,M_t;\; C_t;\; S_t\,]
+\]
+</div>
+<p>其中 \(M_t\)（Memory）记录最近刚完成的子任务，\(C_t\)（Scene caption）给出当前场景静态快照，\(S_t\)（Subtask）指定当下要执行的动词开头子任务及动作臂。\(R_t\) 生成于视觉与动作词元之前，把长历史与多步指令压缩成显式语义状态；训练时三个字段可独立按概率采样（并在任务规格中列出），若全不选则省略该段，使模型自然学会无文本推理的直出动作路径。</p>
+
+<p>在视觉与动作耦合上，未来视觉观测 \(V_t^+\)（\(t+H\) 时刻）与离散动作 \(A_t\) 可按两种互补顺序排列：</p>
+<div class="eq">
+<p class="eq-cap">式 (2) · 逆向动力学顺序 IDM（先想象未来子目标，再反推动作）</p>
+\[
+p_\theta([V_t^+;\, A_t] \mid X_t, R_t) = p_\theta(V_t^+ \mid X_t, R_t)\, p_\theta(A_t \mid X_t, R_t, V_t^+)
+\]
+</div>
+<div class="eq">
+<p class="eq-cap">式 (3) · 正向动力学顺序 FDM（先承诺动作序列，再预判视觉后果）</p>
+\[
+p_\theta([A_t;\, V_t^+] \mid X_t, R_t) = p_\theta(A_t \mid X_t, R_t)\, p_\theta(V_t^+ \mid X_t, R_t, A_t)
+\]
+</div>
+<p>正文注明式 (2)(3) 为简洁省略了排在 \(V_t^+\) 之前的当前帧离散 IBQ 条件块（<code>cond blocks</code>）。混合 1:1 交替训练两种顺序的动机清晰：单训 IDM 会把测试时动作与高延迟图像生成强绑定，单训 FDM 则缺乏显式目标视觉规划；双向混训让 VLM 内部表示同时内化逆向规划与正向物理动力学，即便部署时跳过未来图像解码（FDM 动作优先），动作质量仍显著高于纯动作基线（表 7 验证）。</p>
+
+<figure class="fig" id="fig3">
+<img src="sagevla-a2/fig3.webp" alt="Figure 3: 机器人示范的具身序列与 FDM/IDM 两种排列" loading="lazy">
+<figcaption><b>图 3 · 机器人示范的具身序列示例。</b>上方展开上下文前缀 \(X_t\)（过去 16 s 至 0.5 s 的 32 帧头部历史、\(t\) 时刻 3 视角观测、指令与本体状态）；下方左侧展示三段式文本推理（Memory / Scene / Subtask），右侧对比同一条样本在 FDM（Action → \(t\) condition → \(t+H\)）与 IDM（\(t\) condition → \(t+H\) → Action）下的排列。<span class="src">原图来自 PDF 第 5 页（CC BY-NC-SA 4.0）· <a href="https://arxiv.org/html/2612.06090v1#S2.F3">arXiv HTML 原图 ↗</a></span></figcaption>
+</figure>
+
+<figure class="fig" id="fig4">
+<img src="sagevla-a2/fig4.webp" alt="Figure 4: 单个预训练模型在未见厨房与 RoboDojo 场景中的零样本文本推理与未来帧生成" loading="lazy">
+<figcaption><b>图 4 · 零样本间接指代推理与未来图像预测（IDM 解码）。</b>从同一张域外当前观测 \(o_t\) 出发——(a) 未见真实单臂厨房，(b) 仿真双臂桌面——输入三条不同的间接指代指令（如“午饭凉了，打开加热盒”“拿起用来钉钉子的工具”），预训练模型先生成指向不同目标的 Scene 与 Subtask 文本，再驱动 IBQ 解码出分叉的目标导向未来帧；右侧跳过自回归文本推理直接解码 IBQ（w/o AR Text）则无法解析隐含指代，机械臂退离或未进入工作区。<span class="src">原图来自 PDF 第 6 页（CC BY-NC-SA 4.0）· <a href="https://arxiv.org/html/2612.06090v1#S2.F4">arXiv HTML 原图 ↗</a></span></figcaption>
+</figure>
+
+<p>离散预测均经同一输出投影头完成，但计算每个目标段损失时，<b>softmax 被限制在对应模态子词表内</b>（text / IBQ / FAST 各自归一化，代码中称 <code>segment</code> softmax）。对第 \(m\) 项损失（共四项：机器人文本推理 \(\mathcal{L}_{\text{text}}\)、未来离散图像 \(\mathcal{L}_{\text{IBQ}}\)、离散动作 \(\mathcal{L}_{\text{FAST}}\)、多模态 VQA \(\mathcal{L}_{\text{VQA}}\)），令 \(\mathcal{U}_m\) 为批内有效单位集合（IBQ 以单视角未来图为单位，其余三项以样本为单位；Memory/Scene/Subtask 合并为一个文本单位），\(I_u\) 为单位 \(u\) 内的监督词元位置（排除条件块与填充位）：</p>
+<div class="eq">
+<p class="eq-cap">式 (4) · 按单位与词元双重归一化的分区交叉熵损失（§2.2）</p>
+\[
+\mathcal{L}_m = -\frac{1}{|\mathcal{U}_m|}\sum_{u \in \mathcal{U}_m}\frac{1}{|I_u|}\sum_{i \in I_u}\log p_{\theta,m}\!\left(y_{u,i}\mid X_u, y_{u,&lt;i}\right)
+\]
+</div>
+
+<div class="note" id="n1"><span class="lab">读者注 1 · 词表物理分区、IBQ 条件块与图 3 标号笔误</span><p>核对 <code>tokenization_sagevla_a2.py</code>（L19–26, L64–101）可见统一词表的精确物理布局：<code>[0, 248077)</code> 为 Qwen3.5 文本，<code>[248077, 250125)</code> 为 2,048 个 FAST 动作词元，<code>[250125, 250136)</code> 为 11 个控制符，<code>[250136, 266520)</code> 为仅模型侧持有、不注册进 HF tokenizer 的 16,384 个 IBQ 图像码（关闭未来图预测时表截断至 250,136），最上方 <code>[266520, 266524)</code> 为 4 个独立嵌入表的输入上下文标记。值得留意的两处细节：(1) 代码注释 L92–93 写明 <code>&lt;ctx_demo&gt;</code> 与 <code>&lt;ctx_goal&gt;</code> 的嵌入行仅为保持检查点布局固定而预留，公开发布的预训练/推理代码暂未接入人类视频示范（即图 11 视觉跟随管线未在 <code>f52d225</code> 中释放）；(2) 在线 IBQ 编码不仅对 \(t+H\) 未来帧编码，还把当前帧按 <code>(view, row, col)</code> 3D MRoPE 网格编成无损失的 <code>cond blocks</code> 垫在未来块前（<code>modeling_sagevla_a2.py</code> L630–637），帮助离散图像自回归做跨时间对齐；(3) 原文图 3 左下角把文本推理面板也标成了 \(X_t\)，对照式 (1) 实应为 \(R_t\)，属排版笔误。</p></div>
+
+<h3 id="s2-3">2.3 连续动作解码</h3>
+<p>虽然 VLM 主干已可通过 FAST 词元输出动作，但为获得真机部署所需的平滑低延迟连续控制，模型沿用 InternVLA-A1.5 思路外挂轻量流匹配解码器 \(v_\phi\)（825M，与 Qwen3.5 同层数与交替结构，仅缩窄隐藏维）。每次训练对单条机器人样本复用<b>同一次 VLM 前向产生的可见 K/V 状态 \(Z_t\)</b>，同时抽取 \(k=4\) 组噪声与时间步：\(\mathbf{a}_t^{(j)} = (1-\tau_j)\mathbf{a}_t + \tau_j\epsilon_j\)，\(\epsilon_j \sim \mathcal{N}(0, I)\)，\(\tau_j \in [0, 1]\)（代码中沿用 π<sub>0</sub> 的 \(\text{Beta}(1.5, 1.0)\) 缩放至 \([0.001, 1.0]\)），最小化速度场均方误差 \(\mathcal{L}_{\text{FM}} = \mathbb{E}\|v_\phi(\mathbf{a}_t^{(j)}, \tau_j, q_t; Z_t) - (\epsilon_j - \mathbf{a}_t)\|^2\)。</p>
+<div class="eq">
+<p class="eq-cap">式 (5) · 无知识隔离的单阶段联合训练总目标（§2.3）</p>
+\[
+\mathcal{L} = \mathcal{L}_{\text{text}} + \mathcal{L}_{\text{IBQ}} + \mathcal{L}_{\text{FAST}} + \mathcal{L}_{\text{VQA}} + \lambda_{\text{FM}}\mathcal{L}_{\text{FM}}
+\]
+</div>
+<p>关键差异在于：<b>论文明确声明不采用知识隔离（without knowledge insulation）</b>，即流匹配损失 \(\lambda_{\text{FM}}\mathcal{L}_{\text{FM}}\)（\(\lambda_{\text{FM}} = 10\)）的梯度经共享全注意力 K/V 直接反传进 VLM 主干。推理时复用同一份缓存的 \(Z_t\)，从 \(\tau = 1\) 到 \(\tau = 0\) 做 10 步 Euler 积分输出 50 步动作块。</p>
+
+<h3 id="s2-4">2.4 注意力掩码与推理</h3>
+<p>图 5 给出全注意力层在 FDM 训练、IDM 训练与推理三种情形下的掩码结构：</p>
+<ul>
+<li>VLM 内部全程使用标准因果掩码；动作专家只允许读取<b>位于离散动作起始标记 <code>&lt;|unified_action_start|&gt;</code> 之前的 VLM 词元</b>，其位置编码紧接最后一个可见 VLM 词元继续递增；专家状态词元只看可见 VLM 上下文与自身，噪声动作块内部互为双向全连接。</li>
+<li><b>FDM 序列：</b>动作起始符紧跟文本推理之后，因此动作专家只看到上下文前缀与文本推理，看不见教师强制的 FAST 词元及其后的未来图像块（避免泄露未来信息）。</li>
+<li><b>IDM 序列：</b>当前帧 IBQ 条件块与未来图像块位于动作起始符之前，因此动作专家能看到它们（训练时为教师强制的真实未来图词元，推理时若启用 <code>future_first</code> 则为 VLM 刚想象出的未来图词元）。</li>
+<li><b>默认部署路径：</b>为压缩延迟，真机默认走 <code>action_first</code>（FDM）路径跳过未来图像解码，按任务复杂度选择是否开启文本推理。</li>
+</ul>
+
+<figure class="fig" id="fig5">
+<img src="sagevla-a2/fig5.webp" alt="Figure 5: FDM 训练、IDM 训练与推理阶段的全注意力掩码" loading="lazy">
+<figcaption><b>图 5 · FDM 训练、IDM 训练与推理阶段的全注意力掩码。</b>行为查询（Query），列为键/值（K/V）；着色格表示可见连接，× 表示对动作专家屏蔽的区域（仅示全注意力层，省略专家状态词元）。推理阶段文本与图像生成均设为可选开关。<span class="src">原图来自 PDF 第 7 页（CC BY-NC-SA 4.0）· <a href="https://arxiv.org/html/2612.06090v1#S2.F5">arXiv HTML 原图 ↗</a></span></figcaption>
+</figure>
+
+<h2 id="s3">3 训练细节</h2>
+<p>预训练采用<b>单阶段全量联合优化</b>：VLM 主干（含视觉编码器）从 <code>Qwen3.5-4B</code> 初始化并全参数放开微调，动作专家随机初始化，仅 IBQ 图像编码器冻结。视觉历史从第 0 步起即加入，单一检查点同时覆盖关节空间与末端位姿两类动作控制。学习率经 2,000 步预热后保持常数 \(5 \times 10^{-5}\)，各项损失各自归一化后再按式 (5) 权重加总。</p>
+
+<div class="tablewrap"><table class="t-t1"><thead><tr><th>模型项（表 1 左栏）</th><th>取值</th><th>优化项（表 1 右栏）</th><th>取值</th></tr></thead><tbody>
+<tr><td>VLM 主干（Backbone）</td><td><code>Qwen3.5-4B</code></td><td>优化器（Optimizer）</td><td>Muon（矩阵）+ AdamW（其余）</td></tr>
+<tr><td>流匹配动作专家</td><td>825M（随机初始化）</td><td>学习率（Learning rate）</td><td>\(5 \times 10^{-5}\)（预热后恒定）</td></tr>
+<tr><td>FDM : IDM 比例</td><td>1 : 1</td><td>Warmup 步数</td><td>2,000 steps</td></tr>
+<tr><td>流匹配损失权重 \(\lambda_{\text{FM}}\)</td><td>10</td><td>总训练步数</td><td>260,000 steps</td></tr>
+<tr><td>流匹配采样数 \(k\)</td><td>4（复用单次 VLM 前向）</td><td>全局批大小（Global batch）</td><td>1,600</td></tr>
+</tbody></table></div>
+
+<div class="note" id="n2"><span class="lab">读者注 2 · 表 1 之外的代码级训练细节与开源边界</span><p>对照 <code>launch/sagevla_a2_pretrain.sh</code>、<code>configuration_sagevla_a2.py</code> 与 <code>tutorials/pretrain_sagevla_a2.md</code> 可补齐表 1 未写明的五项关键配置：(1) <b>硬件与并行规模：</b>单卡 <code>batch_size=8</code>、DeepSpeed ZeRO-2（BF16 工作权重 + FP32 主权重/优化器/梯度累积），教程 L3 明确记载 <code>SageVLA-A2-base</code> 使用 <b>200 张 GPU（25 节点 × 8 卡）</b>训满 260k 步（合计约 4.16 亿条样本步）；(2) <b>选择性梯度检查点：</b><code>gradient_checkpointing_decoder_uncheckpointed_full_layers=8</code>，即 4B 主干全部 8 层 Full Attention 不启用重算以保吞吐，仅对 24 层 Gated DeltaNet 做重算；(3) <b>无知识隔离的代码证实：</b>全篇 <code>modeling_sagevla_a2.py</code> 对前缀 K/V 不含任何 <code>.detach()</code> 或梯度截断；(4) <b>精细概率设定：</b>文本推理 <code>memory/scene/subtask_probability = 1.0 / 1.0 / 0.8</code>（20% 丢弃子任务头以兼顾直出），未来图默认 <code>head_plus</code> 模式（每条样本预测头部相机 + 随机 1 个腕部视角，而非全 3 视角），历史帧分辨率降至 192 px（当前帧 256 px），DROID 通过 <code>is_episode_successful</code> 仅在成功回合上算目标损失；(5) <b>数据开源边界：</b>教程 L5–6 注明论文中的 3M 多模态 QA 协同语料（批内 7:1）<b>尚未随本次代码开源</b>，若直接运行预训练脚本将是纯机器人语料。</p></div>
+
+<h2 id="s4">4 数据配方</h2>
+<h3 id="s4-1">4.1 数据语料</h3>
+<p>沿续 InternVLA-A1.5 的机器人 + 多模态协同框架，SageVLA-A2 将机器人操作语料扩充至 <b>9 个数据源</b>，合计 <b>2.1M 条轨迹、约 18,000 小时、1.7B 帧</b>，并搭配约 <b>3M 条多模态 QA</b>（General QA 637K、Box QA 879K、Point QA 832K、Trajectory QA 684K）以在动作学习期间维持 VLM 的通用语义理解与空间定位能力（图 6）。</p>
+<p>与前代相比，本次显著增加了真实机器人与手持 UMI（Hy-UMI、FastUMI、HiFi-UMI）数据，并把全部来源映射到<b>共享 32 维动作布局</b>（未使用维度补零），通过输入中的控制模式标签显式区分关节空间（相对当前状态的关节增量）与末端位姿（相对当前末端坐标系的 3D 位移 + 6D 旋转），夹爪目标在两种模式下均用各自数据集统计量归一化后的绝对值。每条机器人轨迹同时提供四重监督：连续流匹配动作块、FAST 离散动作、冻结 IBQ 在线编码的 \(t+H\) 未来图，以及自动标注的 Memory/Scene/Subtask 文本。</p>
+
+<figure class="fig" id="fig6">
+<img src="sagevla-a2/fig6.webp" alt="Figure 6: SageVLA-A2 预训练数据构成与多模态 QA 示例" loading="lazy">
+<figcaption><b>图 6 · 预训练数据分布与采样预算。</b>左环：外环为 9 个机器人数据源的采样预算占比，内环按采集形态归类（真机 55%、手持 UMI 27%、仿真 18%）；中栏：各源精确轨迹数、帧数、动作空间与采集帧率；右栏：约 3M 多模态 QA 分布及 Box / Point / Trajectory QA 样本示例。<span class="src">原图来自 PDF 第 8 页（CC BY-NC-SA 4.0）· <a href="https://arxiv.org/html/2612.06090v1#S4.F6">arXiv HTML 原图 ↗</a></span></figcaption>
+</figure>
+
+<h3 id="s4-2">4.2 两级分组采样与 7:1 批内混合</h3>
+<p>由于不同数据源的帧数跨越超过一个数量级（InternData-A1 395.9M 帧 vs Galaxea 25.0M 帧），直接按帧数均匀采样会让大源淹没本体和场景更丰富的小源。论文沿用两级分组采样：第一级人工分配各源总预算，第二级在源内按 \(n_i^\gamma\)（\(\gamma = 1\)，即源内严格按帧数成比例）分配给子数据集。最终预算为<b>真机 55% / 手持 UMI 27% / 仿真 18%</b>，按动作空间则是<b>关节 68% / 末端位姿 32%</b>。在单卡局部批（micro-batch = 8）内，机器人样本与多模态 QA 严格按 <b>7 : 1</b> 固定配比并随机打乱位置。</p>
+
+<div class="viz" id="w-data">
+<div class="viz-head">
+<p class="cap">交互图 1 · 预训练语料重加权、形态分组与 7:1 多模态混合（基于图 6 精确复算）</p>
+<p class="subcap">悬停条形查看轨迹数、推算时长与提权倍率</p>
+</div>
+<div class="ctl">
+<div class="seg" id="data-mode" role="group" aria-label="语料视图">
+<button type="button" data-v="reweight" aria-pressed="true">9 源帧占比 vs 采样预算</button>
+<button type="button" data-v="group" aria-pressed="false">采集形态与动作空间分组</button>
+<button type="button" data-v="vqa" aria-pressed="false">3M 多模态 QA 与 7:1 局部批</button>
+</div>
+<span id="data-sort-ctl">
+排序：<span class="seg" id="data-sort" role="group" aria-label="排序方式">
+<button type="button" data-v="mult" aria-pressed="true">按提权倍率</button>
+<button type="button" data-v="budget" aria-pressed="false">按采样预算</button>
+<button type="button" data-v="frames" aria-pressed="false">按原始帧数</button>
+</span>
+</span>
+</div>
+<div class="viz-stage">
+<svg id="data-svg" role="img" aria-label="SageVLA-A2 预训练语料分布与采样重加权图表"></svg>
+<div class="viz-tip" id="data-tip" hidden></div>
+</div>
+<p class="readout" id="data-out"></p>
+</div>
+
+<div class="note" id="n3"><span class="lab">读者注 3 · 图 6 语料直算核验、3.67× 提权与 YAML 注释偏差</span><p>对图 6 全部 9 源做逐项加总：轨迹总计 <b>2,082,279 条</b>（文中约 2.1M），帧数总计 <b>1,716.9M 帧</b>（文中约 1.7B），按各源标注帧率计算 \(\sum \text{frames}/(\text{fps}\times 3600) = \mathbf{17,656.6\text{ 小时}}\)（与文中 ~18,000 h 吻合；其中 <code>InternVLA-real</code> 56.1M 帧 @ 30 fps 实算 519 h，§5.1 记作 ~600 h）。重加权幅度极不均衡：<code>InternVLA-real</code>（含全部真机零样本评测平台 ARX-ACONE 与 ARX-LIFT2）仅占 3.27% 帧却拿走 12% 预算（<b>3.67×</b>），<code>Galaxea</code>（3.43×）与 <code>DROID</code>（3.11×）紧随其后；相反，占总轨迹数 52.9%、推算时长 39.9% 的三大 UMI 源全部被压至 0.66×–0.80×（预算合计 27%）。另核 <code>configs/weight_rules_pretrain_a2.yaml</code> L4 与 L35：注释行写着 <code>joint: 0.65</code> / <code>EEF: 0.35</code>，但下方实际权重之和是 <code>0.18+0.18+0.15+0.12+0.05 = 0.68</code> 与 <code>0.09×3+0.05 = 0.32</code>，与论文 68%/32% 完全一致，仅注释未同步更新。</p></div>
+
+<h3 id="s4-3">4.3 规范末端位姿动作表示</h3>
+<p>四大末端位姿数据源（HiFi-UMI、Hy-UMI、FastUMI、DROID）在旋转参数化、末端坐标轴定义、夹爪开合极性、双臂顺序及世界坐标系原点上彼此不兼容（表 2）。论文统一转换至规范坐标轴 \((x, y, z) = (\text{F}, \text{L}, \text{U})\)（沿指尖前、左、上）与 <code>[left, right]</code> 双臂顺序，将单臂第 \(k\) 步目标表示为相对当前规范末端坐标系的位移、6D 相对旋转与绝对夹爪开度（值越大越张开）：</p>
+<div class="eq">
+<p class="eq-cap">式 (6) · 规范末端位姿动作表示（§4.3）</p>
+\[
+a_{t,k}^{\text{EEF}} = \left[\,\Delta p_{t,k};\; \rho(\Delta R_{t,k});\; g_{t+k}\,\right], \quad k = 0, \dots, H-1
+\]
+</div>
+<p>其中 \(\rho(R)\) 将旋转矩阵前两行展平为 6 维连续向量，规避四元数双倍覆盖符号歧义与欧拉角奇异，并可由 Gram–Schmidt 正交化无损还原。每个源先通过固定旋转矩阵 \(C_s\) 对齐工具系 \(\bar{R} = R C_s\)，再以当前状态位姿为整个动作块的固定参考系，把位置差旋转到该参考系并用旋转复合计算相对姿态，从而对任意世界坐标系刚体变换完全不变。对应的本体状态输入<b>将绝对位姿全部置零</b>、仅保留归一化夹爪值，防止模型过拟合特定数据源的标定原点。离线统计归一化量也完全在此变换后的表示上计算（对应代码 <code>util_scripts/compute_eef_stats.py</code>）。</p>
+
+<div class="tablewrap"><table class="t-t2"><thead><tr><th>数据源（表 2）</th><th>原始旋转表示</th><th>原始末端坐标轴 \((x,y,z)\)</th><th>夹爪极性</th><th>双臂顺序</th></tr></thead><tbody>
+<tr><td>HiFi-UMI</td><td>6D 旋转</td><td>\((\text{F}, \text{L}, \text{U})\)</td><td>↑ open</td><td><code>[right, left]</code></td></tr>
+<tr><td>Hy-UMI</td><td>四元数（Quat.）</td><td>\((\text{L}, \text{U}, \text{F})\)</td><td>↑ close</td><td><code>[left, right]</code></td></tr>
+<tr><td>FastUMI</td><td>四元数（Quat.）</td><td>\((\text{F}, \text{L}, \text{U})\)</td><td>↑ open</td><td>Single / <code>[left, right]</code></td></tr>
+<tr><td>DROID</td><td>欧拉角（Euler）</td><td>\((\text{D}, \text{L}, \text{F})\)</td><td>↑ close</td><td>Single</td></tr>
+</tbody></table></div>
+
+<h3 id="s4-4">4.4 自动化语言标注管线</h3>
+<p>为给数百万条仅有轨迹级粗指令的示范自动生成与物理接触对齐的步级推理目标 \(R_t = [M_t; C_t; S_t]\)，作者构建了三阶段无独立评判模型的自动化流水线（图 7）：</p>
+<ol>
+<li><b>状态感知混合多视角采样（图 7a–b）：</b>在 12–48 帧/轨迹的自适应预算下，基于平滑夹爪速度变化检测开合事件（不依赖极性假设），在状态稳定后放置边界锚点，并在同臂下一事件前配对一张视觉确认帧以确认物体抬起或放稳；同时采入机械臂停顿帧覆盖无夹爪动作的交互，余下配额均匀填充全局上下文帧。每个时间戳将至多 4 个同步视角无裁切拼接成单张多视角复合图（上方全局主视角、下方双腕特写）。</li>
+<li><b>单次 VLM 分段与语义标注（图 7c）：</b>把多视角序列与按左右臂分组的“边界锚点—视觉确认”帧号对作为轻量提示（不直接喂原始夹爪数值曲线，以免模型偏向低层运动学），一次性送入预训练 <b>Qwen3.8</b> 做结构化分段，将 \([0, T)\) 无缝切分为半开区间 \([s_i, e_i)\)，标注区间类别（active manipulation / transition / idle / human intervention / unknown），并为每个活跃段赋予 <b>18 个规范技能</b>（Pick、Place、Insert、Fold、Pour、Handover 等）之一、初始场景快照、带执行臂的子任务指令与简短动作描述。</li>
+<li><b>三项确定性校验（图 7d–e）：</b>(1) <i>模式与覆盖校验</i>（格式合法、无缝覆盖 \([0, T)\)、类别与技能匹配）；(2) <i>语义一致性校验</i>（剔除无活跃步骤的操作轨迹、物体搬运错标空闲、人工干预归因机器人、抓起未标 Pick 等矛盾）；(3) <i>边界审计</i>（同臂连续 Pick/Place 边界须与实测夹爪闭合/张开事件在采样帧序上偏差 ≤ 1 帧，仅标记不自动改写）。未通过样本按错误类型重试一次；二次仍未过模式或语义校验的整条轨迹移出预训练（Quarantine），仅残留边界偏差的保留文本并加歧义标记。最终在每个时段 \([s_i, e_i)\) 构造目标：\(M_t\) 取最近完成的活跃子任务（跨过渡/空闲段保持不变），\(C_t\) 取段首不含动作动词的现在时静态快照，\(S_t\) 取动词开头的即时目标。</li>
+</ol>
+
+<figure class="fig" id="fig7">
+<img src="sagevla-a2/fig7.webp" alt="Figure 7: 自动化语言标注管线流程图" loading="lazy">
+<figcaption><b>图 7 · 自动化语言标注管线。</b>(a) 融合夹爪速度边界锚点、延迟视觉确认帧与全局均匀帧的自适应采样（12–48 帧）；(b) 同步主视角+双腕视角无裁切拼图；(c) Qwen3.8 单次结构化分段与 18 技能语义标注；(d) 模式覆盖、语义一致性与 ±1 帧夹爪边界审计三步质检（失败重试一次，二次失败隔离）；(e) 生成每帧监督目标 \(M_t, C_t, S_t\)。<span class="src">原图来自 PDF 第 11 页（CC BY-NC-SA 4.0）· <a href="https://arxiv.org/html/2612.06090v1#S4.F7">arXiv HTML 原图 ↗</a></span></figcaption>
+</figure>
+
+<h2 id="s5">5 实验</h2>
+<p>实验分五大部分：真机零样本指令跟随、真机专项微调、视觉上下文能力（视觉示范跟随与记忆适应）、三大公开仿真基准（X2Real、RoboDojo、WET-OP Bench），以及长历史、离散未来图、外部大模型语义引导与推理延迟四项消融。</p>
+
+<h3 id="s5-1">5.1 真机评测</h3>
+<p><b>零样本指令跟随（图 8–9）。</b>论文先明确定义“零样本”边界：测试所用两台开源双臂平台 <code>ARX-ACONE</code>（桌面双臂）与 <code>ARX-LIFT2</code>（移动双臂）均出现在预训练的 <code>InternVLA-real</code> 子集中（35,445 条示范、文中称 600 h、12% 采样预算），但<b>不做任何任务微调</b>，大多数测试物体未见过（至多同类别，少量复用日常物件），且全部评测任务、自然语言指令、多步序列和随机摆放均经预训练库审计确认为全新组合。四项任务包括：按指令抓目标物体（ARX-ACONE，7 种物体 × 3 种布局 = 21 试，报抓取成功率），以及三项多步任务（ARX-ACONE 按指定颜色顺序叠杯、倾倒液体进烧杯；ARX-LIFT2 组装蔬菜三明治，各 15 试，报平均完成步骤占比）。对比基线为 π<sub>0.5</sub> 与 <a href="openwam.html">OpenWAM</a>，作者将两者在完全相同的 <code>InternVLA-real</code> 语料上额外继续训练 200,000 步后再直接零样本评测。</p>
+
+<figure class="fig" id="fig8">
+<img src="sagevla-a2/fig8.webp" alt="Figure 8: 真机零样本平台与四项评测任务实拍" loading="lazy">
+<figcaption><b>图 8 · 零样本指令跟随评测平台与四项任务。</b>(a) ARX-ACONE（桌面双臂）与 ARX-LIFT2（移动双臂）；(b) 按色序叠杯、倾倒液体、按指令抓取指定物体（ARX-ACONE）以及制作蔬菜三明治（ARX-LIFT2）。<span class="src">原图来自 PDF 第 12 页（CC BY-NC-SA 4.0）· <a href="https://arxiv.org/html/2612.06090v1#S5.F8">arXiv HTML 原图 ↗</a></span></figcaption>
+</figure>
+
+<figure class="fig" id="fig9">
+<img src="sagevla-a2/fig9.webp" alt="Figure 9: 四项真机零样本任务成绩柱状图" loading="lazy">
+<figcaption><b>图 9 · 真机零样本指令跟随结果。</b>SageVLA-A2（开/关文本推理）对比在 <code>InternVLA-real</code> 上追加 20 万步训练的 π<sub>0.5</sub> 与 OpenWAM。注：按指令抓物报抓取成功率，其余三项多步任务报平均阶段完成率。<span class="src">原图来自 PDF 第 13 页（CC BY-NC-SA 4.0）· <a href="https://arxiv.org/html/2612.06090v1#S5.F9">arXiv HTML 原图 ↗</a></span></figcaption>
+</figure>
+
+<div class="viz" id="w-zs">
+<div class="viz-head">
+<p class="cap">交互图 2 · 真机零样本推理增益分化与 RTX 5090 延迟/流水线余量分析（图 9 · 图 14）</p>
+<p class="subcap">切换标签查看四任务开关差值，或拖动执行步数检验 30 Hz 流水线能否隐藏推理耗时</p>
+</div>
+<div class="ctl">
+<div class="seg" id="zs-mode" role="group" aria-label="真机与延迟视图">
+<button type="button" data-v="zeroshot" aria-pressed="true">图 9 · 四任务零样本与推理开关</button>
+<button type="button" data-v="latency" aria-pressed="false">图 14 · RTX 5090 延迟与流水线余量</button>
+</div>
+<label id="zs-lat-ctl" hidden>每块执行步数（50 步 @ 30 Hz）：<input type="range" id="zs-exec" min="15" max="46" step="1" value="35"><span class="v" id="zs-exec-v">35 步</span></label>
+</div>
+<div class="viz-stage">
+<svg id="zs-svg" role="img" aria-label="真机零样本对比与 RTX 5090 延迟拆解图表"></svg>
+<div class="viz-tip" id="zs-tip" hidden></div>
+</div>
+<p class="readout" id="zs-out"></p>
+</div>
+
+<div class="note" id="n4"><span class="lab">读者注 4 · 零样本对照的预训练暴露不对称、混合口径与提示词敏感度</span><p>解读图 9 需明确三个背景条件：(1) <b>预训练规模不对称：</b>π<sub>0.5</sub> 与 OpenWAM 仅在 600 小时的 <code>InternVLA-real</code> 上追加训练 200k 步，并未接触 SageVLA-A2 所用的完整 18,000 小时 9 源语料、3M 多模态 QA 与 Qwen3.8 自动生成的步级 <code>Memory/Scene/Subtask</code> 标注；因此该对比检验的是“完整 SageVLA-A2 系统（数据+标注+架构）vs 同本体追加短视界模仿”，而非控制变量下的纯架构消融；(2) <b>混合口径与确切分母：</b>从百分比精确反推，抓物为 21 试二值成功率（18/21=85.7%、10/21=47.6%、13/21=61.9%、3/21=14.3%），而叠杯（15×4=60 分：51/60）、倒液（15×3=45 分：37/45）与三明治（15×2=30 分：21/30）为<b>阶段进度分</b>，图 1 雷达标出的 <code>Real Zero-Shot 80.7</code> 是此四数的算术均值（80.725%），而非严格全任务二值成功率；(3) <b>提示词工程要求：</b>仓库零样本部署教程（<code>tutorials/zeroshot_deploy_sagevla_a2.md</code> L66–73）特别提醒，指令中必须显式写明 <code>left arm / right arm</code> 与具体步骤（如避开“Put the pear in the bowl”，改写为“Use the left arm to pick up the green pear from the table and place it into the white bowl”），显见零样本泛化对指令精细度仍有明显依赖。</p></div>
+
+<div class="note" id="n5"><span class="lab">读者注 5 · 文本推理的“语义 vs 反应”分化</span><p>同一检查点关闭文本推理后四任务均值从 80.7% 跌至 54.3%（−26.5 pp），但四项任务分化极为锐利：需要物体指代、步骤计数与双臂切换的制作三明治（70.0% → 10.0%，<b>−60.0 pp</b>）、抓目标物（85.7% → 47.6%，<b>−38.1 pp</b>）与按序叠杯（85.0% → 68.3%，<b>−16.7 pp</b>）大幅受损；反观连续闭环调节的倾倒液体，关闭推理后反而从 82.2% <b>升至 91.1%（+8.9 pp）</b>。这既印证显式文本推理主要服务于语义锚定与长程状态追踪，也说明每步强行插入 764 ms 自回归文本解码会破坏高频反应式控制的闭环连贯性——这正是论文 §6 提出“未来按关键子目标转折点自适应切换推理与快控”的直接动因。</p></div>
+
+<p><b>专项任务微调（图 10）。</b>作者在三项高难度真机任务上微调评测：(1) <b>理线（Cable untangling）</b>：复杂缠绕线缆下的探索性尝试与失败修正，SageVLA-A2 成功率 <b>80.0%</b>、平均耗时 <b>152 s</b>，明显优于 π<sub>0.5</sub>（46.7%、206 s）与 OpenWAM（46.7%、234 s）；作者观察到失败后 SageVLA-A2 会针对前次失败做定向修正，而 π<sub>0.5</sub> 倾向随机改抓取点、OpenWAM 易原地重复。(2) <b>长程 MOF 化学反应搭建（MOF reaction setup）</b>：多步骤精细实验室流程，SageVLA-A2 完成率 <b>70.0%</b>（阶段进度 90.0%）高于 π<sub>0.5</sub> 的 <b>60.0%</b>（阶段进度 86.7%）。(3) <b>Wuji 灵巧手拧瓶盖（Bottle uncapping）</b>：预训练完全未见的五指灵巧手形态与高接触控制，SageVLA-A2 取得 <b>100.0%</b> 成功率与进度，而 π<sub>0.5</sub> 成功率为 <b>0.0%</b>（阶段进度 30.0%）。三项成功率均值 <b>83.3%</b> 对应图 1 雷达的 <code>Real SFT 83.3</code>。</p>
+
+<figure class="fig" id="fig10">
+<img src="sagevla-a2/fig10.webp" alt="Figure 10: 三项真机专项微调任务实拍与结果" loading="lazy">
+<figcaption><b>图 10 · 真机专项微调三项任务。</b>上排：理线、MOF 反应搭建与 Wuji 灵巧手拧瓶盖实景；下排左：三项任务成功率（%）；下排右：理线平均成功耗时（秒）及 MOF / 拧瓶盖阶段进度率（%）。<span class="src">原图来自 PDF 第 13 页（CC BY-NC-SA 4.0）· <a href="https://arxiv.org/html/2612.06090v1#S5.F10">arXiv HTML 原图 ↗</a></span></figcaption>
+</figure>
+
+<div class="note" id="n6"><span class="lab">读者注 6 · 图 10 基线覆盖不完整与样本数缺失</span><p>逐柱核查图 10 原图可见：虽然图例列出 SageVLA-A2、π<sub>0.5</sub>、OpenWAM 三者，但 <b>OpenWAM 仅在“理线”一项出现</b>（46.7%、234 s）；在 MOF 反应搭建与 Wuji 拧瓶盖两项上，图中仅有 SageVLA-A2 与 π<sub>0.5</sub> 两根柱子，并未报告 OpenWAM 成绩（尽管 <a href="openwam.html">OpenWAM 原文</a>也在 Wuji 灵巧手上做过评测）。此外，图 10 未注明三项微调任务各自的测试回合数与微调示范条数（从 46.7% ≈ 7/15、60.0% = 9/15、80.0% = 12/15 推断理线大概率为 15 试，MOF 70%/60% 可能为 10 或 20 试）。</p></div>
+
+<p><b>视觉跟随（Visual following，图 11）。</b>在 Wuji 灵巧手上用成对人类—机器人示范微调三明治组装：全程语言指令不变，仅通过输入的人类示范视频指定配料种类与摆放顺序。模型在微调见过的配方上成功率 <b>55.4%（36/65）</b>，在未见留出配方上为 <b>33.3%（5/15）</b>。作者坦承全部 5 次域外成功均来自同一个<b>单层配料配方</b>，说明跟随陌生多步视觉配方仍具挑战。</p>
+
+<figure class="fig" id="fig11">
+<img src="sagevla-a2/fig11.webp" alt="Figure 11: Wuji 灵巧手人类视频示范跟随组装三明治" loading="lazy">
+<figcaption><b>图 11 · 三明治组装中的视觉跟随。</b>保持文本指令固定，仅靠人类参考视频决定配料及顺序；Wuji 灵巧手域内配方 55.4%（36/65），域外留出配方 33.3%（5/15，全集中于同一单馅配方）。<span class="src">原图来自 PDF 第 14 页（CC BY-NC-SA 4.0）· <a href="https://arxiv.org/html/2612.06090v1#S5.F11">arXiv HTML 原图 ↗</a></span></figcaption>
+</figure>
+
+<p><b>基于记忆的回合内适应（Memory-based adaptation，图 12）。</b>受 MEM（Torne et al., 2026）启发设计钉子抓取高度泛化测试：示范收集与 DAgger 仅在两种垫高平台高度上进行；测试时将钉子直接放于留出的桌面高度并铺白布削弱视觉高度线索（每策略 15 试）。完整 SageVLA-A2 首试成功率仅 <b>20.0%（3/15）</b>，但凭借前次抓空的历史画面，在 12 次首试失败中成功纠错 <b>11 次</b>，二试累计成功率跃升至 <b>93.3%（14/15）</b>；相比之下，微调时去掉历史帧（w/o history）仅 13.3% → 40.0%（6/15），从头训练且带历史（w/o pretrain）仅 6.7% → 33.3%（5/15），证明视觉历史必须与大规模预训练结合才能涌现回合内自纠错。</p>
+
+<figure class="fig" id="fig12">
+<img src="sagevla-a2/fig12.webp" alt="Figure 12: 钉子抓取中的记忆自纠错实验与柱状图" loading="lazy">
+<figcaption><b>图 12 · 钉子抓取中的基于记忆适应。</b>左：留出桌面高度（铺白布削弱深度线索）与两档训练高度对比；右：15 试下首试及两试内累计成功率（SageVLA-A2 14/15 vs 无历史 6/15 vs 无预训练 5/15）。<span class="src">原图来自 PDF 第 14 页（CC BY-NC-SA 4.0）· <a href="https://arxiv.org/html/2612.06090v1#S5.F12">arXiv HTML 原图 ↗</a></span></figcaption>
+</figure>
+
+<div class="note" id="n7"><span class="lab">读者注 7 · 图 11 与图 12 的样本量与显著性检验</span><p>对图 11 计算 Wilson 95% 置信区间：域内 36/65 = 55.4%（CI 43.3%–66.8%），域外 5/15 = 33.3%（CI 15.2%–58.3%），且如作者如实指出，域外多馅配方实际上是 0% 成功。对图 12（每组 \(n=15\)）做双侧 Fisher 精确检验：SageVLA-A2 二试累计 14/15（93.3%，CI 70.2%–98.8%）对比无历史 6/15（40.0%）得 \(p = 0.0052\)，对比无预训练 5/15（33.3%）得 \(p = 0.0017\)，即便在小样本下仍具统计稳健性。</p></div>
+
+<h3 id="s5-2">5.2 仿真基准</h3>
+<p><b>X2Real（表 3）。</b>实到仿校准的层次化长程操作基准（Ruan et al., 2026），在域内（ID）划分下评估桌面推理、桌面操作与移动操作三赛道（仓库 <code>evaluation/X2Real/README.md</code> 注明桌面共 38 案例 × 40 回合 = 1,520 回合，采用 14 维关节增量控制；移动共 3 任务 × 40 回合 = 120 回合，采用 26 维全身末端绝对位姿控制）。SageVLA-A2 在全部三赛道成功率均居第一，桌面操作与移动操作相对 Wall-OSS-preview 优势尤为突出（+12.42 pp 与 +18.34 pp）。</p>
+
+<div class="tablewrap"><table class="t-t3"><thead><tr><th rowspan="2">方法（表 3 · X2Real ID 分割）</th><th colspan="2" class="num">Desktop（SR / DAG Score）</th><th rowspan="2" class="num">Mobile（SR / Score）</th></tr><tr><th class="num">Reasoning</th><th class="num">Manipulation</th></tr></thead><tbody>
+<tr><td><a href="wall-oss-05.html">Wall-OSS-0.5</a> (Yu et al., 2026)</td><td class="num">6.74 / 19.70</td><td class="num">1.43 / 16.01</td><td class="num">–</td></tr>
+<tr><td>DreamZero (Ye et al., 2026)</td><td class="num">5.44 / 37.88</td><td class="num">4.26 / 30.54</td><td class="num">–</td></tr>
+<tr><td>π<sub>0.5</sub> (Intelligence et al., 2025)</td><td class="num">34.29 / 53.42</td><td class="num">17.95 / 38.97</td><td class="num">29.17 / 52.83</td></tr>
+<tr><td>Wall-OSS-preview (X Square Robot, 2026)</td><td class="num">67.88 / <b>79.91</b></td><td class="num">39.91 / 54.60</td><td class="num">58.33 / 77.50</td></tr>
+<tr><td><b>SageVLA-A2</b></td><td class="num"><b>68.82</b> / 77.66</td><td class="num"><b>52.33 / 59.16</b></td><td class="num"><b>76.67 / 87.67</b></td></tr>
+</tbody></table></div>
+
+<div class="note" id="n8"><span class="lab">读者注 8 · X2Real 桌面推理进度分与图 1 雷达小差异</span><p>两点细致核对：(1) 在表 3 桌面推理赛道上，SageVLA-A2 虽然 SR 以 68.82% 微弱领先 Wall-OSS-preview 的 67.88%（+0.94 pp），但 <b>DAG 进度分反落后 2.25 分</b>（77.66 vs 79.91），说明其真正拉开代差的是物理操作（52.33 vs 39.91）与移动操作（76.67 vs 58.33）；(2) 仓库 <code>evaluation/X2Real/README.md</code> L13 报告桌面层级平均 SR 为 <code>(68.82 + 52.33)/2 = 60.58%</code>（Score 68.41），而论文图 1 雷达标的是 <code>X2Real Desk. 60.3</code>，存在 0.28 pp 细微出入（可能源于早期检查点或按 38 案例直接平均口径）。</p></div>
+
+<p><b>RoboDojo（表 4）。</b>覆盖 42 个双臂仿真任务、五大能力维度（泛化、精度、长时程、记忆、开放推理），报各维成功率/任务分及五维等权均值。SageVLA-A2 较同团队前代 InternVLA-A1.5（7.14 / 11.15）实现近三倍跃升至 <b>26.52 / 32.31</b>，在 <b>Memory 维度以 58.67 / 58.99 居全部策略与智能体第 1</b>（超过 14B 参数的 VPP2 55.56 / 56.01），总分居表 4 第二，仅次于 14B 世界动作模型 VPP2（32.26 / 39.26）。作者指出与 VPP2 在视觉泛化与精细操作上的差距反映了 4B 主干继续放大容量的空间。</p>
+
+<div class="tablewrap"><table class="t-t4"><thead><tr><th>方法（表 4 · RoboDojo，SR / Task Score）</th><th class="num">Generalization</th><th class="num">Precision</th><th class="num">Long horizon</th><th class="num">Memory</th><th class="num">Open</th><th class="num">Mean</th></tr></thead><tbody>
+<tr><td colspan="7"><i>Robot policies</i></td></tr>
+<tr><td>π<sub>0.5</sub> (Intelligence et al., 2025)</td><td class="num">8.17 / 13.38</td><td class="num">5.50 / 12.40</td><td class="num">14.67 / 23.54</td><td class="num">4.67 / 5.89</td><td class="num">1.67 / 1.98</td><td class="num">6.93 / 11.44</td></tr>
+<tr><td>InternVLA-A1.5 (Ma et al., 2026)</td><td class="num">6.84 / 10.36</td><td class="num">10.17 / 15.23</td><td class="num">13.75 / 23.80</td><td class="num">3.56 / 4.93</td><td class="num">1.42 / 1.43</td><td class="num">7.14 / 11.15</td></tr>
+<tr><td>Xiaomi-Robotics-1 (Team et al., 2026)</td><td class="num">17.00 / 23.55</td><td class="num">18.83 / 26.69</td><td class="num">23.67 / 38.39</td><td class="num">6.56 / 7.81</td><td class="num">3.58 / 3.94</td><td class="num">13.93 / 20.07</td></tr>
+<tr><td>GalaxeaVLA (G0.5) (Liu et al., 2026)</td><td class="num">12.83 / 18.46</td><td class="num">20.42 / 28.25</td><td class="num">32.25 / 44.12</td><td class="num">7.33 / 8.61</td><td class="num">1.58 / 1.73</td><td class="num">14.88 / 20.23</td></tr>
+<tr><td>Liber-0 (Liberai Team, 2026)</td><td class="num">18.61 / 24.99</td><td class="num">33.17 / 38.28</td><td class="num">33.17 / 45.98</td><td class="num">37.33 / 37.77</td><td class="num">5.33 / 6.68</td><td class="num">25.52 / 30.74</td></tr>
+<tr><td>InternW0-Δ (Miao et al., 2026)</td><td class="num">22.78 / 30.09</td><td class="num">23.25 / 31.98</td><td class="num">29.33 / 46.29</td><td class="num">34.00 / 34.67</td><td class="num">10.17 / 10.84</td><td class="num">23.91 / 30.77</td></tr>
+<tr><td>VPP2 (Guo et al., 2026)</td><td class="num">29.50 / <b>36.39</b></td><td class="num"><b>35.17 / 43.03</b></td><td class="num"><b>37.00 / 56.28</b></td><td class="num">55.56 / 56.01</td><td class="num">4.08 / 4.61</td><td class="num"><b>32.26 / 39.26</b></td></tr>
+<tr><td colspan="7"><i>Agents</i></td></tr>
+<tr><td><a href="gpt6-astra-embodied.html">GPT-6 Astra</a> (Zhang et al., 2026b)</td><td class="num"><b>30.50</b> / 33.36</td><td class="num">4.00 / 12.65</td><td class="num">8.25 / 21.45</td><td class="num">38.67 / 43.04</td><td class="num"><b>31.00 / 34.36</b></td><td class="num">22.48 / 28.97</td></tr>
+<tr><td><b>SageVLA-A2</b></td><td class="num">20.78 / 27.94</td><td class="num">27.42 / 34.27</td><td class="num">23.75 / 37.78</td><td class="num"><b>58.67 / 58.99</b></td><td class="num">2.00 / 2.57</td><td class="num">26.52 / 32.31</td></tr>
+</tbody></table></div>
+
+<div class="note" id="n9"><span class="lab">读者注 9 · RoboDojo 算术核验、Open 维短板与未收入的同期对手</span><p>表 4 全部 9 行的五维算术均值复算均与 Mean 列吻合（误差 ≤ 0.008，纯舍入）。横向剖面暴露出清晰的强弱极化：SageVLA-A2 的 Memory 维高居 58.67%（印证长历史预训练红利），但 <b>Open 维仅 2.00 / 2.57</b>（低于同实验室的 InternW0-Δ 10.17、Liber-0 5.33、VPP2 4.08，更远低于在线智能体 GPT-6 Astra 的 31.00），这正是 §5.3 图 13 尝试外挂 27B/125B VLM 替换 4B 内部推理的由来。另据站内 <a href="wall-oss-05.html#w10-rd">WALL-OSS-0.5 页 2026-11-24 RoboDojo 榜单快照</a>，同样采用 Qwen3.5 + 关键帧记忆的 <b>WALL-OSS-1.0-lite</b> 在主榜已拿到 <b>34.97% / 42.59</b>（高于 VPP2 与 SageVLA-A2），本文表 3 虽引用了 WALL-OSS-1.0 预览版，表 4 却未将其列入对比；此外仓库 <code>README.md</code> L63–64 注明 RoboDojo 的微调与评测脚本尚未随 <code>f52d225</code> 发布（不过检查点 <code>SageVLA-A2-RoboDojo</code> 已上传 HF）。</p></div>
+
+<p><b>WET-OP Bench（表 5）。</b>面向科学湿实验室双臂操作的新基准（按物理实验结果判分），含 14 项已示范任务与 6 项留出零样本任务（共 20 项）。SageVLA-A2 在已示范（36.6% / 66.6）、零样本（2.5% / 22.8）与全部 20 任务（26.4% / 53.5）上均高于 π<sub>0.5</sub>、OpenWAM 与同实验室的 InternW0-Δ。</p>
+
+<div class="tablewrap"><table class="t-t5"><thead><tr><th>方法（表 5 · WET-OP Bench，SR / Progress Score）</th><th class="num">Demonstrated (14)</th><th class="num">Zero-shot (6)</th><th class="num">All tasks (20)</th></tr></thead><tbody>
+<tr><td>π<sub>0.5</sub> (Intelligence et al., 2025)</td><td class="num">25.2 / 51.1</td><td class="num">0.0 / 13.7</td><td class="num">17.7 / 39.9</td></tr>
+<tr><td><a href="openwam.html">OpenWAM</a> (Wang et al., 2026)</td><td class="num">23.4 / 55.9</td><td class="num">0.3 / 12.7</td><td class="num">16.5 / 42.9</td></tr>
+<tr><td>InternW0-Δ (Miao et al., 2026)</td><td class="num">34.2 / 60.7</td><td class="num">0.8 / 15.5</td><td class="num">24.2 / 47.1</td></tr>
+<tr><td><b>SageVLA-A2</b></td><td class="num"><b>36.6 / 66.6</b></td><td class="num"><b>2.5 / 22.8</b></td><td class="num"><b>26.4 / 53.5</b></td></tr>
+</tbody></table></div>
+
+<div class="note" id="n10"><span class="lab">读者注 10 · WET-OP Bench 归属与 2.5% 零样本完整成功率</span><p>按 14:6 任务数加权复算，表 5 四行全部与 <code>All tasks</code> 列吻合（±0.06 内舍入误差）。需注意两点：(1) 论文第 15 页脚注 1 指向 <code>https://sage-physicalai.github.io/Wet-OP-Bench-doc/</code>，即 WET-OP Bench 与 SageVLA-A2 托管在同一团队主页下，尚非第三方独立维护的成熟公榜（且微调/评测脚本亦在仓库 TODO 列表）；(2) 在 6 项留出零样本湿实验任务上，虽然 SageVLA-A2 的阶段进度分（22.8）显著领先基线（12.7–15.5），但<b>完整任务成功率绝对值仅 2.5%</b>，反映出在高精度多步骤科学实验流程中，端到端零样本完整交付仍处于极早期阶段。</p></div>
+
+<div class="viz" id="w-bench">
+<div class="viz-head">
+<p class="cap">交互图 3 · 三大仿真基准剖面、站内参考线与消融统计检验（表 3–5 · 表 7 · 图 12–13）</p>
+<p class="subcap">支持按 RoboDojo 五维排序、显隐站内参考线，及切换 X2Real/WET-OP 与消融置信区间</p>
+</div>
+<div class="ctl">
+<div class="seg" id="bench-mode" role="group" aria-label="仿真与消融视图">
+<button type="button" data-v="robodojo" aria-pressed="true">RoboDojo 表 4 全维</button>
+<button type="button" data-v="x2real_wetop" aria-pressed="false">X2Real 表 3 &amp; WET-OP 表 5</button>
+<button type="button" data-v="ablation" aria-pressed="false">表 7 动力学消融 &amp; 图 12/13 CI</button>
+</div>
+</div>
+<div class="ctl" id="bench-rd-ctl">
+<span>维度：</span>
+<div class="seg" id="bench-dim" role="group" aria-label="RoboDojo 排序维度">
+<button type="button" data-v="mean" aria-pressed="true">Mean</button>
+<button type="button" data-v="mem" aria-pressed="false">Memory</button>
+<button type="button" data-v="open" aria-pressed="false">Open</button>
+<button type="button" data-v="lh" aria-pressed="false">Long horizon</button>
+<button type="button" data-v="pre" aria-pressed="false">Precision</button>
+<button type="button" data-v="gen" aria-pressed="false">Generalization</button>
+</div>
+<div class="seg" id="bench-metric" role="group" aria-label="指标切换">
+<button type="button" data-v="score" aria-pressed="true">Task Score</button>
+<button type="button" data-v="sr" aria-pressed="false">SR %</button>
+</div>
+<label><input type="checkbox" id="bench-ext-ref" checked> 叠加站内参考线（仅 Mean）</label>
+</div>
+<div class="viz-stage">
+<svg id="bench-svg" role="img" aria-label="RoboDojo、X2Real、WET-OP 与消融置信区间交互图表"></svg>
+<div class="viz-tip" id="bench-tip" hidden></div>
+</div>
+<p class="readout" id="bench-out"></p>
+</div>
+
+<h3 id="s5-3">5.3 消融研究与效率分析</h3>
+<p><b>预训练期引入视觉历史（表 6）。</b>用 2B VLM 主干在相同子集上训练两个变体：一个预训练只看当前帧，另一个同时看历史帧；二者在 RMBench（10 个等权记忆任务设置）微调与评测阶段都提供完全相同的视觉历史。结果预训练期即见历史的 2B 变体均值从 47.69% 跃升至 <b>64.70%（+17.01 pp）</b>，代表性记忆任务 <i>Place Block on Mat</i>（37% → 96%）与 <i>Put Back Block</i>（47% → 99%）翻倍以上；完整 4B 预训练参考值进一步达到 <b>86.70%</b>（两项均 100%）。这说明仅在微调阶段补挂历史输入远远不够，模型必须在预训练期就学会利用时序上下文。</p>
+
+<div class="tablewrap"><table class="t-t6"><thead><tr><th>预训练设置（表 6 · RMBench 成功率 %）</th><th class="num">Mean（10 项）</th><th class="num">Place Block on Mat</th><th class="num">Put Back Block</th></tr></thead><tbody>
+<tr><td>2B，预训练仅当前帧（微调/评测加历史）</td><td class="num">47.69</td><td class="num">37</td><td class="num">47</td></tr>
+<tr><td>2B，预训练当前帧 + 视觉历史</td><td class="num"><b>64.70</b></td><td class="num"><b>96</b></td><td class="num"><b>99</b></td></tr>
+<tr><td>4B，完整预训练（参考）</td><td class="num">86.70</td><td class="num">100</td><td class="num">100</td></tr>
+</tbody></table></div>
+
+<p><b>离散未来图像监督与双向顺序（表 7）。</b>在早期不挂动作专家的纯离散 <code>Qwen3.5-2B</code> 策略上于 RoboTwin 验证：仅靠原生自回归 VLM 就能达到 76.44% / 75.75%；加入 FDM 未来图监督升至 80.32% / 79.79%；仅训 IDM（推理先出图再出动作）升至 81.92% / 82.66%；<b>FDM + IDM 联合训练</b>在同一检查点下，即便推理时走<b>直接动作优先（不生成图像词元）</b>仍达 <b>84.12% / 82.44%</b>（较基线 +7.68 / +6.69 pp），而开启图像优先解码在随机场景进一步微增至 83.82%（+1.38 pp）但付出高昂的图像词元自回归延迟。因此最终模型保留 FDM+IDM 混训、默认 Direct 推理。</p>
+
+<div class="tablewrap"><table class="t-t7"><thead><tr><th>训练模式（表 7 · RoboTwin，2B 无动作专家）</th><th>推理模式</th><th class="num">RoboTwin-Clean (%)</th><th class="num">RoboTwin-Random (%)</th></tr></thead><tbody>
+<tr><td>Baseline（无未来图）</td><td>Direct</td><td class="num">76.44</td><td class="num">75.75</td></tr>
+<tr><td>FDM only</td><td>Direct</td><td class="num">80.32</td><td class="num">79.79</td></tr>
+<tr><td>IDM only</td><td>Image → action</td><td class="num">81.92</td><td class="num">82.66</td></tr>
+<tr><td rowspan="2"><b>FDM + IDM</b>（同一检查点）</td><td><b>Direct</b>（默认部署）</td><td class="num"><b>84.12</b></td><td class="num">82.44</td></tr>
+<tr><td>Image → action</td><td class="num">84.10</td><td class="num"><b>83.82</b></td></tr>
+</tbody></table></div>
+
+<p><b>外部更强 VLM 语义引导（图 13）。</b>4B 主干的场景解读与开放推理能力存在上限，但因推理接口就是自然语言文本，可在冻结 SageVLA-A2 动作解码的前提下直接用更大模型替换其生成的文本推理段。在 RoboDojo 的 <code>classify_objects</code>（50 试）上，内部 4B 推理成功率 <b>8%（4/50）</b>，换用 <code>Qwen3.8-27B</code> 升至 <b>16%（8/50）</b>，换用 <code>Qwen3.8-Flash（125B）</code> 升至 <b>24%（12/50）</b>，表明下游动作解码确实消费了文本推理流，而非仅把文本监督当辅助表征损失。</p>
+
+<figure class="fig" id="fig13">
+<img src="sagevla-a2/fig13.webp" alt="Figure 13: 外接更强 VLM 替换文本推理在 RoboDojo 物体分类上的效果" loading="lazy">
+<figcaption><b>图 13 · 外部语义引导实验。</b>左：保持 SageVLA-A2 动作策略不变，用外部 VLM 输出替换其内部文本推理；右：RoboDojo <code>classify_objects</code>（50 试）成功率从 8%（4/50）提升至 Qwen3.8-27B 的 16%（8/50）与 Qwen3.8-Flash 的 24%（12/50）。<span class="src">原图来自 PDF 第 17 页（CC BY-NC-SA 4.0）· <a href="https://arxiv.org/html/2612.06090v1#S5.F13">arXiv HTML 原图 ↗</a></span></figcaption>
+</figure>
+
+<div class="note" id="n11"><span class="lab">读者注 11 · 表 7 架构差异与图 13 的统计边际性</span><p>(1) 表 7 的双向动力学消融只在早期<b>不带流匹配动作专家的 2B 纯离散模型</b>上完成，论文未报告在最终 4B + 825M MoT 流匹配架构上剥离 IBQ 未来图或单保留 FDM 的对照，因此在流匹配读出路径上 IBQ 未来图贡献的确切幅度属于合理外推而非直接测得。(2) 对图 13（每组 \(n=50\)）做双侧 Fisher 精确检验：4/50 vs 8/50（27B）得 \(p = 0.357\)（未达显著），4/50 vs 12/50（125B Flash）得 \(p = 0.0538\)（恰处 0.05 显著性边缘）；且即便接入 125B 外部 VLM，该任务仍有 76% 失败，说明低层视觉-运动执行与开放语义之外的误差仍是主要瓶颈。</p></div>
+
+<p><b>单卡推理效率（图 14）。</b>在单张 RTX 5090 上测得单动作块（50 步）端到端耗时：<b>开启文本推理</b>为 <b>764.5 ms</b>（Prefill 167.1 ms + NTP 文本解码 531.6 ms [69.5%] + FM 去噪 65.8 ms，约 1.31 Hz）；<b>关闭文本推理</b>降至 <b>128.58 ms</b>（Prefill 72.45 ms + FM 去噪 56.13 ms，约 7.78 Hz），提速 <b>5.95 倍</b>。</p>
+
+<figure class="fig" id="fig14">
+<img src="sagevla-a2/fig14.webp" alt="Figure 14: 单张 RTX 5090 开/关文本推理的单块动作延迟拆解" loading="lazy">
+<figcaption><b>图 14 · RTX 5090 推理延迟拆解。</b>开启文本推理时，NTP 文本解码占总延迟 69.5%（531.6 / 764.5 ms）；跳过文本生成后总延迟降至 128.58 ms（提升 5.95×）。<span class="src">原图来自 PDF 第 17 页（CC BY-NC-SA 4.0）· <a href="https://arxiv.org/html/2612.06090v1#S5.F14">arXiv HTML 原图 ↗</a></span></figcaption>
+</figure>
+
+<h2 id="s6">6 结论与作者</h2>
+<p>论文总结核心发现：把长视觉记忆、结构化文本推理与双向视觉动力学统一进单一自回归 VLM，能从大规模具身数据中抽取远比短视界模仿丰富的任务与物理结构，从而使单预训练检查点的真机零样本指令跟随与回合内纠错成为可能。关于<b>未来方向</b>，作者认为原生自回归 VLM 将走向具身推理与低层控制的完全统一：下一步计划直接由 VLM 主干预测<b>可变视界（variable-horizon）动作序列</b>，让模型在关键子目标转折点自适应启用显式文本推理，而在连续段切回快速反应式执行，同时继续扩大模型容量与数据规模。</p>
+<p><b>贡献者名单：</b>Haoxiang Ma†（项目负责人），Jiahao Jiang*、Liqun He*、Xiaoxu Xu*、Yuxiang Zhou*、Ziyan He*、Jiafei Cao*（核心贡献者），Jiaqi Peng、Hangxu Liu、Guosheng Li、Zhaxizhuoma、Hongtao Zhang、Yili Tang、Yunsong Zhou、Yang Tian、Junhao Cai、Yangkun Zhu、Yuan Gao、Xing Gao、Dongzhan Zhou、Ming Zhou、Chunhua Shen、Yao Mu、Weinan Zhang♮（通讯作者）。</p>
+
+<h2 id="code">仓库代码与论文逐项对照（<code>f52d225</code>）</h2>
+<p>官方仓库 <a href="https://github.com/Sage-PhysicalAI/SageVLA-A-series">Sage-PhysicalAI/SageVLA-A-series</a>（原 InternVLA-A 系列）共 279 个文件，基于 LeRobot / openpi / Qwen3.5 构建，许可为 CC BY-NC-SA 4.0。下表为提交 <code>f52d225</code>（2026-12-07）关键模块与论文叙述的逐项核对（仅引路径、行号与配置键）：</p>
+<div class="tablewrap"><table class="t-code"><thead><tr><th>核对项</th><th>关键文件与行号 / 配置键</th><th>核查结果与差异</th></tr></thead><tbody>
+<tr><td>MoT 与动作专家维度</td><td><code>src/lerobot/policies/sagevla_a2/configuration_sagevla_a2.py</code> L166–239；<code>modeling_sagevla_a2.py</code> L307–355, L536–541</td><td>VLM <code>Qwen/Qwen3.5-4B</code>，动作专家同层几何、<code>action_expert_hidden_size=1024</code>、<code>intermediate_size=3072</code>（825M）；<code>linear_attention</code> 独立运行，<code>full_attention</code> 共享前缀 K/V；无任何 <code>detach</code>，确认无知识隔离</td></tr>
+<tr><td>统一词表与冻结 IBQ</td><td><code>tokenization_sagevla_a2.py</code> L19–26, L64–101；<code>ibq_codec.py</code> L34–40</td><td>词表 266,520（248,077 文本 + 2,048 FAST + 11 控制符 + 16,384 <code>TencentARC/IBQ-Tokenizer-16384-Pretrain</code>，16× 下采样）；<code>&lt;ctx_demo&gt;</code> 与 <code>&lt;ctx_goal&gt;</code> 预留嵌入行但暂未接线</td></tr>
+<tr><td>视觉历史与未来视角</td><td><code>configuration_sagevla_a2.py</code> L185–220；<code>context_sampling_sagevla_a2.py</code> L130–164</td><td><code>context_slot_count=32</code>、<code>stride=15</code>、<code>context_resize_long_side=192</code>（当前帧 256）；未来图 <code>future_view_sampling="head_plus"</code>（头部 + 随机 1 腕部视角）；DROID 按 <code>is_episode_successful</code> 筛目标帧</td></tr>
+<tr><td>预训练脚本与数据权重</td><td><code>launch/sagevla_a2_pretrain.sh</code> L84–120；<code>configs/weight_rules_pretrain_a2.yaml</code>；<code>tutorials/pretrain_sagevla_a2.md</code> L3–6</td><td>200 卡（25×8）× 微批 8 = 批 1,600，DeepSpeed ZeRO-2 + Muon，260k 步，8 层全注意力不重算；YAML 注释误写 0.65/0.35 但权重实为 0.68/0.32；<b>3M QA 协同数据尚未开源</b></td></tr>
+<tr><td>真机部署与 CUDA Graph</td><td><code>deploy/infer_sagevla_a2.py</code> L85, L450–495, L720–731, L891–915；<code>tutorials/zeroshot_deploy_sagevla_a2.md</code></td><td>支持 ARX-ACONE（ROS2）与 LIFT2（ROS1），30 Hz 控频，<code>--reasoning-mode {text,text_image,none}</code>、<code>--track-memory</code>、<code>--pipelined</code>（默认 <code>replan-ahead=15</code>）；<b>L910 仅在无推理且 <code>action_first</code> 时捕获 <code>PrefixGraph</code></b>；需手动修补 <code>transformers</code> 的 <code>modeling_qwen3_5.py</code></td></tr>
+<tr><td>已发布检查点与评测脚本</td><td><code>README.md</code> L46–64, L77–90；<code>evaluation/X2Real/README.md</code></td><td>已公开 5 组权重（<code>base</code> / <code>WET-OP</code> / <code>RoboDojo</code> / <code>X2Real-Desktop</code> / <code>X2Real-Mobile</code>）及 RoboTwin 2.0、X2Real、真机脚本；<b>RoboDojo 与 WET-OP 的微调与评测脚本尚未入库</b></td></tr>
+</tbody></table></div>
+
+<div class="note" id="n12"><span class="lab">读者注 12 · 图 14 延迟差的代码归因，以及可确认与待验证总表</span><p>图 14 中“开文本推理”不仅多了 531.6 ms 的 NTP 解码，连 Prefill 也比“关文本推理”慢了 <b>2.31 倍（167.1 vs 72.45 ms）</b>、FM 去噪慢了 17%（65.8 vs 56.13 ms）。代码核查给出准确解释：<code>deploy/infer_sagevla_a2.py</code> L910 仅在 <code>not generate_fields and inference_order == "action_first"</code>（即关闭文本与图像推理）时捕获 ViT+LM 前缀的 CUDA Graph（<code>PrefixGraph</code>），开启文本推理时前缀回退到 eager 执行，且去噪面对的 KV 缓存更长。此外代码默认 <code>--replan-ahead=15</code>（30 Hz 下仅 500 ms 缓冲），足以无停顿覆盖 128.6 ms 的直出路径，但无法无缝隐藏 764.5 ms 的完整文本推理。</p><p><b>可确认：</b>全篇 9 源语料与 3M QA 汇总、表 4 五维均值、表 5 14:6 加权均分及图 14 分段加总均经算术复核成立；无知识隔离 MoT 架构、266,520 统一词表、16,384 冻结 IBQ、Muon+ZeRO-2 预训练配方、X2Real 完整评测入口与 5 组预训练/微调检查点均在提交 <code>f52d225</code> 与 HuggingFace 真实存在；图 12 钉子抓取记忆恢复统计显著（\(p \le 0.0052\)）。<b>待验证：</b>(1) 预训练规模对齐后的公平真机零样本对比（让 π<sub>0.5</sub>/OpenWAM 也看同等数据或同量标注）；(2) 最终 4B+流匹配主架构上 IBQ 未来图监督的直接消融（而非 2B 无专家版）；(3) 3M 多模态 QA 协同语料、<code>&lt;ctx_demo&gt;</code> 视觉跟随代码及 RoboDojo / WET-OP 评测微调脚本的后续开源；(4) 图 10 微调任务的样本数与 OpenWAM 在 MOF/Wuji 上的对照成绩；(5) RoboDojo 上与同期 WALL-OSS-1.0-lite 的直接比较及 Open 维短板（2.00%）的改进路径。</p></div>
+
+<h2 id="notes">读者注汇总</h2>
+<ol class="notes">
+<li><a href="#n1">词表物理分区、IBQ 条件块与图 3 笔误</a>：266,520 词表 + 4 上下文标记；<code>&lt;ctx_demo&gt;</code> 代码暂未接线；未来图前垫 <code>cond</code> 块；图 3 左下角误标 \(X_t\)。</li>
+<li><a href="#n2">表 1 之外的代码级配置与开源边界</a>：200 卡（25×8）、8 层全注意力不重算、代码证实无 <code>detach</code>；3M QA 协同语料尚未开源。</li>
+<li><a href="#n3">图 6 语料复算与 3.67× 提权</a>：2,082,279 轨迹、17,657 h；<code>InternVLA-real</code> 帧占 3.27% 得 12% 预算（3.67×）；YAML 注释 0.65/0.35 过时（实为 0.68/0.32）。</li>
+<li><a href="#n4">零样本对照的暴露不对称与混合口径</a>：基线仅追加 200k 步 600 h 子集；图 9 混合 <code>/21</code> 抓物成功率与阶段进度分；部署教程提示需手写左右臂细粒度指令。</li>
+<li><a href="#n5">文本推理的“语义 vs 反应”分化</a>：三明治 +60.0 pp、抓物 +38.1 pp、叠杯 +16.7 pp，而连续倾倒关闭推理反高 +8.9 pp（91.1% vs 82.2%）。</li>
+<li><a href="#n6">图 10 基线覆盖不完整</a>：OpenWAM 仅评理线 1 项，MOF 与 Wuji 拧瓶盖仅与 π<sub>0.5</sub> 对比，且未注明各任务测试局数。</li>
+<li><a href="#n7">图 11 与图 12 的样本量检验</a>：图 11 域外 5/15 全来自同一单馅配方；图 12 二试 14/15 对比 6/15 与 5/15 分别达 \(p=0.0052\) 与 \(p=0.0017\)。</li>
+<li><a href="#n8">X2Real 进度分与图 1 雷达出入</a>：桌面推理 DAG 进度分 Wall-OSS-preview（79.91）高于本文（77.66）；桌面综合 SR 仓库记 60.58%、图 1 记 60.3。</li>
+<li><a href="#n9">RoboDojo 剖面极化与未收入对手</a>：Memory 58.67 居首而 Open 仅 2.00；表 4 未收同期 WALL-OSS-1.0-lite（34.97/42.59）；评测脚本尚未入库。</li>
+<li><a href="#n10">WET-OP Bench 归属与零样本绝对成功率</a>：托管在同团队域名 <code>sage-physicalai.github.io</code>；6 项零样本完整成功率仅 2.5%（进度分 22.8）。</li>
+<li><a href="#n11">表 7 架构差异与图 13 统计边际性</a>：表 7 仅在 2B 无动作专家版验证；图 13 外接 27B/125B VLM 在 \(n=50\) 下 \(p=0.357 / 0.0538\) 仅达边际显著。</li>
+<li><a href="#n12">图 14 延迟差的代码归因与总表</a>：Prefill 2.31× 差距源于 L910 仅无推理模式抓 <code>PrefixGraph</code>；汇总全部可确认与待验证项。</li>
+</ol>
+
+<h2 id="links">链接表</h2>
+<p>外部链接于 2026-12-08 核验 HTTP 200 可达。</p>
+<div class="tablewrap"><table class="t-links"><thead><tr><th>名称</th><th>说明</th><th>主页 / 仓库 / 模型</th><th>论文</th></tr></thead><tbody>
+<tr><td>SageVLA-A2</td><td>本文：统一自回归推理与真机零样本具身模型</td><td><a href="https://sage-physicalai.github.io/sagevla-a2/">项目页</a> · <a href="https://github.com/Sage-PhysicalAI/SageVLA-A-series">GitHub</a> · <a href="https://huggingface.co/collections/InternRobotics/sagevla-a2">HF 集合</a></td><td><a href="https://arxiv.org/abs/2612.06090">arXiv 2612.06090</a></td></tr>
+<tr><td>SageVLA-A2-base / Playground / API</td><td>公开基座权重、在线推理演示与公开策略接口</td><td><a href="https://huggingface.co/InternRobotics/SageVLA-A2-base">Base 权重</a> · <a href="https://huggingface.co/spaces/InternRobotics/SageVLA-A2-Playground">Playground</a> · <a href="https://pai-router.shlab.org.cn/">PAI Router</a></td><td>–</td></tr>
+<tr><td>InternVLA-A1 / A1.5</td><td>同团队前代系列（原仓库分支与数据/多模态基线）</td><td><a href="https://github.com/Sage-PhysicalAI/SageVLA-A-series">同仓库分支</a></td><td><a href="https://arxiv.org/abs/2601.02456">2601.02456</a> · <a href="https://arxiv.org/abs/2607.04988">2607.04988</a></td></tr>
+<tr><td>IBQ-Tokenizer-16384</td><td>本文冻结离散未来图像编码器（TencentARC）</td><td><a href="https://huggingface.co/TencentARC/IBQ-Tokenizer-16384-Pretrain">HuggingFace</a></td><td>ICCV 2025</td></tr>
+<tr><td>FAST</td><td>本文离散动作块分词器（2,048 词元）</td><td>–</td><td><a href="https://arxiv.org/abs/2501.09747">arXiv 2501.09747</a></td></tr>
+<tr><td>X2Real</td><td>表 3 评测基准（实到仿校准桌面+移动操作）</td><td><a href="https://github.com/X-Square-Robot/x2real">GitHub</a></td><td><a href="https://arxiv.org/abs/2609.27449">arXiv 2609.27449</a></td></tr>
+<tr><td>RoboDojo</td><td>表 4 评测基准（42 双臂仿真任务，5 能力维）</td><td><a href="wall-oss-05.html#w10-rd">本站榜单分析</a></td><td><a href="https://arxiv.org/abs/2607.04434">arXiv 2607.04434</a></td></tr>
+<tr><td>WET-OP Bench</td><td>表 5 评测基准（20 项湿实验室双臂任务）</td><td><a href="https://sage-physicalai.github.io/Wet-OP-Bench-doc/">基准文档</a></td><td>–</td></tr>
+<tr><td>RMBench &amp; MEM</td><td>表 6 记忆基准与图 12 钉子抓取记忆范式来源</td><td>–</td><td><a href="https://arxiv.org/abs/2603.01229">2603.01229</a> · <a href="https://arxiv.org/abs/2603.03596">2603.03596</a></td></tr>
+<tr><td>OpenWAM / InternW0-Δ / VPP2</td><td>真机与仿真核心对比 WAM 基线</td><td><a href="openwam.html">本站 OpenWAM 精读</a></td><td><a href="https://arxiv.org/abs/2609.07398">2609.07398</a> · <a href="https://arxiv.org/abs/2609.31394">2609.31394</a> · <a href="https://arxiv.org/abs/2610.10270">2610.10270</a></td></tr>
+<tr><td>站内对照页</td><td>跨架构与跨范式具身模型精读</td><td><a href="cosmos3.html">Cosmos 3</a> · <a href="wall-oss-05.html">WALL-OSS</a> · <a href="gpt6-astra-embodied.html">GPT-6-Astra</a> · <a href="bennufork.html">BennuFork</a> · <a href="vla-design-space.html">VLA 设计空间</a></td><td>–</td></tr>
+</tbody></table></div>
+
+<footer><p>本页为 arXiv 2612.06090v1 的中文精读与独立核对记录，非作者官方材料。原文：Haoxiang Ma 等（上海人工智能实验室 Physical Intelligence Team），《SageVLA-A2: Zero-Shot Instruction Following with Unified Autoregressive Reasoning》，arXiv:2612.06090v1，2026-12-03，许可 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>。文内图 1–14 取自原文 PDF 裁切（仅作裁切缩放），依据相同方式共享（ShareAlike）条款，本页中文正文、交互图表及裁切图像同样在 <b>CC BY-NC-SA 4.0</b> 许可下提供，仅供非商业用途。表 1–7 与式 (1)–(6) 照录原文；代码对照基于 <code>Sage-PhysicalAI/SageVLA-A-series</code> 提交 <code>f52d225</code>，仅引文件名、行号与配置键。</p></footer>
+</div>
+<a class="totop" href="#toc">返回顶部</a>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] },
+  svg: { fontCache: 'global', mtextInheritFont: true },
+  options: { enableMenu: false }
+};
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
+<script src="sagevla-a2/widgets.js" defer></script>
+</body>
+</html>
