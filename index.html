@@ -33,7 +33,7 @@
 <div class="meta"><span>arXiv 2612.04257v1</span><span>Mistral AI</span><span>2026-12-09 读</span></div>
 <p class="d">首个在全车显式有限元正面碰撞上验证跨几何基础模型缩放行为的工作：以 Armadillo 测地线分块多尺度 Transformer（每块 ≤128 单元）+ 6 类连接件交叉注意力 + 三尺度刚体/二次弯曲/节点残差解码 + LIIF 应力应变解码，在 10 款 CCSA/NHTSA 车型衍生的 55,049 场 OpenRadioss 仿真（1.5 PB / 2.7T 节点帧 / 1,203 万 CPU 核时）上预训练至 1.48B 参数。单车数据受限缩放律揭示位移由唯一场数主导（R*=1.4, β=0.96）而应力/塑性应变持续受益于多轮遍历与模型容量（R*=15.2 / 11.3）；8 车联合训练在 1.48B 规模全面反超单车专才（位移 +2.7%、应变 +4.8%、应力 +0.5%），Elo 随预训练车型数单调爬升（1000 → 1504）。微调（LoRA r=64 + 50% 回放）在 12M 细网格与未见车型上省 6.8–27× 仿真且旧车误差仅 +0.8%–1.3%（无回放则暴涨 4.85×），4 张 H200 5 分钟推完 40M 节点；128 场测试 OLC MAE 0.56 g（R²=0.96）。核算与核查：303 场 12M 细网（0.55%）吃掉 19.1% 总算力；零样本误差 67.5–106.2 mm 尚不可直用，微调后塑性应变相对 L2 仍达 0.41–0.67；缩放拟合 43/109 位移点经单调包络替换并剔除 SUV 1 应变；开放权重计划 2027 年 1 月登 HF，目前尚未公开。</p>
 <div class="tags"><span class="pill">工业物理基础模型 · 全车碰撞 FEA</span><span class="pill">CC BY 4.0 · 放原图</span><span class="pill rn">12 条读者注</span></div>
-<div class="links"><a class="go" href="papers/crashtral.html">读精读 →</a><a href="papers/crashtral.html#w-arch">Armadillo 架构图</a><a href="papers/crashtral.html#w-corpus">55K 语料与核时</a><a href="papers/crashtral.html#w-scaling">缩放律与涌现</a><a href="papers/crashtral.html#w-ft">迁移与防遗忘</a><a href="https://mistral.ai/news/mistral-crash-dynamics">官方发布页</a></div>
+<div class="links"><a class="go" href="papers/crashtral.html">读精读 →</a><a href="interactives/crashtral/index.html">3D 架构动画</a><a href="papers/crashtral.html#w-arch">2D 架构图</a><a href="papers/crashtral.html#w-corpus">55K 语料与核时</a><a href="papers/crashtral.html#w-scaling">缩放律与涌现</a><a href="https://mistral.ai/news/mistral-crash-dynamics">官方发布页</a></div>
 </article>
 <article class="paper">
 <p class="t"><a href="papers/sagevla-a2.html">SageVLA-A2：在单一自回归 VLM 中统一视觉历史、文本/视觉推理与动作预测的零样本具身模型</a></p>
@@ -638,7 +638,7 @@
 <tbody>
 <tr><td><code>index.html</code></td><td>本页：论文列表和写法约定</td></tr>
 <tr><td><code>papers/huscale.html</code><br><code>papers/huscale/</code></td><td>HuScale 精读（论文 CC BY 4.0，原图 1–9 裁切；<code>widgets.js</code> 含混合目标监督/真机 Wilson、单卡吞吐/摊销与 6 任务/SONIC 对照；仓库 08b3c35 CC BY-NC 4.0 只引键名与行号）</td></tr>
-<tr><td><code>papers/crashtral.html</code><br><code>papers/crashtral/</code></td><td>Crashtral 精读（CC BY 4.0，首页总览 + 图 1–18 + 附录核心图 19–21/24–25 共 24 张裁切；<code>widgets.js</code> 含 55K 语料/核时、缩放律/涌现/消融与微调遗忘三组交互图）</td></tr>
+<tr><td><code>papers/crashtral.html</code><br><code>papers/crashtral/</code><br><code>interactives/crashtral/</code></td><td>Crashtral 精读（CC BY 4.0，24 张原图裁切；<code>widgets.js</code> 含 Armadillo 2D 架构/张量流、55K 语料/核时、缩放律/涌现/消融与微调遗忘；<code>interactives/crashtral/</code> 为 8 幕 3D 架构动画）</td></tr>
 <tr><td><code>papers/sagevla-a2.html</code><br><code>papers/sagevla-a2/</code></td><td>SageVLA-A2 精读（CC BY-NC-SA 4.0 同许可，原图 1–14 裁切；<code>widgets.js</code> 含语料重加权、真机零样本/RTX 5090 延迟与三大仿真基准交互图）</td></tr>
 <tr><td><code>papers/bennufork.html</code><br><code>papers/bennufork/</code></td><td>BennuFork 精读（CC BY 4.0，原图 1–17 裁切；<code>widgets.js</code> 有嫁接门槛模拟、深度飞轮收敛与榜单/泛化交互图）</td></tr>
 <tr><td><code>papers/robouniverse-10k.html</code><br><code>papers/robouniverse-10k/</code></td><td>RoboUniverse-10K 精读（CC BY 4.0，原图 1–13 裁切与 <code>widgets.js</code> 交互评测/数据构成图）</td></tr>

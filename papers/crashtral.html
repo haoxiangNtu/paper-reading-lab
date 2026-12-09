@@ -52,7 +52,7 @@ details.tbl > *:not(summary){margin-top:8px}
 <body>
 <div class="wrap">
 <header class="top"><a class="brand" href="../index.html">Paper Reading Lab</a>
-<nav><a href="../index.html#list">论文列表</a><a href="b-ipc.html">B-IPC</a><a href="pf-flip.html">PF-FLIP</a><a href="gauge.html">GAUGE</a><a href="https://github.com/haoxiangNtu/paper-reading-lab">GitHub</a></nav></header>
+<nav><a href="../index.html#list">论文列表</a><a href="../interactives/crashtral/index.html">3D 架构动画</a><a href="b-ipc.html">B-IPC</a><a href="pf-flip.html">PF-FLIP</a><a href="https://github.com/haoxiangNtu/paper-reading-lab">GitHub</a></nav></header>
 
 <p class="eyebrow">arXiv 2612.04257v1 · cs.LG / physics.comp-ph · 2026-12-02 · Mistral AI · CC BY 4.0 · 论文精读</p>
 <h1>Crashtral：用测地线分块多尺度 Transformer 与 5.5 万场全车碰撞数据，把工业显式有限元推入基础模型时代</h1>
@@ -72,7 +72,8 @@ details.tbl > *:not(summary){margin-top:8px}
 <a href="#s2">2 碰撞安全物理基础</a>
 <a href="#s3">3 问题设定与架构</a>
 <a href="#s3-2">3.2 Armadillo 架构深度拆解</a>
-<a href="#w-arch">交互 · Armadillo 架构与张量流</a>
+<a href="#w-arch">2D · Armadillo 张量流图</a>
+<a href="#i3d">3D · Armadillo 8 幕动画</a>
 <a href="#s3-3">3.3 五项损失函数</a>
 <a href="#s4">4 55K 碰撞语料（表 3）</a>
 <a href="#w-corpus">交互 · 55K 语料与核时</a>
@@ -180,6 +181,13 @@ M \cdot \ddot{U} = R - F \qquad (2)
 <svg id="arch-svg" viewBox="0 0 760 360" role="img" aria-label="Armadillo 端到端架构与张量数据流交互图"></svg>
 </div>
 <div class="arch-detail" id="arch-detail"></div>
+</div>
+
+<div class="i3d" id="i3d">
+<p class="lab">3D 交互版 · Armadillo 端到端网络架构与 8 幕张量数据流动画</p>
+<p>用 Three.js 重建 Armadillo 完整 3D 架构与动态数据流：第 1 幕展示上层连接件流、中层 Patch 主干（支持顶部切换 <b>S 29M / M 358M / L 1.48B</b> 实时缩放层数与厚度）、下层 5 块 Part 流与右侧三路解码器，<b>点击任意 3D 模块可飞入对应拆解幕</b>；第 2–8 幕依次动态演示测地线分块对比 Hilbert、非自回归 AdaLN + 3D RoPE、六类连接件双阶段交叉注意力、Context Parallelism 4 卡切分、式 (3) 四级运动分解、LIIF 4 邻块 + 30 mm 焊点读出，以及表 5 参数占比与图 24 消融收益。</p>
+<iframe src="../interactives/crashtral/index.html?embed=1" title="Armadillo 3D 架构与 8 幕张量数据流动画" loading="lazy" style="width:100%;height:536px;border:0;display:block"></iframe>
+<p class="go"><a href="../interactives/crashtral/index.html">全屏打开 3D 架构动画与完整模块规格表 ↗</a></p>
 </div>
 
 <h4>端到端模块规格总览（整合表 5 与附录 A/B）</h4>

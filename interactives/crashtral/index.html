@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Armadillo 3D 架构与张量数据流 · Crashtral · Paper Reading Lab</title>
+<meta name="description" content="arXiv 2612.04257 Crashtral 底座架构 Armadillo 的 8 幕 3D 交互图解：端到端 3D 架构全景、测地线分块对比 Hilbert、非自回归 AdaLN 与 3D RoPE、六类连接件双阶段交叉注意力、Patch 主干与 Part 流及上下文并行、四级多尺度运动分解、LIIF 4 邻块与 30mm 连接件应力读出、五项损失与 S/M/L 参数构成。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../3dws/style.css">
+<style>
+.ctl{position:absolute;left:10px;bottom:52px;top:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:var(--muted);z-index:5;background:color-mix(in srgb,var(--surface) 84%,transparent);padding:4px 8px;border-radius:6px;border:1px solid var(--line)}
+.ctl[hidden]{display:none}
+.ctl button{font:inherit;color:var(--fg);background:color-mix(in srgb,var(--surface) 92%,transparent);border:1px solid var(--line);border-radius:4px;padding:2px 9px;cursor:pointer}
+.ctl button[aria-pressed="true"]{background:var(--accent);color:#fff;font-weight:600}
+.bar.top-left{justify-content:space-between}
+.size-seg button{font-family:var(--font-mono);font-size:12px}
+.eq-mini{font-family:var(--font-mono);font-size:12px;padding:6px 9px;margin:8px 0;background:var(--panel);border-left:2px solid var(--accent);border-radius:0 4px 4px 0;overflow-x:auto}
+.arch td:nth-child(3),.arch td:nth-child(4){white-space:normal}
+.arch .grp td{background:var(--panel);font-weight:600;font-family:var(--font-body);font-size:13.5px;color:var(--fg)}
+.below table{width:100%}
+body.embed .ctl{bottom:48px;top:auto}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+<script src="../../assets/site.js" defer></script>
+<script src="../../assets/lab3d.js" defer></script>
+<script src="armadillo3d.js" defer></script>
+</head>
+<body class="ae">
+<div class="shell">
+<header class="top"><a class="brand" href="../../index.html">Paper Reading Lab</a>
+<nav><a href="../../papers/crashtral.html">返回精读</a><a href="../../papers/crashtral.html#s3-2">§3.2 架构拆解</a><a href="../../papers/crashtral.html#app">附录 A–D</a><a href="https://arxiv.org/abs/2612.04257">arXiv</a></nav></header>
+
+<div class="intro">
+<p class="eyebrow">3D 架构交互图解 · arXiv 2612.04257v1 · CRASHTRAL / ARMADILLO</p>
+<h1>Armadillo：把百万级有限元整车网格装进多尺度 3D Transformer</h1>
+<p class="lead">共 <b>8 幕 3D 交互动画</b>。第 1 幕展示端到端 3D 架构全景与发光张量流（支持点击任意 3D 模块直跳对应幕）；第 2–7 幕依次拆解测地线分块、非自回归 AdaLN + 3D RoPE、六类连接件双阶段交叉注意力、全局 Patch 主干 + 5 层 Part 零件流与上下文并行、式 (3) 四级多尺度运动分解以及 LIIF 4 邻块 + 30 mm 连接件单元读出；第 8 幕汇总 S / M / L 参数构成与五项损失消融。</p>
+<p class="howto">拖动旋转视角，滚轮缩放，顶部可实时切换 <b>S (29M) / M (358M) / L (1.48B)</b> 观察 3D 层数、通道厚度与张量维度联动变化。支持暂停、拖动底部进度条或按键盘 ← / → 切幕、空格暂停。网络宽度、层数、头数、连接件交换位置与消融数值均严格出自论文 §3.2、附录 A/B/D 表 5 与附录 E 图 24；车体网格与变形场为教学示意几何，非 OpenRadioss 实算结果。</p>
+</div>
+
+<div class="lab">
+  <div class="stagebox">
+    <div id="stage" class="stage" aria-label="Armadillo 3D 架构动画，可拖动旋转"></div>
+    <div class="bar top-left">
+      <div class="seg scenes" role="group" aria-label="选择一幕" id="sceneBtns"></div>
+      <div class="seg size-seg" role="group" aria-label="模型尺寸" id="sizeBtns">
+        <button type="button" data-sz="S" aria-pressed="false">S 29M</button>
+        <button type="button" data-sz="M" aria-pressed="false">M 358M</button>
+        <button type="button" data-sz="L" aria-pressed="true">L 1.48B</button>
+      </div>
+    </div>
+    <p id="cap" class="cap" aria-live="polite"></p>
+    <div id="ctl" class="ctl" hidden></div>
+    <div class="bar bottom-left">
+      <button id="prev" aria-label="上一幕">‹ 上一幕</button>
+      <button id="play" aria-label="暂停">❚❚ 暂停</button>
+      <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="进度">
+      <span id="stepNo" class="mono">—</span>
+      <button id="next" aria-label="下一幕">下一幕 ›</button>
+    </div>
+    <p id="nogl" class="nogl" hidden>当前浏览器未开启 WebGL，无法渲染 3D 舞台。请直接阅读下方 8 幕清单与完整模块张量规格表。</p>
+  </div>
+  <aside id="info" class="info" aria-live="polite">
+    <p class="tag mono" id="infoTag">—</p>
+    <h2 id="infoTitle">—</h2>
+    <div id="infoBody"></div>
+  </aside>
+</div>
+
+<section class="below">
+<h2 id="list">8 幕导航</h2>
+<p class="sub">点击任一卡片跳至对应 3D 拆解幕（不含 WebGL 时亦可完整阅读右侧对应说明）。</p>
+<ol id="steps" class="steps"></ol>
+
+<h2 id="arch">完整模块与张量规格对照（论文 §3.2、附录 A/B/D 表 5）</h2>
+<p class="sub">以下尺寸与参数严格对照原文表 5 与附录 B；论文未披露的底层实现细节（如 FFN 扩张比、旋转参数化、LIIF 隐藏层宽）明确注明“论文未披露”。</p>
+<div class="tablewrap"><table class="shapes arch">
+<thead><tr><th>模块</th><th>角色</th><th>输入 → 输出张量</th><th>S / M / L 规格与说明</th></tr></thead>
+<tbody>
+<tr class="grp"><td colspan="4">输入、条件与分词化（§3.1–3.2 · 算法 1）</td></tr>
+<tr><td>M0</td><td>条件嵌入 &amp; RoPE</td><td>\((\tau, v_0, d_{\text{wall}}) \to\) AdaLN 条件向量；静止质心 \(\to\) 3D RoPE</td><td>\(\tau\) 经 Fourier 特征编码；所有块均经 AdaLN 调制；空间注意力仅用相对 3D RoPE 保平移不变</td></tr>
+<tr><td>M1</td><td>单元嵌入 + 测地分块</td><td>\(E\) 单元（8 节点补零）\(\to d_e \to N_p \approx E/128 \times D\)</td><td>\(d_e = 128/256/256\)；M/L 壳体分嵌；单零件测地递归二分（\(K\le 128\)，试 \(m=3\) 极点对），100% 表面连通</td></tr>
+<tr class="grp"><td colspan="4">三流多尺度主干（§3.2 · 附录 B · 表 5）</td></tr>
+<tr><td>M2</td><td>全局 Patch 主干</td><td>\(N_p \times D \to N_p \times D\)</td><td>宽 \(D = 256 / 1024 / 2048\)；块数 \(12 / 11 / 18\)；头数 \(4 / 16 / 32\)（头维固定 64）；主干占参 10.9M / 143M / 921M；支持 Context Parallelism</td></tr>
+<tr><td>M3</td><td>Part 零件流</td><td>同零件均值池化 \(N_{\text{part}} \times D \to\) 融回 Patch</td><td>全尺寸均 5 层、宽 \(D\) 自注意力 + 零件质心 RoPE；解耦宏观刚体平动与局部毫米压溃</td></tr>
+<tr><td>M4</td><td>连接件流（独立支路）</td><td>6k–15k 连接件（20 附着点 + 22 属性）\(\to N_c \times 256\)</td><td>4 头 256 维；第 0 块前与第 \(6/6/10\) 块后执行“局域↔整车全局（25 mm–10 m RoPE）”双阶段交叉注意力；门控初值 0.1，全局零初始化</td></tr>
+<tr class="grp"><td colspan="4">物理层级多尺度解码与读出（§3.2–3.3 · 式 3–4）</td></tr>
+<tr><td>M5</td><td>多尺度运动解码</td><td>Part + Patch token \(\to u_{\text{rigid}} + u_{\text{quad}}\)</td><td>Part SE(3) 刚体 + Patch 局部刚体（同零件相邻平滑核滤波）+ 每 Patch 30 系数局部二次多项式场（旋转参数化论文未披露）</td></tr>
+<tr><td>M6</td><td>LIIF 单元解码器</td><td>Patch + 3 邻块 + 30 mm 内 ≤2 连接件 \(\to S(\tau) \in \mathbb{R}^{E_s \times 2}\)</td><td>LIIF 距离衰减加权 4 邻块消块缝，再交叉注意近邻焊点；输出标准化 von Mises 应力与 \(\operatorname{asinh}(\varepsilon_p/10^{-3})\) 等效塑性应变</td></tr>
+<tr><td>M7</td><td>节点残差头</td><td>邻接单元解码特征均值 + 节点特征 \(\to 0.1\,h \to U(\tau) \in \mathbb{R}^{N \times 3}\)</td><td>\(\hat{u} = u_{\text{rigid}} + u_{\text{quad}} + 0.1\,h\)；叠加五项损失（\(\lambda_{\text{disp}}=1, \lambda_{\text{res}}=1, \lambda_{\text{edge}}=30, \lambda_{\text{VM}}=0.036, \lambda_{\text{PS}}=0.054\)）</td></tr>
+</tbody></table></div>
+
+<h2 id="mine">哪些是教学示意</h2>
+<ul class="mine">
+<li><b>车体网格与压溃变形：</b>第 1–7 幕中的车身外壳、双层薄壁板件、前纵梁折褶与热力着色均为 Three.js 参数化构造的示意网格，用以直观解释测地分块、多尺度分解与 LIIF 4 邻块插值机制，非 OpenRadioss 仿真数据。</li>
+<li><b>模块几何比例与底层算子：</b>主干块数（12/11/18）、层宽（256/1024/2048）、Part 流（5 块）、连接件交换位置（0 前 &amp; 6/6/10 后）与第 8 幕柱高严格对照论文表 5 与图 24；因开放权重与代码预计 2027 年 1 月才公开，FFN 细节、旋转表示与平滑核形式均标注为论文未披露。</li>
+</ul>
+</section>
+<footer><p>本 3D 图解依据 arXiv 2612.04257v1（CC BY 4.0）整理绘制，非 Mistral AI 官方可视化。完整逐节精读与 12 条独立核算注见 <a href="../../papers/crashtral.html">Crashtral 精读页</a>。</p></footer>
+</div>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']]},svg:{fontCache:'global'}};</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" defer></script>
+</body>
+</html>
