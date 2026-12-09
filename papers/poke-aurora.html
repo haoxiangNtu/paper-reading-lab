@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Poke-Aurora 精读与 Robocurve 实测核查 · Paper Reading Lab</title>
+<meta name="description" content="破壳机器人（PokeBot）Poke-Aurora 官方技术博客（2026-12-03，无 arXiv 论文）中文精读，结合 Robocurve RoboDojo-RC Tier 1 全部 120 试逐项核查与 RoboAPI v0.5.0 协议拆解：MRC 调制残差耦合、CEA 接触事件预测、Tier 1 18 系统全榜对照（60.6% 进度分 / 28.3% 全通 / 17% IK 跳过 / 18 试过热）、零样本隐含权重反解与 12 条独立读者注。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+.t-sm{min-width:460px}.t-cmp{min-width:700px}.t-rc{min-width:720px}.t-task{min-width:660px}.t-zs{min-width:640px}.t-fs{min-width:620px}.t-api{min-width:660px}.t-links{min-width:640px}
+.t-cmp td,.t-cmp th,.t-rc td,.t-rc th,.t-task td,.t-task th,.t-zs td,.t-zs th,.t-api td,.t-api th{font-size:12.5px}
+.arch-detail{margin-top:10px;padding:10px 13px;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:3px;background:var(--bg2);font-size:12.5px;line-height:1.65;color:var(--fg)}
+.arch-detail > div{margin:2px 0}
+td.num,th.num{text-align:right;font-family:var(--font-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.hl td{background:rgba(15,118,110,0.08);font-weight:600}
+.authors{font-size:14.5px;color:var(--fg);margin:0 0 8px;line-height:1.7}
+.eq{margin:14px 0;padding:10px 14px;border-left:2px solid var(--line-strong);background:var(--bg2);overflow-x:auto}
+.eq .eq-cap{font-family:var(--font-mono);font-size:11.5px;color:var(--muted);margin:0 0 4px}
+.figdesc{margin:14px 0;padding:10px 14px;border:1px dashed var(--line-strong);border-radius:3px;background:var(--bg2);font-size:13.5px;line-height:1.65}
+.figdesc b{color:var(--fg)}
+
+.viz-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 14px;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+.viz .cap{margin:0}
+.viz .subcap{font-family:var(--font-mono);font-size:11.5px;color:var(--muted);margin:0}
+.viz-stage{position:relative;margin:8px 0 4px}
+.viz svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.viz-grid{stroke:var(--line);stroke-width:1;opacity:.85}
+.viz-tick{fill:var(--muted);font:11.5px var(--font-mono)}
+.viz-lab{fill:var(--fg);font:12px var(--font-body);font-weight:600}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:13px;color:var(--muted);margin:8px 0}
+.ctl[hidden],.ctl [hidden]{display:none}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line-strong);border-radius:3px;overflow:hidden}
+.seg button{background:none;border:0;border-right:1px solid var(--line);color:var(--muted);font:inherit;font-size:12.5px;padding:3px 11px;cursor:pointer;transition:background .15s ease,color .15s ease}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--bg2);color:var(--fg);font-weight:600}
+.readout{font-family:var(--font-mono);font-size:12px;color:var(--muted);margin:8px 0 0;max-width:none;line-height:1.65}
+.viz-tip{position:absolute;z-index:20;pointer-events:none;background:var(--surface);border:1px solid var(--line-strong);border-radius:3px;padding:8px 11px;min-width:210px;max-width:350px;box-shadow:var(--shadow);font-size:12px;line-height:1.55;color:var(--fg)}
+.viz-tip .tip-title{font-weight:600;display:flex;align-items:center;gap:6px;margin-bottom:2px}
+.viz-tip .tip-title i{display:inline-block;width:9px;height:9px;border-radius:1.5px;flex:none}
+.viz-tip .tip-val{font-family:var(--font-mono);font-size:12px}
+.viz-tip .tip-sub{font-size:11px;color:var(--muted);margin-top:1px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><a class="brand" href="../index.html">Paper Reading Lab</a>
+<nav><a href="../index.html#list">论文列表</a><a href="wall-oss-05.html#w10-rd">RoboDojo 主榜</a><a href="bennufork.html">BennuFork</a><a href="openwam.html">OpenWAM</a><a href="https://github.com/haoxiangNtu/paper-reading-lab">GitHub</a></nav></header>
+
+<p class="eyebrow">官方技术博客（无 arXiv 论文）· 2026-12-03 · PokeBot（破壳机器人）· Robocurve 实测核查</p>
+<h1>Poke-Aurora：从接触事件预测与调制残差耦合出发的世界-动作模型，及 Robocurve RoboDojo-RC Tier 1 120 试深度核查</h1>
+<p class="orig">Poke-Aurora: From Physical Experience to Zero-Shot Manipulation</p>
+<p class="authors">发布团队：PokeBot Technical Team（破壳机器人 / 破壳时刻，由清华大学交叉信息研究院助理教授许华哲创立；2026-10-30 推出 RoboAPI，2026-12-03 发布 Poke-Aurora 技术博客）。</p>
+<div class="meta"><a href="https://pokebot.com/aurora">官方博客（EN）</a><a href="https://pokebot.com/zh-cn/aurora">官方博客（CN）</a><a href="https://pokebot.com/ai">RoboAPI 发布文</a><a href="https://developers.pokebot.com/">RoboAPI v0.5.0 文档</a><a href="https://runs.robocurve.org/pokebot-aurora-dual-1110-2026-11-26/index.html">Robocurve 120 试原报</a><a href="https://robocurve.org/">Robocurve 总榜</a></div>
+
+<div class="callout">
+<p><b>先纠偏一个最常见的榜单混淆。</b>截至 2026-12-09，Poke-Aurora <b>并不在港大 RoboDojo 官方仿真/真机排行榜（<a href="https://robodojo-benchmark.com/leaderboard">robodojo-benchmark.com</a>）上</b>；媒体报道的“登顶 RoboDojo 榜单”实际指独立物理 AI 评测机构 <b>Robocurve</b> 的双臂 YAM 真机评测基准 <b><code>RoboDojo-RC Tier 1</code></b>（<a href="https://robocurve.org/">robocurve.org</a>）。在该 18 系统总榜中，<code>Pokebot Aurora Dual 1110</code> 平均进度分 <b>60.6% 排总榜第 6、机器人模型第 1</b>（落后于 3 个编码代理 89.0%–97.3%、Waddle-1 81.4% 与单模型 GPT-6.2 Astra 65.7%）；端到端全通率 <b>28.3%（34/120）排总榜第 5、单模型第 1</b>，与 Dream-1（26.7%，32/120）在统计上无显著差异（Fisher \(p=0.885\)）。</p>
+<p><b>材料范围与版权处理。</b>截至 2026-12-09，Poke-Aurora <b>没有 arXiv 论文、没有技术报告 PDF，也未开源权重或模型代码</b>（博客预告“技术报告即将发布”）。本页依据四份公开一级来源整理：(1) <code>pokebot.com/aurora</code>（2026-12-03）与 <code>pokebot.com/ai</code>（2026-10-30）；(2) Robocurve 官方 120 试逐试报告（2026-11-25 至 29）及总榜；(3) <code>developers.pokebot.com</code> RoboAPI v0.5.0 官方接口与标定规范。因官网声明 <b>© 2026 Poke. All rights reserved.</b>，本页<b>不嵌入任何官网图片或视频截图</b>，所有原图以文字说明并链回原文，三组交互图 100% 独立自绘。</p>
+</div>
+
+<nav class="toc" id="toc" aria-label="目录">
+<a href="#tldr">摘要与速览</a>
+<a href="#rel">站内 WAM / RoboDojo 对照</a>
+<a href="#s1">1 数据、清洗与 CEA</a>
+<a href="#s2">2 MRC 耦合与训练基建</a>
+<a href="#w-mrc">交互 · MRC vs MoT 与 API</a>
+<a href="#s4">3 Robocurve 120 试实测解剖</a>
+<a href="#w-rc">交互 · 18 系统总榜与 120 试</a>
+<a href="#s5">4 官方内部评测（零/少样本与缩放）</a>
+<a href="#w-self">交互 · 自测 3 组对照</a>
+<a href="#api">5 RoboAPI v0.5.0 接口实测</a>
+<a href="#notes" class="rn">读者注汇总（12）</a>
+<a href="#links">链接表</a>
+</nav>
+
+<h2 id="tldr">摘要与速览</h2>
+<p><b>Poke-Aurora</b> 是破壳机器人（PokeBot）推出的首个商业闭源<b>世界-动作模型（World-Action Model, WAM）</b>，也是业内首批通过类似大语言模型的公开云端接口（<b>RoboAPI</b>，兼容 OpenAI Chat Completions 协议，非商技术预览免费）直接面向开发者开放零样本真机实测的具身基础模型。将其官方博客、Robocurve 120 试原始日志与 RoboAPI 文档交叉核对，核心脉络如下：</p>
+<ul>
+<li><b>数据与监督（§1）：</b>混合人类操作视频、UMI 采集轨迹与多本体机器人数据；审计 <b>90 个开源数据集、30 种本体</b>并归纳 <b>58 类数据质量缺陷</b>，用 50+ 清洗算子直接<b>淘汰约 60% 开源数据</b>；搭建“生成 → 精修 → 验证”三列智能体管线实现 <b>~90% 自动标注</b>；核心监督创新是仿 Ego4D STA 的<b>接触事件预测（CEA）</b>，在接触前标注目标物体、位置与具体接触点，桥接人手与机械爪并收束抓取多峰歧义。</li>
+<li><b>架构与训练基建（§2）：</b>针对朴素 <b>MoT（Mixture-of-Transformers）</b>因共享 Softmax 导致视频与动作表征互抢权重、破坏预训练特征的问题，提出<b>调制残差耦合（MRC）</b>——保留原生自注意路径的独立 Softmax，另开独立归一化的耦合分支经<b>零初始化输入门控</b>与投影残差加回，实测视频-动作梯度余弦对齐度高于 MoT。训练基建发现一个极具警示意义的反常现象：<b>低随机度批训练虽然训练损失更低，真机任务表现却远不如高随机度批</b>，因此团队将顺序局部视频读取与缓冲池随机混批彻底解耦。</li>
+<li><b>Robocurve 第三方真机 120 试真相（§3）：</b>在双臂 YAM 平台 6 项任务（每项 20 试、10 分钟上限）上，<code>Pokebot Aurora Dual 1110</code> 获平均进度分 <b>60.6%</b>、端到端全通 <b>34/120（28.3%）</b>，力压 Dream-1（59.5% / 26.7%）、MolmoAct2（19.5% / 6.7%）与 GR00T N1.7（9.5% / 0.0%）位居<b>机器人模型第一</b>。但逐试日志暴露四大硬约束：(1) <b>85.3% 的全通（29/34）集中在叠碗 19/20 与保险箱 10/20</b>，盖笔帽与装倒水果均为 0/20；(2) 全程 20,987 次调用中有 <b>3,589 次（17%）因 IK 无解被跳过</b>；(3) <b>18/120 试因 65 °C 电机过热提前停机</b>；(4) 达峰均时 <b>3.6 分钟</b>（比 Dream-1 1.5 分钟慢 2.4×，未入耗时前沿），登上“计费前沿”仅因非商预览标价 <b>$0.00</b>。</li>
+<li><b>官方内部评测与隐含细节（§4）：</b>自测零样本（近千未见物体、80 动词、约万条指令）总均分 <b>74.1%</b>（领先 Astra 56.7%、Dream-1 37.8%、\(\pi_{0.5}\) 25.2%、MolmoAct2 18.6%），五模型联立反解出三类隐含权重 <b>32.6% / 38.9% / 28.5%</b>；10%→100% 数据缩放从 38.9% 升至 74.1%，但图注坦言 <b>8 个数据点中有 3 个为暂定值（provisional）</b>；6 项双臂 30 演示少样本总均 <b>78.3%（141/180）</b> vs \(\pi_{0.5}\) 38.9%（70/180），4 项统计显著而剥香蕉与折衣在 \(n=30\) 下未达单任务 0.05 显著线。</li>
+<li><b>RoboAPI v0.5.0 合约与本体绑定（§5）：</b>单臂沿用 UMI 腕部鱼眼构型（Insta360 Ace Pro 2 / DJI Action 6，640×360 @ 30 FPS，<b>严禁去畸变</b>，输出 <code>[40, 8]</code>）；双臂默认参考本体正是 <b><code>yam</code></b>（3 路 640×480、20 维 <code>rot6d</code>、控制台默认派发切片 <b><code>[10, 42)</code> = 32 步</b>，前跳 10 步补偿云端往返延迟）。</li>
+</ul>
+
+<h2 id="rel">站内世界-动作模型与 RoboDojo 对照</h2>
+<div class="tablewrap"><table class="t-cmp">
+<thead><tr><th>站内页面</th><th>路线 / 开放程度</th><th>跨模态耦合方式</th><th>RoboDojo / Robocurve 位置</th></tr></thead>
+<tbody>
+<tr class="hl"><td><b>Poke-Aurora（本页）</b></td><td>闭源 WAM · 云端 RoboAPI（无 arXiv/权重）</td><td><b>MRC 调制残差耦合</b>（双独立 Softmax + 零初始化门控）+ CEA 接触预测</td><td><b>Robocurve Tier 1</b> 真机 60.6% / 28.3%（机器人第 1 / 总榜第 6）；<b>不在港大主榜</b></td></tr>
+<tr><td><a href="openwam.html">OpenWAM</a></td><td>开源模块化 WAM（Wan2.2-5B + 1B DiT）</td><td>视频扩散与动作 DiT 联合去噪消融</td><td>LIBERO 99.3% / RoboTwin 受控消融（未上 Robocurve Tier 1）</td></tr>
+<tr><td><a href="gr00t2.html">GR00T 2</a> / <a href="cosmos3.html">Cosmos 3</a></td><td>NVIDIA WAM（Cosmos-Predict2.5 / 双塔）</td><td>双塔联合注意力（MoT 风格，仅在注意力层相遇）</td><td>Robocurve Tier 1 上前代 GR00T N1.7 仅 9.5% / 0.0%</td></tr>
+<tr><td><a href="spirit-v18.html">Spirit v1.8</a></td><td>MIT 代码 + Apache-2.0 5.32B 权重</td><td>Qwen3-VL-4B 后 18 层 Headwise-Gated MoT 动作专家</td><td>Moz1 零样本 40.4% (n=970)；港大仿真榜仅列前代 Spirit v1.5</td></tr>
+<tr><td><a href="bennufork.html">BennuFork</a> / <a href="gpt6-astra-embodied.html">GPT-6-Astra</a></td><td>编码代理（离线 RUA / 在线测试时代码控制）</td><td>不训端到端策略权重，直接写闭环感知控制代码</td><td>港大仿真榜 Agent 赛道 BennuFork* 80.1%；<b>Robocurve Tier 1 编码代理 89%–97% 碾压 VLA</b></td></tr>
+</tbody></table></div>
+
+<h2 id="s1">1 从多样数据到有效监督：清洗、统一动作空间、自动标注与 CEA</h2>
+<p>官方博客第一节（<code>From Diverse Data to Effective Supervision</code>）拆解了 Poke-Aurora 背后的数据管线与监督信号，核心包括五个环节：</p>
+<ul>
+<li><b>三源数据金字塔（Diverse Data）：</b>融合三类互补来源——<b>人类日常操作视频</b>（覆盖广泛物体与交互方式）、<b>UMI（Universal Manipulation Interface）手持示教</b>与<b>多本体真机交互轨迹</b>。采样配比按“动作动词 × 场景覆盖度”动态调节：限制高频相似样本复用次数，对长尾情景与评测薄弱场景提权或定向补采。</li>
+<li><b>双层统一动作空间（Unified Action Space）：</b>为消除不同机械臂基座与末端坐标约定差异，在<b>基座坐标系（统一空间基准）</b>与<b>末端执行器坐标系（统一原点与轴向）</b>两个层级做几何对齐，使跨本体末端位姿共享同一语义。</li>
+<li><b>严苛数据清洗（Data Processing）：</b>团队审计了横跨 <b>30 种机器人本体的 90 个开源数据集</b>，整理出 <b>58 类数据质量缺陷</b>，构建超 <b>50 个可组合清洗算子</b>——最终有<b>约 60% 的开源数据未通过检查被直接剔除</b>。博客插图显示，启用扩展清洗管线后，同一训练区间内的动作损失尖峰大幅减少且整体更低。</li>
+<li><b>近 90% 自动化三阶段标注（Data Labeling）：</b>用多工具/代理流水线沿<b>生成（Generation）→ 精修（Refinement）→ 验证（Verification）</b>三列并行或串行工作，自动生成多样化指令改写、子任务边界分割与关键帧提取；验证失败的记录允许一轮定向修复并复审，仍不通过则剔除。</li>
+<li><b>接触事件预测（Contact Event Anticipation, CEA）：</b>借鉴 Ego4D 的短期物体交互预测（STA），在人手或机械爪<b>接触物体之前的帧</b>里标注目标物体、其空间位置以及即将接触的精确点/区域，并绑定操作意图文本。博客强调 CEA 起到双重作用：(1) 在人手与机械爪形态迥异的情况下，把人类视频里的“选哪个物体、碰哪个部位”桥接给机器人；(2) 消解如“拿起杯子（抓把手还是杯身）”的多峰歧义，让视频预测与动作生成在接触点上保持几何一致、减少穿模或物理不可行抓取。</li>
+</ul>
+
+<div class="figdesc"><b>博客原图 1–6 文字描述（<a href="https://pokebot.com/aurora">查看 pokebot.com/aurora 原文</a>，© 2026 Poke. All rights reserved.）：</b>原图 1 为人类视频/UMI/真机数据金字塔示意图；原图 2 为操作多样性抽样词云/分布图；原图 3 为跨本体末端坐标系对齐示意图；原图 4 为早期清洗（浅蓝）vs 扩展清洗（橙红）的动作损失曲线（无纵轴刻度值）；原图 5 为生成-精修-验证三列标注流水线框图；原图 6 为有无 CEA 引导下视频生成抓取接触点一致性的定性对比视频。</div>
+
+<div class="note" id="n1"><span class="lab">读者注 1 · 数据体量全程黑盒，且 CEA 缺少无标注定量消融</span><p>与同期公开的 <a href="spirit-v18.html">Spirit v1.8</a>（明写 500 h → 100k h）和 <a href="sagevla-a2.html">SageVLA-A2</a>（明列 9 源 17,657 h 与重加权表）不同，Poke-Aurora 全文<b>未公布任何绝对数据规模</b>（人类视频、UMI、开源留存与自有真机各自多少小时、多少条轨迹全未披露，甚至“淘汰 60% 开源数据”后留存体量也未知）。此外，CEA 是博客重点强调的监督亮点，但全文只有定性视频展示，既未说明接触点坐标如何编码进视频/动作联合损失，也未给出“去掉 CEA 后零样本 74.1% 会降多少”的对照消融。</p></div>
+
+<h2 id="s2">2 模型训练：调制残差耦合（MRC）与解耦训练基建</h2>
+<p>在模型训练一节，PokeBot 直指当前视频-动作联合模型（WAM）最核心的工程难题：把两个各自预训练好的模块（大规模视频预训练底座 + 机器人动作模块）拼在一起联合训练时，为什么“懂世界物理”往往不能顺滑转化为“会做精准动作”？</p>
+<ul>
+<li><b>批判朴素 MoT：</b>在常规 Mixture-of-Transformers（MoT）中，跨模态 token 在同一层联合注意力里<b>共享同一个 Softmax 归一化</b>。对于分开预训练的模块，新接入的外部 token 立刻抢占原模块内部注意力权重，加上跨模块 Q/K 尚未对齐，训练早期就会剧烈扭曲传往深层的特征分布，摧毁预训练表征；模型被迫同时学“跨模态交互”和“修补内部计算偏移”。</li>
+<li><b>提出 MRC（Modulated Residual Coupling，调制残差耦合）：</b>保留每个模块完整的原生自注意路径及其独立 Softmax；新增一条<b>耦合分支（coupling branch）</b>专门聚合本模块与可关注外部模块的表征，并使用<b>独立的 Softmax 归一化</b>；耦合分支输出经<b>零初始化（zero-initialized）且输入相关的门控</b>调制与投影后，以残差增量加回原生表征。训练起点门控为 0，严格不破坏原生预训练计算；随训练推进，视频与动作目标对共享参数的<b>梯度余弦相似度</b>显著高于朴素 MoT，使视频动态学习与机器人控制形成正向协同。</li>
+<li><b>训练基建与“反常损失陷阱”（Training Infra）：</b>视频轨迹相邻窗口高度重叠，随机单条读取会造成海量重复解码；但若直接按顺序把相邻片段拼进同一 batch，批次多样性暴跌——团队实测发现<b>低随机度批的训练损失更低，真机任务成功率却远差于高随机度批</b>（损失与真机能力脱钩！）。为此团队将<b>顺序局部读取（复用心算解码）</b>与<b>缓冲池跨源随机混批</b>解耦，再配合按序列长度与视觉编码代价做动态分批、CPU/GPU 流水线重叠与算子级选择性激活检查点（selective activation checkpointing）。</li>
+</ul>
+
+<div class="figdesc"><b>博客原图 7–10 文字描述（<a href="https://pokebot.com/aurora">查看 pokebot.com/aurora 原文</a>，© 2026 Poke. All rights reserved.）：</b>原图 7 对比 MoT 与 MRC 结构框图；原图 8 对比 MoT 与 MRC 的视频-动作梯度余弦相似度训练曲线（MRC 全程高于 MoT，但未标注具体数值刻度）；原图 9 对比低随机度（蓝）与高随机度（橙）批构建的动作损失波动曲线；原图 10 为 CPU 数据准备与 GPU 训练流水线重叠示意动画。</div>
+
+<div class="viz" id="w-mrc">
+<div class="viz-head">
+  <p class="cap">交互图 · MRC（调制残差耦合）vs 朴素 MoT 原理对照 &amp; RoboAPI v0.5.0 协议</p>
+  <p class="subcap">基于官方博客 §Model Training 与 developers.pokebot.com v0.5.0 文档自绘</p>
+</div>
+<div class="ctl">
+  <div class="seg" id="seg-mrc" role="group" aria-label="视图切换">
+    <button type="button" data-v="mrc" aria-pressed="true">MRC vs 朴素 MoT 耦合机制</button>
+    <button type="button" data-v="api" aria-pressed="false">RoboAPI v0.5.0 单/双臂接口合约</button>
+  </div>
+</div>
+<div class="viz-stage">
+  <svg id="svg-mrc" role="img" aria-label="MRC 与 RoboAPI 架构交互图"></svg>
+</div>
+<div class="arch-detail" id="mrc-detail"></div>
+<p class="readout" id="ro-mrc"></p>
+</div>
+
+<div class="note" id="n2"><span class="lab">读者注 2 · 架构最关键的底层参数全未公布，需等技术报告补齐</span><p>虽然 MRC 的设计直觉非常清晰（与 Flamingo 零初始化门控交叉注意力、ControlNet 零卷积和 LoRA 零初始化同属“无损接入预训练底座”家族），但当前博客作为非正式发布文，<b>完全没有公布</b>：(1) 视频预训练底座与语言编码器分别基于哪家模型（例如是否基于 Wan / Cosmos / Qwen-VL）、总参数量与推理显存/延迟；(2) 视频与动作分别采用流匹配、扩散还是自回归预测，帧率与未来预测视界长度几何；(3) 博客曲线图未给纵轴刻度，也没有“MoT vs MRC”在下游真机成功率上的定量消融表。按 <code>pokebot.com/ai</code> 预告，这些细节留待尚未发布的 Poke-Aurora Technical Report。</p></div>
+
+<div class="note" id="n3"><span class="lab">读者注 3 · “低随机度训练损失更低但真机暴跌”是一条极有实战价值的发现</span><p>具身视频训练工程中，大家为了压榨 I/O 吞吐常把同一条轨迹的相邻滑窗打包进同一个 batch 或相邻步。PokeBot 明确指出：<b>这样做虽然因为 batch 内相关性高、短期过拟合容易而跑出更低的动作训练损失，却会导致真实机器人性能严重恶化，使训练损失彻底失真</b>。这一观察对任何自建大型 VLA / WAM 视频数据加载器的团队都有直接借鉴意义——I/O 局部性只能在解码缓冲区解决，绝不能泄露到梯度批次的样本分布里。</p></div>
+
+<h2 id="s4">3 第三方真机评测：Robocurve <code>RoboDojo-RC Tier 1</code> 120 试深度解剖</h2>
+<p>Poke-Aurora 真正引发具身社区广泛关注，正是因为它接受了独立公益评测机构 <b>Robocurve</b>（<a href="https://robocurve.org/">robocurve.org</a>）的盲测并公开了全部 120 试记录与视频（<a href="https://runs.robocurve.org/pokebot-aurora-dual-1110-2026-11-26/index.html">官方原报</a>，2026 年 11 月 25–29 日在双臂 <b>YAM</b> 平台实测，6 项任务 × 20 试 = 120 试，采用与全榜相同的 RoboDojo 自动评分器）。为避免“只看局部截榜”，下表照录 Robocurve 官网 <b>全部 18 套参评系统</b>的完整指标：</p>
+
+<div class="tablewrap"><table class="t-rc">
+<caption>表 1 · Robocurve RoboDojo-RC Tier 1 全部 18 系统总榜（每系统 120 试；数据源：robocurve.org 与 Poke-Aurora 原报，2026-12-09 核对）</caption>
+<thead><tr><th>排名（均分）</th><th>系统 / 模型</th><th>类别</th><th class="num">平均进度分</th><th class="num">端到端全通 1.0</th><th class="num">单试耗时</th><th class="num">用户计费/试</th><th>帕累托前沿</th></tr></thead>
+<tbody>
+<tr><td class="num">1</td><td>GPT-6.2 Astra (Codex) (high)</td><td>Coding Agent</td><td class="num"><b>97.3%</b></td><td class="num"><b>92.5%</b> (111/120)</td><td class="num">5.6 min</td><td class="num">$9.46</td><td>耗时✓ · 计费✓</td></tr>
+<tr><td class="num">2</td><td>Gemini 4 Neon (Antigravity) (high)</td><td>Coding Agent</td><td class="num">89.7%</td><td class="num">73.3% (88/120)</td><td class="num">37.5 min</td><td class="num">$5.46</td><td>计费✓</td></tr>
+<tr><td class="num">3</td><td>Fable 5.2 (Claude Code) (high)</td><td>Coding Agent</td><td class="num">89.0%</td><td class="num">71.7% (86/120)</td><td class="num">9.7 min</td><td class="num">$12.08</td><td>–</td></tr>
+<tr><td class="num">4</td><td>Waddle-1</td><td>LLM 系统</td><td class="num">81.4%</td><td class="num">53.3% (64/120)</td><td class="num">7.4 min</td><td class="num">$2.46</td><td>计费✓</td></tr>
+<tr><td class="num">5</td><td>GPT-6.2 Astra (high) (ultrafast)</td><td>单模型 LLM</td><td class="num">65.7%</td><td class="num">25.8% (31/120)</td><td class="num">2.7 min</td><td class="num">$10.51</td><td>耗时✓</td></tr>
+<tr class="hl"><td class="num"><b>6</b></td><td><b>Pokebot Aurora Dual 1110</b></td><td><b>机器人模型</b></td><td class="num"><b>60.6%</b></td><td class="num"><b>28.3% (34/120)</b></td><td class="num"><b>3.6 min</b></td><td class="num"><b>$0.00*</b></td><td><b>计费✓（免收费）</b></td></tr>
+<tr><td class="num">7</td><td>Dream-1</td><td>机器人模型</td><td class="num">59.5%</td><td class="num">26.7% (32/120)</td><td class="num"><b>1.5 min</b></td><td class="num">$0.15</td><td><b>耗时✓</b></td></tr>
+<tr><td class="num">8</td><td>Fable 5.2 (high) (fast)</td><td>单模型 LLM</td><td class="num">57.5%</td><td class="num">25.0% (30/120)</td><td class="num">4.5 min</td><td class="num">$5.93</td><td>–</td></tr>
+<tr><td class="num">9</td><td>Gemini 4 Carbon (high)</td><td>单模型 LLM</td><td class="num">54.5%</td><td class="num">24.2% (29/120)</td><td class="num">32.1 min</td><td class="num">$2.16</td><td>–</td></tr>
+<tr><td class="num">10</td><td>Gemini 4 Argon (high) (priority)</td><td>单模型 LLM</td><td class="num">48.2%</td><td class="num">17.5% (21/120)</td><td class="num">20.5 min</td><td class="num">$2.34</td><td>–</td></tr>
+<tr><td class="num">11</td><td>GPT-6 Astra (high) (fast)</td><td>单模型 LLM</td><td class="num">42.5%</td><td class="num">12.5% (15/120)</td><td class="num">4.0 min</td><td class="num">$3.48</td><td>–</td></tr>
+<tr><td class="num">12</td><td>GPT-6.1 Sol (high) (fast)</td><td>单模型 LLM</td><td class="num">41.7%</td><td class="num">13.3% (16/120)</td><td class="num">4.0 min</td><td class="num">$2.15</td><td>–</td></tr>
+<tr><td class="num">13</td><td>Opus 5.5 (high) (fast)</td><td>单模型 LLM</td><td class="num">38.2%</td><td class="num">10.8% (13/120)</td><td class="num">3.1 min</td><td class="num">$2.23</td><td>–</td></tr>
+<tr><td class="num">14</td><td>Gemini 3.8 Flash (high)</td><td>单模型 LLM</td><td class="num">36.2%</td><td class="num">13.3% (16/120)</td><td class="num">7.2 min</td><td class="num">$0.66</td><td>–</td></tr>
+<tr><td class="num">15</td><td>GPT-6 Sol (high) (fast)</td><td>单模型 LLM</td><td class="num">22.0%</td><td class="num">4.2% (5/120)</td><td class="num">3.7 min</td><td class="num">$0.95</td><td>–</td></tr>
+<tr><td class="num">16</td><td>MolmoAct2</td><td>机器人模型</td><td class="num">19.5%</td><td class="num">6.7% (8/120)</td><td class="num">0.8 min</td><td class="num">$0.07</td><td>耗时✓</td></tr>
+<tr><td class="num">17</td><td>GPT-5.6 Sol (high) (fast)</td><td>单模型 LLM</td><td class="num">14.9%</td><td class="num">0.8% (1/120)</td><td class="num">3.6 min</td><td class="num">$1.77</td><td>–</td></tr>
+<tr><td class="num">18</td><td>GR00T N1.7</td><td>机器人模型</td><td class="num">9.5%</td><td class="num">0.0% (0/120)</td><td class="num">0.9 min</td><td class="num">$0.05</td><td>–</td></tr>
+</tbody></table></div>
+
+<p>进一步逐条解析 Robocurve 公开的 <b>120 试逐项原报</b>（表 2），可以精准还原 Poke-Aurora 在 6 个具体真机任务上的表现分布、IK 无解跳过率与 65 °C 过热停机次数：</p>
+
+<div class="tablewrap"><table class="t-task">
+<caption>表 2 · Pokebot Aurora Dual 1110 在 Robocurve Tier 1 的 6 任务 × 20 试独立复算明细（全 120 试均经脚本逐行核验）</caption>
+<thead><tr><th>任务（每项 20 试）</th><th class="num">精确均分</th><th class="num">满分 1.0</th><th class="num">零分 0.0</th><th class="num">IK 无解跳过</th><th class="num">65 °C 过热停机</th><th class="num">达峰均时</th></tr></thead>
+<tbody>
+<tr><td><b>Stack bowls</b>（叠碗）</td><td class="num"><b>96.3%</b> (0.9625)</td><td class="num"><b>19 / 20</b> (95%)</td><td class="num">0 / 20</td><td class="num">3%</td><td class="num">0</td><td class="num">1.94 min</td></tr>
+<tr><td><b>Store in safe</b>（放入保险箱并关门）</td><td class="num">78.8% (0.7875)</td><td class="num">10 / 20 (50%)</td><td class="num">0 / 20</td><td class="num">13%</td><td class="num">3</td><td class="num">3.15 min</td></tr>
+<tr><td><b>Stand up bottles</b>（扶正瓶子）</td><td class="num">74.5% (0.7450)</td><td class="num">4 / 20 (20%)</td><td class="num">0 / 20</td><td class="num"><b>29%</b></td><td class="num">3</td><td class="num">6.06 min</td></tr>
+<tr><td><b>Sort objects</b>（分类物品）</td><td class="num">45.8% (0.4580)</td><td class="num">1 / 20 (5%)</td><td class="num">2 / 20</td><td class="num">26%</td><td class="num"><b>6</b></td><td class="num">3.94 min</td></tr>
+<tr><td><b>Cap pen</b>（双臂给笔盖帽）</td><td class="num">38.3% (0.3825)</td><td class="num"><b>0 / 20</b> (0%)</td><td class="num">0 / 20</td><td class="num">20%</td><td class="num">1</td><td class="num">3.71 min</td></tr>
+<tr><td><b>Pack and pour fruit</b>（装盒并倒水果）</td><td class="num">30.0% (0.3000)</td><td class="num"><b>0 / 20</b> (0%)</td><td class="num">0 / 20</td><td class="num">14%</td><td class="num">5</td><td class="num">3.13 min</td></tr>
+<tr class="hl"><td><b>总计（All 120 trials）</b></td><td class="num"><b>60.6% (0.6059)</b></td><td class="num"><b>34 / 120 (28.3%)</b></td><td class="num"><b>2 / 120</b></td><td class="num"><b>17%</b> (3,589/20,987)</td><td class="num"><b>18 / 120 (15%)</b></td><td class="num"><b>3.65 min</b></td></tr>
+</tbody></table></div>
+
+<div class="viz" id="w-rc">
+<div class="viz-head">
+  <p class="cap">交互图 · Robocurve RoboDojo-RC Tier 1 全景（18 系统榜单 / 6 任务解剖 / 耗时散点）</p>
+  <p class="subcap">数据源：robocurve.org 与 runs.robocurve.org 120 试逐试核验</p>
+</div>
+<div class="ctl">
+  <div class="seg" id="seg-rc" role="group" aria-label="Robocurve 视图切换">
+    <button type="button" data-v="board_mean" aria-pressed="true">18 系统进度分</button>
+    <button type="button" data-v="board_full" aria-pressed="false">18 系统全通率 1.0</button>
+    <button type="button" data-v="tasks" aria-pressed="false">6 任务 120 试解剖</button>
+    <button type="button" data-v="tradeoff" aria-pressed="false">进度分 vs 耗时散点</button>
+  </div>
+</div>
+<div class="viz-stage" id="stage-rc">
+  <svg id="svg-rc" role="img" aria-label="Robocurve 评测交互图"></svg>
+  <div class="viz-tip" id="tip-rc" hidden></div>
+</div>
+<p class="readout" id="ro-rc"></p>
+</div>
+
+<div class="note" id="n4"><span class="lab">读者注 4 · “单模型第一 / 机器人第一”的统计精度：与 Dream-1 仅差 2 试（p = 0.885）</span><p>把新闻标题还原成原始统计量会冷静得多：(1) 在端到端全通率上，Poke-Aurora（<b>34/120 = 28.3%</b>，95% Wilson CI [21.0%, 37.0%]）、Dream-1（<b>32/120 = 26.7%</b>，[19.6%, 35.2%]）与单模型 GPT-6.2 Astra（<b>31/120 = 25.8%</b>，[18.8%, 34.3%]）三者仅相差 2–3 试，双侧 Fisher 精确检验 \(p = 0.885\)（对 Dream-1）与 \(p = 0.772\)（对 GPT-6.2），在统计上完全处于同一梯队；(2) 在平均进度分上，单模型 GPT-6.2 Astra（<b>65.7%</b>）其实高于 Poke-Aurora（<b>60.6%</b>），而 Dream-1（<b>59.5%</b>）只落后 1.1 个百分点却比 Poke-Aurora 快 <b>2.4 倍</b>（1.5 min vs 3.6 min）。Poke-Aurora 真正甩开的，是早期开源基线 MolmoAct2（19.5%）与 GR00T N1.7（9.5%）。</p></div>
+
+<div class="note" id="n5"><span class="lab">读者注 5 · 120 试原报揭露的三项硬伤：严重偏科、17% IK 无解与 18 次 65 °C 过热停机</span><p>逐条解析 Robocurve 的 120 试记录（表 2）能看到三个极关键的实战局限：(1) <b>任务极度两极分化</b>：34 次全通中有 29 次（85.3%）来自相对粗粒度的叠碗（19/20）和放保险箱（10/20）；而考双臂精细对准的 <b>Cap pen（0/20）</b> 与长序贯 <b>Pack and pour fruit（0/20）</b> 零次全通，Sort objects 仅 1/20；(2) <b>17% 的云端推理调用根本没能执行</b>：20,987 次调用中有 <b>3,589 次</b>因为模型输出的末端位姿超出机械臂逆运动学（IK）可达空间，评测台架不得不跳过整块动作、原地停住并重呼 API（扶正瓶子高达 29%、分类高达 26%）；(3) <b>18/120 试（15%）提前撞上 65 °C 电机过热保护</b>（分类 6 试、倒水果 5 试，且这 18 试全部未能满分，仍计入总分），同时因 API 超时/报错中断的回合被单独剔除重跑。</p></div>
+
+<div class="note" id="n6"><span class="lab">读者注 6 · 三重口径不对称：10 分钟墙钟、$0.00 计费前沿与原生 YAM 本体</span><p>阅读 Robocurve 总榜时有三个官方脚注必须一起看：(1) <b>上限口径不同</b>：Dream-1、MolmoAct2 与 GR00T N1.7 按 <b>3,600 控制步</b>封顶，而 Poke-Aurora 改为 <b>10 分钟墙钟上限</b>（且每试跑满 10 分钟，耗时图中标的是“人工看视频判定首次达到终分的时间” 3.6 min）；(2) <b>“$0.00 帕累托前沿”的实质</b>：Robocurve 明确注明 <code>Poke-Aurora is marked at $0: PokeBot does not charge for it</code>——它代表非商业预览期对用户的免费定价，而 GR00T/MolmoAct2 按 RunPod RTX 5090 租费算 $0.05–$0.07、Dream-1 按 $3/hr 托管费算 $0.15，这并非 Poke-Aurora 后端 GPU 算力成本为零；(3) <b>本体匹配度</b>：对照 <code>developers.pokebot.com</code> 文档（见 §5），<b>双臂 YAM（<code>robot: "yam"</code>）正是 Poke-Aurora 双臂 API 的官方默认参考本体</b>，恰好与 Robocurve 评测台架同款。</p></div>
+
+<div class="note" id="n7"><span class="lab">读者注 7 · 为什么 Coding Agent（97.3%）碾压全部 VLA（60.6%）？</span><p>与本站 <a href="bennufork.html">BennuFork</a>、<a href="gpt6-astra-embodied.html">GPT-6-Astra 具身评测</a>形成惊人呼应：在同一个物理 YAM 双臂台架的 6 项任务上，允许 20–60 分钟编写并调试控制代码的通用编码代理 <b>GPT-6.2 Astra (Codex) 拿到 97.3% 均分 / 92.5% 全通</b>（在最难的给笔盖帽上也拿到 60% 全通，直接促使 Robocurve 宣布退役 Tier 1），Gemini 4 Neon (Antigravity) 89.7%、Fable 5.2 (Claude Code) 89.0%——均大幅超越全部端到端机器人策略（Poke-Aurora 60.6%、Dream-1 59.5%）。代价则是延迟与成本：Codex 单试 $9.46 / 5.6 min，Antigravity 单试 37.5 min；而专用机器人策略在高频反应与未来部署成本上仍有结构性价值，但精细对准（Cap pen 0/20）与长序贯推理仍是当前 WAM/VLA 的明显短板。</p></div>
+
+<h2 id="s5">4 官方内部评测：近千物体零样本、数据缩放与双臂 30 演示少样本</h2>
+<p>除了 Robocurve 第三方盲测，官方博客还公布了三组内部实测结果（表 3–5）：</p>
+
+<div class="tablewrap"><table class="t-zs">
+<caption>表 3 · 官方内部零样本评测（近 1,000 未见物体、80 动词、约 10,000 指令组合；末列为五模型联立反解的隐含权重预测）</caption>
+<thead><tr><th>模型</th><th class="num">总体均分</th><th class="num">物品转移与整理<br>(反解权重 32.6%)</th><th class="num">姿态与形状对齐<br>(反解权重 38.9%)</th><th class="num">环境交互与工具<br>(反解权重 28.5%)</th><th class="num">反解拟合误差</th></tr></thead>
+<tbody>
+<tr class="hl"><td><b>Poke-Aurora</b></td><td class="num"><b>74.1%</b></td><td class="num"><b>86.0%</b></td><td class="num"><b>54.1%</b></td><td class="num"><b>87.7%</b></td><td class="num">−0.01 pp</td></tr>
+<tr><td>Astra (high fast)</td><td class="num">56.7%</td><td class="num">71.3%</td><td class="num">36.3%</td><td class="num">67.9%</td><td class="num">+0.03 pp</td></tr>
+<tr><td>Dream-1</td><td class="num">37.8%</td><td class="num">54.4%</td><td class="num">12.1%</td><td class="num">53.8%</td><td class="num">−0.01 pp</td></tr>
+<tr><td>π0.5</td><td class="num">25.2%</td><td class="num">30.9%</td><td class="num">14.8%</td><td class="num">32.9%</td><td class="num">+0.01 pp</td></tr>
+<tr><td>MolmoAct2</td><td class="num">18.6%</td><td class="num">26.9%</td><td class="num">7.9%</td><td class="num">23.6%</td><td class="num">−0.03 pp</td></tr>
+</tbody></table></div>
+
+<div class="tablewrap"><table class="t-sm">
+<caption>表 4 · 训练数据比例缩放（10% → 100%；标 * 项在博客原图注中明确声明为暂定值 provisional）</caption>
+<thead><tr><th>训练数据比例</th><th class="num">10%</th><th class="num">25%</th><th class="num">50%</th><th class="num">100%</th><th>对数线性拟合</th></tr></thead>
+<tbody>
+<tr><td>零样本任务成功率</td><td class="num">38.9%</td><td class="num">49.5%*</td><td class="num">59.6%</td><td class="num"><b>74.1%</b></td><td>+34.7 pp/10×（\(R^2=0.980\)）</td></tr>
+<tr><td>离线验证损失（Val Loss）</td><td class="num">0.0537*</td><td class="num">0.0480*</td><td class="num">0.0448</td><td class="num"><b>0.0430</b></td><td>−19.9% 相对降幅（\(R^2=0.969\)）</td></tr>
+</tbody></table></div>
+
+<div class="tablewrap"><table class="t-fs">
+<caption>表 5 · 6 项高难度双臂少样本微调评测（每任务 30 条示教微调，各测 30 试，共 180 试/模型；附精确 k/30 与 Fisher 检验）</caption>
+<thead><tr><th>双臂任务</th><th class="num">Poke-Aurora</th><th class="num">π0.5</th><th class="num">绝对差 Δ</th><th class="num">Fisher 双侧 p</th></tr></thead>
+<tbody>
+<tr><td>Preparing instant noodles（泡杯面）</td><td class="num"><b>76.7%</b> (23/30)</td><td class="num">0.0% (0/30)</td><td class="num">+76.7 pp</td><td class="num">&lt; 0.001 ✓</td></tr>
+<tr><td>Dispensing toothpaste（挤牙膏）</td><td class="num"><b>66.7%</b> (20/30)</td><td class="num">6.7% (2/30)</td><td class="num">+60.0 pp</td><td class="num">&lt; 0.001 ✓</td></tr>
+<tr><td>Making a burger（组装汉堡）</td><td class="num"><b>73.3%</b> (22/30)</td><td class="num">40.0% (12/30)</td><td class="num">+33.3 pp</td><td class="num">0.018 ✓</td></tr>
+<tr><td>Preparing cereal（倒麦片）</td><td class="num"><b>86.7%</b> (26/30)</td><td class="num">60.0% (18/30)</td><td class="num">+26.7 pp</td><td class="num">0.039 ✓</td></tr>
+<tr><td>Peeling a banana（剥香蕉）</td><td class="num"><b>70.0%</b> (21/30)</td><td class="num">46.7% (14/30)</td><td class="num">+23.3 pp</td><td class="num">0.115 (ns)</td></tr>
+<tr><td>Folding clothes（连续叠衣）</td><td class="num"><b>96.7%</b> (29/30)</td><td class="num">80.0% (24/30)</td><td class="num">+16.7 pp</td><td class="num">0.103 (ns)</td></tr>
+<tr class="hl"><td><b>6 任务总计（n = 180）</b></td><td class="num"><b>78.3% (141/180)</b></td><td class="num"><b>38.9% (70/180)</b></td><td class="num"><b>+39.4 pp</b></td><td class="num"><b>&lt; 0.001 ✓</b></td></tr>
+</tbody></table></div>
+
+<div class="viz" id="w-self">
+<div class="viz-head">
+  <p class="cap">交互图 · 官方内部零样本（5 模型）/ 数据缩放（标暂定值）/ 双臂 30 演示少样本</p>
+  <p class="subcap">数据源：pokebot.com/aurora（2026-12-03）及本页独立统计检验</p>
+</div>
+<div class="ctl">
+  <div class="seg" id="seg-self" role="group" aria-label="自测视图切换">
+    <button type="button" data-v="zs" aria-pressed="true">零样本 5 模型（表 3）</button>
+    <button type="button" data-v="scale" aria-pressed="false">10%→100% 缩放（表 4）</button>
+    <button type="button" data-v="fs" aria-pressed="false">双臂少样本 6 任务（表 5）</button>
+  </div>
+</div>
+<div class="viz-stage" id="stage-self">
+  <svg id="svg-self" role="img" aria-label="官方自测交互图"></svg>
+  <div class="viz-tip" id="tip-self" hidden></div>
+</div>
+<p class="readout" id="ro-self"></p>
+</div>
+
+<div class="note" id="n8"><span class="lab">读者注 8 · 自测零样本隐含权重精确自洽，但基线配置与总回合数未披露</span><p>好消息是数字内部高度自洽：用 5 个模型的总体分与三类分做最小二乘反解，唯一权重向量 <code>(32.6%, 38.9%, 28.5%)</code> 对全部 5 个模型的拟合误差都在 ±0.03 pp 以内，说明难度最高的“姿态与形状对齐”确实占了最大比重（~39%），没有靠缩减难题占比刷总分；且注意到 10 月 30 日 <code>pokebot.com/ai</code> 初发时的三类数字与 12 月 3 日 <code>pokebot.com/aurora</code> 完全一致（12 月版仅补入了 Dream-1）。<br>但缺失的实验细节同样突出：博客开篇说覆盖“近千物体、80 动词、约万条指令组合”，却<b>未说明 5 个模型究竟各自实测了多少总回合、用哪台机械臂/相机视角跑的</b>（特别是 Astra、Dream-1、\(\pi_{0.5}\)、MolmoAct2 是否经过目标机械臂适配？值得注意的是，在 Robocurve 第三方盲测中 Dream-1 仅落后 Poke-Aurora 1.1 pp，而在 PokeBot 自测零样本里 Dream-1 却落后了整整 <b>36.3 pp</b>——37.8% vs 74.1%，差距反差极大，很可能源于单臂 UMI 鱼眼构型与基线原生训练构型不匹配）。</p></div>
+
+<div class="note" id="n9"><span class="lab">读者注 9 · 数据缩放图 8 个点里有 3 个“暂定值（provisional）”</span><p>细读表 4 原图注（英文版 L436 / 中文版对应句）会看到一句很容易略过的免责声明：“<i>The validation loss at 10% and both values at 25% are provisional.</i>（10% 档的验证损失及 25% 档的两项数值为暂定值）。”也就是说 4 个比例 × 2 个指标共 8 个数据点里，有 <b>3 个点尚未跑完或尚未定稿</b>就画进了对数线性拟合直线里，同时横轴未给绝对小时数，因此该缩放斜率目前只能作趋势参考，待正式技术报告定稿后复核。</p></div>
+
+<div class="note" id="n10"><span class="lab">读者注 10 · 双臂少样本复算：精确整数 k/30，4 项显著、2 项单任务未达 0.05</span><p>表 5 的全部 12 个百分数都能严格还原为整数 \(k/30\)（总计 141/180 = 78.33% vs 70/180 = 38.89%，与报告 78.3% / 38.9% 精确吻合）。在长序贯精细任务上差距惊人（泡杯面 23/30 vs 0/30、挤牙膏 20/30 vs 2/30，且博客给出了泡杯面从 0:00 撕盖到 3:43 插叉子的 4 分钟完整时间线）；但按单任务双侧 Fisher 精确检验，<b>剥香蕉（21 vs 14，\(p=0.115\)）</b>与<b>折衣（29 vs 24，\(p=0.103\)）</b>在 \(n=30\) 下尚未达到 0.05 统计显著线。另外，少样本只对比了 \(\pi_{0.5}\)，未对比 Dream-1 或 Spirit v1.8。</p></div>
+
+<h2 id="api">5 RoboAPI v0.5.0 工程协议实测（核自 <code>developers.pokebot.com</code>）</h2>
+<p>虽然 Poke-Aurora 模型权重闭源，但其公开开发者文档（<code>developers.pokebot.com/llms.txt?version=latest</code>，v0.5.0）完整披露了单臂与双臂的相机物理装调、状态/动作张量、标定与云端会话闭环协议（表 6），从工程侧面揭示了模型真实的输入输出契约：</p>
+
+<div class="tablewrap"><table class="t-api">
+<caption>表 6 · RoboAPI v0.5.0 单臂 vs 双臂实机接入合约对照（核自 inputs.md / hardware.md / connect-robot.md / api-model-schema.md）</caption>
+<thead><tr><th>维度</th><th>单臂模式（UR5/5e/7e、Franka + 2F-85）</th><th>双臂模式（默认参考本体 <code>yam</code>）</th></tr></thead>
+<tbody>
+<tr><td>API 协议与流式</td><td colspan="2">兼容 OpenAI Chat Completions（<code>protocol: openai-chat-policy-v2</code>，<code>streaming: false</code>），支持会话 <code>POST /sessions</code> + <code>role=tool</code> 执行回执 + MCP Agent 扩展接口</td></tr>
+<tr><td>相机视角与分辨率</td><td><b>1 路腕部鱼眼 RGB</b>：Insta360 Ace Pro 2 超广角或 DJI Action 6 增广镜，MJPG 1280×720 → <b>640×360 @ 30 FPS</b>；<b>严禁去畸变、裁剪或旋转</b></td><td><b>3 路 640×480 (4:3) RGB</b>：按顺序 <code>camera_ego</code>（头）+ <code>camera_left</code> + <code>camera_right</code></td></tr>
+<tr><td>状态输入 <code>state</code></td><td><b>8 维绝对法兰位姿</b>：<code>[x, y, z, qx, qy, qz, qw, gripper]</code>（米，<code>xyzw</code> 单位四元数，夹爪 <code>[0,1]</code>）</td><td><b>20 维绝对法兰位姿</b>：左臂 10 + 右臂 10，每臂 <code>[x, y, z, rot6d(6), gripper]</code>（列优先前两列，正交容差 <code>1e-3</code>）</td></tr>
+<tr><td>动作输出与切片</td><td><code>[40, 8]</code> 绝对位姿目标块（schema <code>minItems=maxItems=40</code>）</td><td><code>[T, 20]</code> 绝对位姿目标块；控制台默认派发切片 <b><code>10-42</code> = 32 步</b>（跳过前 10 步补偿云端延迟）</td></tr>
+<tr><td>本体绑定与标定</td><td>无需 <code>robot</code> 字段；须做 <b>Home + 桌面 A/B/C 三点法标定</b>（Home <code>[-0.13,-0.46,0.49]</code>，四元数 <code>[0,1,0,0]</code>）</td><td>须设 <code>session.robot_required=true</code> 并显式绑定 <code>robot: "yam"</code>；须留 <b>10 cm 净空</b>做 30 Hz / 5 cm 方向试动并过自检</td></tr>
+<tr><td>实机提示（<code>pokebot.com/ai</code>）</td><td colspan="2">单相机注意遮挡；系统保留历史上下文并自动重试失败尝试；<b>英文指令表现普遍优于中文</b>；长程任务拆成原子指令并加精确形容词可提分；内建安全闸门拦截危险指令</td></tr>
+</tbody></table></div>
+
+<div class="note" id="n11"><span class="lab">读者注 11 · RoboAPI 文档泄露的三个实机落地密码</span><p>把 <code>inputs.md</code>、<code>hardware.md</code> 和 <code>connect-robot.md</code> 连起来读，马上能看懂 Poke-Aurora 零样本跨机械臂能跑起来的三个硬工程支柱：(1) <b>单臂强绑定原生鱼眼畸变</b>：文档反复加粗强调“标准腕部鱼眼畸变本身就是模型输入的一部分，绝不可去畸变、不可用普通广角替代”，这也是为何官方直接给出 Insta360 Ace Pro 2 / DJI Action 6 支架 STP 加工图纸和京东/亚马逊螺丝采购清单；(2) <b>双臂默认切片 <code>[10, 42)</code> 补偿云端往返延迟</b>：按 30 Hz 换算，跳过模型预测块的前 10 步相当于预扣 ~333 ms 云端网络+推理耗时，再连贯执行随后 32 步（~1.07 s），巧妙用动作块偏移消化云端 API 延迟；(3) <b>双臂并非无本体零标定</b>：虽然博客主打跨本体泛化，但双臂 API 明确要求 <code>session.robot_required=true</code>、首选默认本体 <code>yam</code>，并注明“选错配置或列表外机型不保证性能”。</p></div>
+
+<div class="note" id="n12"><span class="lab">读者注 12 · 可确认的与待验证的总表</span><p><b>可确认：</b>(1) 在第三方盲测 Robocurve <code>RoboDojo-RC Tier 1</code>（双臂 YAM、120 试）中，<code>Pokebot Aurora Dual 1110</code> 精确取得 60.6% 平均进度分（机器人第 1 / 总榜第 6）与 28.3% 端到端全通（34/120，单模型第 1 / 总榜第 5），远超开源 MolmoAct2（19.5%）与 GR00T N1.7（9.5%）；(2) 公开可用的云端 RoboAPI v0.5.0（兼容 OpenAI SDK、带会话回执与详细标定自检）在具身行业里极具开创性，且 120 试全部录像与调用日志均由第三方公开可查；(3) 官方自测零样本三类分与总分在隐含权重 <code>(32.6%, 38.9%, 28.5%)</code> 下严丝合缝，双臂少样本 12 格精确吻合 <code>k/30</code>。<b>待验证：</b>(1) 正式技术报告 / arXiv 论文尚未发布，底层视频/VLM 骨干、参数量、MRC 精确公式、CEA 损失写法与绝对训练小时数全未公开；(2) 缺少 MRC vs MoT 与有无 CEA 的定量真机消融；(3) 数据缩放曲线 8 个点中仍有 3 个标为暂定值（provisional）；(4) Robocurve 上 34/120 vs Dream-1 32/120 统计分不开（\(p=0.885\)）且速度慢 2.4×、IK 无解跳过率高达 17%、盖笔帽与装倒水果全通 0/20，且尚无港大 <code>robodojo-benchmark.com</code> 仿真/真机主榜提交；(5) 官方自测零样本与第三方盲测中 Dream-1 相对差距暴涨 35 个百分点（−1.1 pp → −36.3 pp）背后的硬件与适配差异。</p></div>
+
+<h2 id="notes">读者注汇总</h2>
+<ol class="notes">
+<li><a href="#n1">数据体量全程黑盒，且 CEA 缺少定量消融</a>：未披露三源数据绝对小时数，CEA 仅有定性视频。</li>
+<li><a href="#n2">底层骨干、参数量与 MRC 公式均未公开</a>：当前博客无网络参数规格与 MoT vs MRC 定量对比表，待正式技术报告。</li>
+<li><a href="#n3">低随机度批训练的“低损失高失败”陷阱</a>：相邻窗口进同批会压低训练损失但重创真机能力，须解耦解码与混批。</li>
+<li><a href="#n4">Robocurve“单模型第一”的统计检验</a>：Poke-Aurora（34/120）与 Dream-1（32/120，p=0.885）及单模型 GPT-6.2（31/120，p=0.772）统计分不开。</li>
+<li><a href="#n5">120 试原报三大硬伤</a>：85.3% 全通来自叠碗与保险箱，盖笔帽/倒水果 0/20；17%（3,589/20,987）调用 IK 无解被跳过；18 试 65 °C 过热停机。</li>
+<li><a href="#n6">Robocurve 三重口径不对称</a>：10 min 墙钟 vs 3,600 步；$0.00 前沿源于免收预览费；YAM 即 PokeBot 双臂默认参考本体。</li>
+<li><a href="#n7">Coding Agent（97.3%）碾压全部 VLA（60.6%）</a>：编码代理靠多步写代码直接打穿 Tier 1 并促其退役，但单试耗时/费用远高于专用机器人模型。</li>
+<li><a href="#n8">自测零样本隐含权重反解与 Dream-1 反差</a>：隐含权重 <code>(32.6%, 38.9%, 28.5%)</code> 误差 ≤0.03 pp；但未披露回合数与基线适配口径。</li>
+<li><a href="#n9">数据缩放 8 点中 3 点为暂定值（provisional）</a>：10% 验证损失与 25% 两项均未定稿，且缺绝对数据规模。</li>
+<li><a href="#n10">双臂少样本 6 任务精确复算</a>：12 格严格为 <code>k/30</code>，泡杯面/挤牙膏差距巨大，但剥香蕉（p=0.115）与折衣（p=0.103）单任务不显著。</li>
+<li><a href="#n11">RoboAPI v0.5.0 三大工程密码</a>：单臂强绑定原生鱼眼畸变（禁去畸变）；双臂默认切片 <code>[10, 42)</code> 跳过前 10 步消化云端延迟；双臂须绑本体 ID。</li>
+<li><a href="#n12">可确认的与待验证的总表</a>：总结第三方盲测实证项、开放 API 价值与待技术报告补齐的五项缺口。</li>
+</ol>
+
+<h2 id="links">链接表</h2>
+<p>外部链接于 2026-12-09 核验 HTTP 200 可达。</p>
+<div class="tablewrap"><table class="t-links">
+<thead><tr><th>名称</th><th>说明</th><th>官方链接</th><th>性质</th></tr></thead>
+<tbody>
+<tr><td>Poke-Aurora 技术博客</td><td>本文一级来源（2026-12-03，无 arXiv 论文）</td><td><a href="https://pokebot.com/aurora">英文版</a> · <a href="https://pokebot.com/zh-cn/aurora">中文版</a></td><td>© 2026 Poke 保留</td></tr>
+<tr><td>RoboAPI 发布与开发文档</td><td>2026-10-30 首发文与 v0.5.0 接口/标定全规范</td><td><a href="https://pokebot.com/ai">发布文</a> · <a href="https://developers.pokebot.com/">开发者文档</a></td><td>非商业免费预览</td></tr>
+<tr><td>Robocurve 120 试原报</td><td>Pokebot Aurora Dual 1110 逐试得分、IK 跳过与录像</td><td><a href="https://runs.robocurve.org/pokebot-aurora-dual-1110-2026-11-26/index.html">120 试原报</a> · <a href="https://robocurve.org/">Robocurve 总榜</a></td><td>第三方独立评测</td></tr>
+<tr><td>HKU RoboDojo 主榜</td><td>港大统一仿真/真机排行榜（截至 2026-12-09 无 Poke-Aurora）</td><td><a href="https://robodojo-benchmark.com/leaderboard">官方榜单</a> · <a href="wall-oss-05.html#w10-rd">本站榜单分析</a></td><td>对照辨析</td></tr>
+<tr><td>站内相关页</td><td>世界-动作模型与编码代理对照</td><td><a href="openwam.html">OpenWAM</a> · <a href="spirit-v18.html">Spirit v1.8</a> · <a href="bennufork.html">BennuFork</a> · <a href="gpt6-astra-embodied.html">GPT-6-Astra</a></td><td>–</td></tr>
+</tbody></table></div>
+
+<footer><p>本页为破壳机器人（PokeBot）《Poke-Aurora: From Physical Experience to Zero-Shot Manipulation》（2026-12-03，尚无 arXiv 论文）的中文精读，并结合第三方评测机构 Robocurve（RoboDojo-RC Tier 1 120 试原报）与 RoboAPI v0.5.0 官方接口文档完成独立核查，非作者官方材料。因官方博客声明 © 2026 Poke. All rights reserved.，本页未嵌入任何官网图片或视频；全部三组交互图均为依据公开数字与接口文档独立绘制。</p></footer>
+</div>
+<a class="totop" href="#toc">返回顶部</a>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] },
+  svg: { fontCache: 'global', mtextInheritFont: true },
+  options: { enableMenu: false }
+};
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
+<script src="poke-aurora/widgets.js" defer></script>
+</body>
+</html>

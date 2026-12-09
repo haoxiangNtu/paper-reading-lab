@@ -20,6 +20,14 @@
 <h2 id="list">逐节精读</h2>
 <div class="papers">
 <article class="paper">
+<p class="t"><a href="papers/poke-aurora.html">Poke-Aurora：从接触事件预测与调制残差耦合出发的世界-动作模型，及 Robocurve RoboDojo-RC Tier 1 120 试深度核查</a></p>
+<p class="en">Poke-Aurora: From Physical Experience to Zero-Shot Manipulation</p>
+<div class="meta"><span>官方技术博客（无 arXiv 论文）</span><span>PokeBot（破壳机器人）</span><span>2026-12-09 读</span></div>
+<p class="d">先纠偏榜单口径：Poke-Aurora 并不在港大 robodojo-benchmark.com 仿真/真机主榜，而是在独立机构 Robocurve 的双臂 YAM 真机榜 RoboDojo-RC Tier 1 上测得平均进度分 60.6%（总榜 6/18、机器人模型第 1）与端到端全通 28.3%（34/120，总榜 5/18、单模型第 1），领先开源 MolmoAct2（19.5%）与 GR00T N1.7（9.5%），但落后于 3 个编码代理（89.0%–97.3%）与 Waddle-1（81.4%）。技术上以 90 个开源集审计淘汰 ~60% 劣质数据、~90% 三列自动标注、仿 Ego4D STA 的接触事件预测（CEA）与调制残差耦合（MRC，双独立 Softmax + 零初始化门控）替代朴素 MoT，并通过云端 RoboAPI v0.5.0（非商免费）开放零样本调用。逐试原报与接口核查：34/120 vs Dream-1 32/120 Fisher p=0.885 统计分不开且慢 2.4×（3.6 vs 1.5 min）；85.3% 全通集中在叠碗（19/20）与保险箱（10/20），盖笔帽与倒水果 0/20；20,987 次调用中有 3,589 次（17%）IK 无解被跳过、18/120 试因 65 °C 过热停机；“$0.00 前沿”源自非商免收费且 YAM 即官方双臂默认本体；自测零样本 74.1% 反解出隐含三类权重 32.6%/38.9%/28.5%，数据缩放 8 点中 3 点为暂定值，底层骨干/参数量/绝对数据量均未公开。官网 © 保留不嵌图，三组交互图全自绘。</p>
+<div class="tags"><span class="pill">WAM · MRC · RoboAPI</span><span class="pill">博客 © 保留不放图 · 120 试原报核查</span><span class="pill rn">12 条读者注</span></div>
+<div class="links"><a class="go" href="papers/poke-aurora.html">读精读 →</a><a href="papers/poke-aurora.html#w-rc">Robocurve 18 系统与 120 试</a><a href="papers/poke-aurora.html#w-mrc">MRC 与 RoboAPI</a><a href="papers/poke-aurora.html#w-self">自测零/少样本与缩放</a><a href="https://runs.robocurve.org/pokebot-aurora-dual-1110-2026-11-26/index.html">Robocurve 原报</a></div>
+</article>
+<article class="paper">
 <p class="t"><a href="papers/spirit-v18.html">Spirit v1.8：在堆数据规模之前先掰陡缩放曲线，以及官方博客未明写的 5.32B 后半段门控 MoT 架构</a></p>
 <p class="en">Spirit v1.8: Improve the Curve Before Scaling the Data</p>
 <div class="meta"><span>官方研究报告（无 arXiv 论文）</span><span>Spirit AI</span><span>2026-12-09 读</span></div>

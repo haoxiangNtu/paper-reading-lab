@@ -8,6 +8,7 @@
 
 | 论文 | 精读页 | 主题 | 读者注 |
 |---|---|---|---|
+| Poke-Aurora: From Physical Experience to Zero-Shot Manipulation（[官方博客](https://pokebot.com/aurora)，2026-12，无 arXiv，© 保留；附 [Robocurve 120 试原报](https://runs.robocurve.org/pokebot-aurora-dual-1110-2026-11-26/index.html)与 RoboAPI v0.5.0 文档） | [poke-aurora 精读](https://haoxiangntu.github.io/paper-reading-lab/papers/poke-aurora.html) | 破壳机器人闭源 WAM：CEA 接触事件预测 + MRC 调制残差耦合 + 剔除 60% 开源数据清洗；纠偏其登顶的是 Robocurve 真机 Tier 1（60.6% 排 6/18、全通 28.3% 排 5/18）而非港大主榜。核出与 Dream-1（p=0.885）统计分不开、17% IK 无解跳过、18 试 65°C 过热、YAM 原生绑定、缩放 3/8 暂定值及全自绘三组交互图。 | 12 条 |
 | Spirit v1.8: Improve the Curve Before Scaling the Data（[官方研究博客](https://www.spirit-ai.com/en/research/spirit-v1-8)，2026-12，无 arXiv，© 保留；代码 MIT + 权重 Apache-2.0） | [spirit-v18 精读](https://haoxiangntu.github.io/paper-reading-lab/papers/spirit-v18.html) | 缩放指数 0.0278→0.0347（+24.8%），Moz1 零样本 40.4%（n=970）/ 少样本 62.2%，Franka 66.2%；博客 © 保留不嵌图，三组交互图全自绘。通读 MIT 仓 `7eeaa12` 与双 Apache-2.0 HF 权重，还原博客未写的 5.322B（Qwen3-VL-4B + 后 18 层 Headwise-Gated MoT）流匹配架构、填充维每步重噪与 Moz1/Franka 差异（镜像假右臂）。 | 11 条 |
 | Nemotron-Cascade 2: Post-Training LLMs with Cascade RL and Multi-Domain On-Policy Distillation（[arXiv 2603.19220](https://arxiv.org/abs/2603.19220)，v2 2026-03，arXiv CC BY 4.0 / PDF 含 © NVIDIA） | [nemotron-cascade-2 精读](https://haoxiangntu.github.io/paper-reading-lab/papers/nemotron-cascade-2.html) | 31.58B（3.58B 激活）52 层混合 Mamba-2 + ReLU² MoE + GQA，554B token SFT + 8 阶段级联 RL + 三内部教师 MOPD，获 IMO/IOI/ICPC 金牌。裁切全部 5 张原图并标明许可冲突，附三组交互图与 HF 配置核查；核出式 (1) 漏项、正文与表 8/9 四处冲突、SWE 50.8%→50.2% 倒挂及 IMO P2 LLM 判分。 | 12 条 |
 | HuScale: Scalable Task-Level Data Generation for Humanoid Loco-Manipulation with KeypointVLA（[arXiv 2611.36260](https://arxiv.org/abs/2611.36260)，2026-11，CC BY 4.0） | [huscale 精读](https://haoxiangntu.github.io/paper-reading-lab/papers/huscale.html) | 任务级人形移动操作数据生成（Viser 原子技能 + A*/SONIC + 在线全身 IK + 共享跟踪器，单卡 RTX 4090 48 GB 达 683 轨/h）与 KeypointVLA（6 关键点 + 前序块注入 + 混合目标监督，Unitree G1 零样本 19/30）。CC BY 4.0 裁切全部 9 张原图，附三组交互图与仓库 08b3c35（CC BY-NC 4.0，不抄代码）核查。 | 11 条 |
@@ -103,6 +104,12 @@
 | 六个操作策略对照（2026-11-25） | [six-policies](https://haoxiangntu.github.io/paper-reading-lab/papers/six-policies.html) | 改动谱系 + 任选两个对比、六张结构图（训练 / 推理切换）、FabricBench 点图 | FabricBench 评测的 ACT、DP、π0.5、GR00T N1、LingBot-VA、Fast-WAM 按 8 个部件逐格对照；外观泛化按“有没有机器人预训练”分两组，构型泛化六个都差。表和交互共用页内 `#six-data`。 |
 | VLA 设计空间（2026-11-24） | [vla-design-space](https://haoxiangntu.github.io/paper-reading-lab/papers/vla-design-space.html) | 部件图（按改动 / 按模型 / 按部件高亮）、6 种接法示意图 | VLA 拆成 8 个部件；15 类常见改动各改哪块；22 个模型总对照表（读表驱动交互）；从 Wall-OSS-0.5 §6 展开；非本站精读的模型只按摘要整理 |
 | 强化学习算法谱系（2026-11-24） | [rl-families](https://haoxiangntu.github.io/paper-reading-lab/papers/rl-families.html) | 页内四个小图：谱系图、PPO 裁剪、Q 高估、三种梯度 | REINFORCE→A2C→TRPO→PPO 和 DQN→DDPG→TD3→SAC→PQL→FastTD3→FastSAC 是同一类可互换的算法；分界在数据复用、策略更新方式、价值学法；PQL、FastTD3 对照原文核对 |
+
+## Poke-Aurora 读后要点
+
+- 榜单纠偏与 Robocurve 120 试真相：Poke-Aurora 不在港大 `robodojo-benchmark.com` 仿真/真机主榜上；其登顶的是独立机构 Robocurve 的双臂 YAM 真机榜 `RoboDojo-RC Tier 1`（18 系统全榜平均进度分 60.6% 排第 6、机器人模型第 1；端到端全通 34/120 = 28.3% 排第 5、单模型第 1）。独立统计核查：与 Dream-1（32/120 = 26.7%，Fisher p=0.885）及单模型 GPT-6.2 Astra（31/120 = 25.8%，p=0.772）统计分不开，且达峰均时 3.6 min 比 Dream-1（1.5 min）慢 2.4×（未入耗时前沿）；登上“$0.00 计费前沿”仅因非商预览不向用户收费；34 次全通中 29 次（85.3%）集中在叠碗（19/20）与放保险箱（10/20），盖笔帽与装倒水果均 0/20；全程 20,987 次调用中有 3,589 次（17%）因 IK 无解被跳过，18/120 试因 65 °C 电机过热提前终止。
+- 核心方法与训练基建：审计 90 个开源集 / 30 本体淘汰 ~60% 劣质数据，三列自动标注覆盖 ~90%，以接触事件预测（CEA，仿 Ego4D STA）桥接人手与机械爪并收束多峰抓取歧义；以调制残差耦合（MRC：原生自注意独立 Softmax + 耦合分支独立 Softmax + 零初始化输入门控残差加回）替代朴素 MoT，提高视频-动作梯度余弦对齐度；并实证低随机度批“训练损失更低但真机暴跌”，将顺序解码与缓冲混批彻底解耦。
+- 自测核查与 RoboAPI v0.5.0 合约：自测零样本 74.1%（对 Astra 56.7%、Dream-1 37.8%、π0.5 25.2%、MolmoAct2 18.6%）经五模型联立反解出隐含三类权重 `(32.6%, 38.9%, 28.5%)`（误差 ≤0.03 pp）；10%→100% 缩放（38.9%→74.1%）图注注明 8 点中 3 点为暂定值（provisional）；双臂 30 演示少样本 78.3%（141/180）vs π0.5 38.9%（70/180）全部精确为 `k/30`，其中剥香蕉（p=0.115）与折衣（p=0.103）单任务不显著。RoboAPI 文档披露单臂强绑定原生鱼眼畸变（640×360，严禁去畸变，输出 `[40, 8]`），双臂默认参考本体正是 `yam`（3×640×480、20 维 `rot6d`、默认派发切片 `[10, 42)` 前跳 10 步补偿云端延迟）。截至 2026-12-09 尚无 arXiv 论文、开源权重或骨干/参数量披露。
 
 ## Spirit v1.8 读后要点
 
