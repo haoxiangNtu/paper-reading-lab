@@ -1,4 +1,5 @@
 // Crashtral 精读页交互图：
+// 0. #w-arch    Armadillo 端到端架构与张量流交互图（S/M/L × 网格尺度切换 + 8 模块点击拆解）
 // 1. #w-corpus  55,049 场碰撞语料构成：11 组车型按场数 / 总 CPU 核时 / 网格节点数切换
 // 2. #w-scaling 数据受限缩放定律模拟器（式 5–6 · 表 8）+ 通才反超专才（图 14/16）+ 附录 E 六项消融（图 24）
 // 3. #w-ft      零样本 vs 100 场微调跨尺寸对照（表 17/19）+ 遗忘回放曲线（表 18）+ 微调策略消融（表 20）
@@ -489,6 +490,257 @@
     }
   }
 
+  // ================= 0. #w-arch Armadillo 端到端架构与张量流交互图 =================
+  var ARCH_SIZES = {
+    S: {
+      label: 'S (29M)', total: '29M', trunk: '10.9M', nonTrunkPct: '62.4%',
+      D: 256, blocks: 12, heads: 4, headDim: 64, conn2: 6, ckpt: '关',
+      partBlocks: 5, de: 128, sepEmbed: '否（壳/体共用）', K: 128
+    },
+    M: {
+      label: 'M (358M)', total: '358M', trunk: '143M', nonTrunkPct: '60.1%',
+      D: 1024, blocks: 11, heads: 16, headDim: 64, conn2: 6, ckpt: '关',
+      partBlocks: 5, de: 256, sepEmbed: '是（壳/体分嵌）', K: 128
+    },
+    L: {
+      label: 'L (1.48B)', total: '1.48B', trunk: '921M', nonTrunkPct: '37.8%',
+      D: 2048, blocks: 18, heads: 32, headDim: 64, conn2: 10, ckpt: '开',
+      partBlocks: 5, de: 256, sepEmbed: '是（壳/体分嵌）', K: 128
+    }
+  };
+  var ARCH_MESH = {
+    '1M':  { label: '常规车 (~1M 节点)', nodes: '1.0M', elems: '~1.0M', patches: '~8k',  parts: '~500–900', conns: '6k–15k', hw: '单卡 H200 毫秒–秒级单帧' },
+    '12M': { label: 'Large 2 细网 (11.6M)', nodes: '11.6M', elems: '~11.5M', patches: '~90k', parts: '~700', conns: '~10k', hw: '单卡 H200 可训；10 场微调即达 3% 误差' },
+    '40M': { label: '工业整车 (40M 节点)', nodes: '40.0M', elems: '~40M', patches: '~310k', parts: '~1k+', conns: '~15k+', hw: '4×H200 上下文并行：单帧 8 s，40 帧 ~5 min' }
+  };
+
+  var archSize = 'L';
+  var archMesh = '1M';
+  var archSel = 'trunk';
+
+  function getArchDetails(sz, ms) {
+    return {
+      cond: {
+        title: '0. 全局条件嵌入与 3D RoPE 位置编码',
+        io: '输入：查询时刻 τ (Fourier 特征) + 冲击初速 v₀ + 初始壁距 → 条件向量；静止 Patch/Part/Connector 中心坐标 → 3D RoPE',
+        ops: '采用 DiT 风格 AdaLN（Adaptive Layer Normalization）将条件向量注入主干与解码的每一个块；所有空间注意力均通过相对 3D 旋转位置编码（RoPE）感知几何，不注入绝对坐标以保证刚体平移不变性。单次前向直出任意 τ，完全非自回归。',
+        why: '避免自回归滚推的误差累积，允许 40 帧碰撞动画完全并行预测；微调时条件嵌入层解冻全训（表 16/20）。',
+        gap: '论文未披露 Fourier 频率带数与条件 MLP 具体隐藏层宽。'
+      },
+      patch: {
+        title: '1. 单元嵌入与零件内测地线分块（Algorithm 1）',
+        io: '输入：' + ms.elems + ' 个有限元单元（每单元角点补零至 8 节点）→ 每单元嵌入 d_e=' + sz.de + '（' + sz.sepEmbed + '）→ 拼块线性投影为 ' + ms.patches + ' × ' + sz.D + ' Patch token',
+        ops: '每个单元由节点相对质心坐标、距刚性壁距离、板厚与材料属性嵌入。随后在每个零件的单元邻接图上近似表面测地距离，递归在最远极点对之间二分（每次试 m=3 对极点）直至每块 ≤ ' + sz.K + ' 单元，再按最长共享边合并小块；块内以 Hilbert 首单元为起点做最近邻游走排序，将 K 单元嵌入拼接并线性投影为 1 个 D=' + sz.D + ' 维 Patch token。',
+        why: '将百万级单元压缩约 128× 至万级 token；且按构造 100% 零件内表面连通（Part Hilbert 曲线仅 46% 连通），图 24 消融证实在同算力下位移/变形误差直降 4.8% / 5.0%。',
+        gap: '非主干编解码器（含 K×d_e → D 线性投影）在 S/M 规模下占总参数的 ' + sz.nonTrunkPct + '；论文未公开单元原始输入特征的逐维编码表。'
+      },
+      conn: {
+        title: '连接件流与双阶段交叉注意力（附录 B · 图 19–20）',
+        io: '输入：' + ms.conns + ' 个连接件（6 类：刚体连接、约束焊点、梁/体焊点与螺栓、≤100 mm 分段结构胶、4 类铰链、弹簧/阻尼）→ 256-d 连接件 token（4 注意力头）',
+        ops: '从网格中移除连接件微单元，每个附着点（20 维表 2 特征）经 MLP→64-d 加角色嵌入做 mean+max 池化，拼 22 维物理属性（表 1）映射成 256-d token。它们不进入主干自注意力序列，而在【块 0 前】与【第 ' + sz.conn2 + ' 块后】执行两次双阶段交叉注意力：(1) 局域阶段（连接件 ↔ 所连 Patch 双向交互）；(2) 整车全局阶段（连接件看全车 Patch+连接件，带 25 mm–10 m RoPE，再更新全部 Patch）。Patch 更新带初值 0.1 的可学标量门控，全局输出层零初始化。',
+        why: '不拉长主干序列即可精确传递焊点/胶粘/铰链的跨件传力路径；且解码期每个单元还能直接跨注意力读取 30 mm 内至多 2 个最近连接件，解析焊点周边应力集中。',
+        gap: '论文未提供“去掉连接件流”的独立消融分数（仅在基线对比中注明其余基线无静态连接件输入）。'
+      },
+      trunk: {
+        title: '2. 全局 Patch Transformer 主干（Trunk）',
+        io: '输入：' + ms.patches + ' × ' + sz.D + ' Patch token → 经 ' + sz.blocks + ' 层全自注意力块（' + sz.heads + ' 头 × 每头 ' + sz.headDim + ' 维，主干参数 ' + sz.trunk + ' / 总 ' + sz.total + '）→ 上下文混合 Patch 表示',
+        ops: '标准全自注意力 Transformer 栈（' + sz.label + '：宽 ' + sz.D + '、' + sz.blocks + ' 块、激活重算 ' + sz.ckpt + '），配合静止质心 3D RoPE 与 AdaLN 条件调制。大网格（12M–40M 节点）训练与推理时启用上下文并行（Context Parallelism）沿 Patch 序列维切分至多卡，单卡 H200 即可训 30M 节点。',
+        why: '全局自注意力直接捕捉整车前纵梁压溃 → 乘员舱减速度 → 突发接触的长程力学耦合，同时受益于标准 Transformer 缩放定律（1.48B 通才全面反超 8 个单车专才）。',
+        gap: '论文未明确写明 FFN 扩张倍率（如 4× 或 SwiGLU）、是否使用 QK-Norm 或 RMSNorm。'
+      },
+      part: {
+        title: '3. Part 零件流（' + sz.partBlocks + ' 层零件级自注意力）',
+        io: '输入：同零件内 Patch 平均池化 → ' + ms.parts + ' × ' + sz.D + ' Part token → ' + sz.partBlocks + ' 层 Part 自注意力（零件质心 3D RoPE）→ 融回所属 Patch 并送入零件刚体头',
+        ops: '将同一零件（共享材料与板厚）的所有 Patch token 做平均池化得到 1 个 Part token，经过 ' + sz.partBlocks + ' 层与主干同宽（D=' + sz.D + '）的自注意力块建模整车零件间的宏观碰撞传力与整体移动，再广播加回对应 Patch token。',
+        why: '汽车远离压溃区的大量零件（车顶、后桥、后备箱）近似整体刚体运动，显式设零件流把“米级整车平动/转动”与“毫米级局部压溃”解耦。',
+        gap: '论文未披露 Part 流融回 Patch 的具体插槽位置（是否仅在主干末层还是逐块并行融合）。'
+      },
+      motion: {
+        title: '4. 多尺度运动解码器（式 3 · 图 4）',
+        io: '输入：Part token + Patch token → 输出刚体位移 u_rigid 与块内二次弯曲位移 u_quad（每 Patch 30 系数）',
+        ops: '严格按 FE 物理层级由粗到细解码：(1) 每个 Part token 预测整件刚体旋转与平移；(2) 每个 Patch token 在所属零件运动之上叠加局部刚体旋转/平移微调，并在同零件相邻 Patch 间施加平滑核滤波消去块边界折角，合成 u_rigid；(3) 每个 Patch 在局部坐标下预测二次多项式位移场（每轴 1 平移 + 3 线性 + 6 二次 = 30 个系数）得到 u_quad。',
+        why: '由结构化刚体/二次场承担大尺度运动，配合残差解耦损失 L_res（基于逐块 Kabsch 刚体拟合）与 30× 边损失 L_edge，图 24 消融证实去掉刚体偏置会让局部变形误差暴涨 +49.5%！',
+        gap: '论文未明示旋转参数化形式（如 6D 连续表示 / 四元数 / 轴角）以及相邻 Patch 平滑核的精确带宽公式。'
+      },
+      elem: {
+        title: '5. LIIF 跨块单元解码器（应力与塑性应变）',
+        io: '输入：Patch token + 3 邻块 Patch token + 30 mm 内 ≤2 连接件 token → 解码 ' + ms.elems + ' 单元特征 → 输出壳单元 S(τ) ∈ R^(E_s × 2)',
+        ops: '先把 Patch 投影到其 K 单元，再通过 LIIF 风格局部小网络让每个单元同时读取“所属块 + 同零件最近 3 个邻块”（输入 Patch token 与单元相对块心坐标），按距块心距离衰减加权平均 4 路结果消除块缝；再经交叉注意力读入 30 mm 内至多 2 个最近连接件（来自第 2 次交换后的状态）；最终单元头输出标准化 von Mises 应力与 asinh(ε_p/10⁻³) 压缩后的最大等效塑性应变。',
+        why: '图 24 消融显示，相比纯线性解码，LIIF 仅增 33% 训练步耗时就让塑性应变降 19%、局部变形降 17.3%；追回与 56× FLOPs / 6.7× 耗时的 AB-UPT 逐单元解码之间约一半的应力应变差距。',
+        gap: '论文未披露 LIIF 局部小网络的层数、宽度与距离衰减权重函数具体表达式。'
+      },
+      node: {
+        title: '6. 节点残差解码器与最终合成（式 3）',
+        io: '输入：节点邻接单元解码特征均值 + 节点自身输入特征 → 节点头 h → 最终位移 û = u_rigid + u_quad + 0.1·h ∈ R^(' + ms.nodes + ' × 3)',
+        ops: '每个网格节点对其所有关联单元的解码后特征（已含 LIIF 跨块与 30 mm 连接件信息）取均值，拼接节点自身输入特征后送入节点头 h，乘以小权重 0.1 叠加到 u_rigid + u_quad 上，产出归一化坐标系下的最终节点位移 U(τ)。',
+        why: '0.1 缩放因子强迫大尺度刚体与光滑弯曲由前两级结构化头承担，节点头只专注毫米级局部褶皱与接触残差；并在最终节点位移上叠加 30× 权重的单元边/对角线相对位移损失 L_edge（横跨块缝）。',
+        gap: '未公开节点头 MLP 层宽及节点自身特征维数。'
+      }
+    };
+  }
+
+  function drawArch() {
+    var svg = document.getElementById('arch-svg');
+    if (!svg) return;
+    clear(svg);
+    var detail = document.getElementById('arch-detail');
+    var sz = ARCH_SIZES[archSize];
+    var ms = ARCH_MESH[archMesh];
+    var DETAILS = getArchDetails(sz, ms);
+
+    var W = 760, H = 360;
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+
+    // Arrowhead markers
+    var defs = el('defs', {}, svg);
+    function mkArrow(id, col) {
+      var m = el('marker', { id: id, viewBox: '0 0 10 10', refX: '8.5', refY: '5', markerWidth: '6', markerHeight: '6', orient: 'auto-start-reverse' }, defs);
+      el('path', { d: 'M 0 1.2 L 9 5 L 0 8.8 z', fill: col }, m);
+    }
+    mkArrow('arr-main', 'var(--fg)');
+    mkArrow('arr-cr', COL.cr);
+    mkArrow('arr-blue', COL.blue);
+    mkArrow('arr-teal', COL.teal);
+    mkArrow('arr-purple', COL.purple);
+    mkArrow('arr-muted', 'var(--muted)');
+
+    // Connectors / Arrows (draw behind boxes)
+    function path(d, col, marker, dash, sw) {
+      var attrs = { d: d, fill: 'none', stroke: col, 'stroke-width': sw || 1.6 };
+      if (marker) attrs['marker-end'] = 'url(#' + marker + ')';
+      if (dash) attrs['stroke-dasharray'] = dash;
+      return el('path', attrs, svg);
+    }
+
+    // 1. cond (12..182, 18..86) -> trunk (dashed AdaLN conditioning)
+    path('M 97 86 L 97 108 L 228 108 L 228 140', 'var(--muted)', 'arr-muted', '4,3', 1.3);
+    // 2. conn (206..446, 18..86) <-> trunk (206..384, 140..230)
+    path('M 272 86 L 272 140', COL.cr, 'arr-cr', null, 1.7);
+    path('M 316 140 L 316 86', COL.cr, 'arr-cr', null, 1.7);
+    el('text', { x: 324, y: 112, class: 'viz-tick', style: 'font-size:10px;fill:' + COL.cr }, svg, '双向交叉注意力×2');
+    // 3. conn -> elem (30 mm readout)
+    path('M 446 52 L 688 52 L 688 140', COL.cr, 'arr-cr', null, 1.6);
+    el('text', { x: 568, y: 44, 'text-anchor': 'middle', class: 'viz-tick', style: 'font-size:10.5px;fill:' + COL.cr }, svg, '≤2 最近连接件 (≤30 mm)');
+    // 4. patch -> trunk
+    path('M 182 185 L 206 185', 'var(--fg)', 'arr-main', null, 1.8);
+    // 5. trunk <-> part (206..384, 272..346)
+    path('M 264 230 L 264 272', COL.purple, 'arr-purple', null, 1.6);
+    path('M 324 272 L 324 230', COL.purple, 'arr-purple', null, 1.6);
+    el('text', { x: 256, y: 255, 'text-anchor': 'end', class: 'viz-tick', style: 'font-size:10px;fill:' + COL.purple }, svg, '均值池化');
+    el('text', { x: 332, y: 255, 'text-anchor': 'start', class: 'viz-tick', style: 'font-size:10px;fill:' + COL.purple }, svg, '融回 Patch');
+    // 6. trunk -> motion
+    path('M 384 185 L 412 185', 'var(--fg)', 'arr-main', null, 1.8);
+    // 7. trunk -> elem (upper bypass)
+    path('M 384 162 L 398 162 L 398 118 L 636 118 L 636 140', COL.blue, 'arr-blue', null, 1.5);
+    el('text', { x: 518, y: 112, 'text-anchor': 'middle', class: 'viz-tick', style: 'font-size:10px;fill:' + COL.blue }, svg, '解码 Patch 特征 → LIIF 4 邻块');
+    // 8. motion -> node (488..748, 272..346)
+    path('M 490 230 L 490 256 L 544 256 L 544 272', COL.cr, 'arr-cr', null, 1.6);
+    el('text', { x: 498, y: 249, 'text-anchor': 'start', class: 'viz-tick', style: 'font-size:10px;fill:' + COL.cr }, svg, 'u_rigid + u_quad');
+    // 9. elem -> node (incident element mean features)
+    path('M 672 230 L 672 272', COL.teal, 'arr-teal', null, 1.6);
+    el('text', { x: 664, y: 255, 'text-anchor': 'end', class: 'viz-tick', style: 'font-size:10px;fill:' + COL.teal }, svg, '邻接单元均值');
+
+    // Modules
+    var nodes = [
+      {
+        id: 'cond', x: 12, y: 18, w: 170, h: 68, col: COL.gray,
+        t: '0. 条件 · AdaLN + RoPE',
+        l1: 'Fourier(τ) + v₀ + 壁距',
+        l2: '静止质心 3D RoPE · 非自回归'
+      },
+      {
+        id: 'conn', x: 206, y: 18, w: 240, h: 68, col: COL.cr,
+        t: '连接件流 · ' + ms.conns + ' 连接件',
+        l1: '20 附着点 + 22 属性 → 256-d (4 头)',
+        l2: '块 0 前 & 第 ' + sz.conn2 + ' 块后：局域 → 整车全局'
+      },
+      {
+        id: 'patch', x: 12, y: 140, w: 170, h: 90, col: COL.blue,
+        t: '1. 单元嵌入 + 测地分块',
+        l1: ms.elems + ' 单元 (d_e=' + sz.de + ')',
+        l2: 'K≤128 二分 → ' + ms.patches + ' × ' + sz.D,
+        l3: '100% 零件内表面连通'
+      },
+      {
+        id: 'trunk', x: 206, y: 140, w: 178, h: 90, col: COL.blue,
+        t: '2. 全局 Patch 主干',
+        l1: sz.blocks + ' 块 × D=' + sz.D + ' (' + sz.heads + ' 头×64)',
+        l2: '主干 ' + sz.trunk + ' / 总 ' + sz.total,
+        l3: '全自注意力 · 支持 CP 切分'
+      },
+      {
+        id: 'part', x: 206, y: 272, w: 178, h: 74, col: COL.purple,
+        t: '3. Part 零件流（' + sz.partBlocks + ' 块）',
+        l1: ms.parts + ' 零件 × D=' + sz.D,
+        l2: '零件质心 RoPE · 解耦刚体运动'
+      },
+      {
+        id: 'motion', x: 412, y: 140, w: 156, h: 90, col: COL.cr,
+        t: '4. 多尺度运动解码',
+        l1: 'Part SE(3) 整件刚体',
+        l2: '+ Patch 平滑刚体微调',
+        l3: '+ 30 系数二次弯曲 u_quad'
+      },
+      {
+        id: 'elem', x: 596, y: 140, w: 152, h: 90, col: COL.teal,
+        t: '5. LIIF 单元解码',
+        l1: '本块 + 3 邻块距离加权',
+        l2: '+ 30mm 连接件读出',
+        l3: '→ 应力 / 塑性应变 S(τ)'
+      },
+      {
+        id: 'node', x: 488, y: 272, w: 260, h: 74, col: COL.green,
+        t: '6. 节点残差头 h → 位移 U(τ)',
+        l1: 'û = u_rigid + u_quad + 0.1·h ∈ R^(' + ms.nodes + '×3)',
+        l2: '监督：L_disp + L_res + 30·L_edge'
+      }
+    ];
+
+    // Summary badge bottom-left
+    el('rect', { x: 12, y: 272, width: 170, height: 74, rx: 4, fill: 'var(--bg2)', stroke: 'var(--line)', 'stroke-dasharray': '3,3' }, svg);
+    el('text', { x: 22, y: 292, class: 'viz-lab', style: 'font-size:11px' }, svg, '当前配置 · ' + sz.label);
+    el('text', { x: 22, y: 310, class: 'viz-tick', style: 'font-size:10.5px' }, svg, '非主干占参：' + sz.nonTrunkPct);
+    el('text', { x: 22, y: 326, class: 'viz-tick', style: 'font-size:10.5px' }, svg, '输入：' + ms.nodes + ' 节点');
+    el('text', { x: 22, y: 340, class: 'viz-tick', style: 'font-size:10px;fill:' + COL.cr }, svg, '点击任一模块查看详解 →');
+
+    nodes.forEach(function (n) {
+      var active = (n.id === archSel);
+      var g = el('g', { style: 'cursor:pointer' }, svg);
+      el('rect', {
+        x: n.x, y: n.y, width: n.w, height: n.h, rx: 4,
+        fill: active ? 'var(--bg2)' : 'var(--surface)',
+        stroke: active ? n.col : 'var(--line-strong)',
+        'stroke-width': active ? 2.4 : 1.2
+      }, g);
+      // Top accent strip
+      el('rect', { x: n.x, y: n.y, width: n.w, height: 4, rx: 2, fill: n.col, opacity: active ? 1 : 0.75 }, g);
+      el('text', {
+        x: n.x + n.w / 2, y: n.y + 22, 'text-anchor': 'middle',
+        class: 'viz-lab', style: 'font-size:11.5px;fill:' + (active ? n.col : 'var(--fg)')
+      }, g, n.t);
+      if (n.l1) el('text', { x: n.x + n.w / 2, y: n.y + 40, 'text-anchor': 'middle', class: 'viz-tick', style: 'font-size:10px;fill:var(--fg)' }, g, n.l1);
+      if (n.l2) el('text', { x: n.x + n.w / 2, y: n.y + 57, 'text-anchor': 'middle', class: 'viz-tick', style: 'font-size:10px' }, g, n.l2);
+      if (n.l3) el('text', { x: n.x + n.w / 2, y: n.y + 74, 'text-anchor': 'middle', class: 'viz-tick', style: 'font-size:10px;fill:' + n.col }, g, n.l3);
+
+      g.addEventListener('click', function () {
+        archSel = n.id;
+        drawArch();
+      });
+    });
+
+    if (detail && DETAILS[archSel]) {
+      var d = DETAILS[archSel];
+      detail.innerHTML =
+        '<div style="font-weight:700;color:var(--fg);margin-bottom:4px">' + d.title + '（' + sz.label + ' · ' + ms.label + '）</div>' +
+        '<div><b>张量流：</b>' + d.io + '</div>' +
+        '<div><b>内部机制：</b>' + d.ops + '</div>' +
+        '<div><b>物理动机：</b>' + d.why + '</div>' +
+        '<div style="color:var(--muted);margin-top:3px"><b>硬件/开源边界：</b>' + ms.hw + ' · ' + d.gap + '</div>';
+    }
+  }
+
+  segInit('arch-size', function (v) { archSize = v; drawArch(); });
+  segInit('arch-mesh', function (v) { archMesh = v; drawArch(); });
   segInit('corpus-mode', function (v) { cMode = v; drawCorpus(); });
   segInit('scaling-mode', function (v) { sMode = v; drawScaling(); });
   segInit('ft-mode', function (v) { fMode = v; drawFt(); });
@@ -503,6 +755,7 @@
     });
   }
 
+  drawArch();
   drawCorpus();
   drawScaling();
   drawFt();

@@ -8,8 +8,10 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
-.t-sm{min-width:460px}.t-t1{min-width:580px}.t-t3{min-width:640px}.t-t5{min-width:560px}.t-t6{min-width:600px}.t-t8{min-width:620px}.t-t16{min-width:620px}.t-t18{min-width:740px}.t-t20{min-width:620px}.t-links{min-width:640px}.t-cmp{min-width:720px}
-.t-t3 td,.t-t3 th,.t-t18 td,.t-t18 th,.t-t20 td,.t-t20 th,.t-t8 td,.t-t8 th{font-size:12.5px}
+.t-sm{min-width:460px}.t-arch{min-width:660px}.t-t1{min-width:580px}.t-t3{min-width:640px}.t-t5{min-width:560px}.t-t6{min-width:600px}.t-t8{min-width:620px}.t-t16{min-width:620px}.t-t18{min-width:740px}.t-t20{min-width:620px}.t-links{min-width:640px}.t-cmp{min-width:720px}
+.t-t3 td,.t-t3 th,.t-t18 td,.t-t18 th,.t-t20 td,.t-t20 th,.t-t8 td,.t-t8 th,.t-arch td,.t-arch th{font-size:12.5px}
+.arch-detail{margin-top:10px;padding:10px 13px;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:3px;background:var(--bg2);font-size:12.5px;line-height:1.65;color:var(--fg)}
+.arch-detail > div{margin:2px 0}
 td.num,th.num{text-align:right;font-family:var(--font-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
 .authors{font-size:14.5px;color:var(--fg);margin:0 0 8px;line-height:1.7}
 .algo{border:1px solid var(--line);border-radius:3px;padding:10px 14px;background:var(--bg2);font-size:13.5px;margin:16px 0;max-width:74ch}
@@ -68,8 +70,9 @@ details.tbl > *:not(summary){margin-top:8px}
 <a href="#rel">站内仿真工作对照</a>
 <a href="#s1">1 引言与定位</a>
 <a href="#s2">2 碰撞安全物理基础</a>
-<a href="#s3">3 Armadillo 架构（式 3–4）</a>
-<a href="#s3-2">3.2 测地线分块与连接件</a>
+<a href="#s3">3 问题设定与架构</a>
+<a href="#s3-2">3.2 Armadillo 架构深度拆解</a>
+<a href="#w-arch">交互 · Armadillo 架构与张量流</a>
 <a href="#s3-3">3.3 五项损失函数</a>
 <a href="#s4">4 55K 碰撞语料（表 3）</a>
 <a href="#w-corpus">交互 · 55K 语料与核时</a>
@@ -148,13 +151,52 @@ M \cdot \ddot{U} = R - F \qquad (2)
 <figcaption><b>图 1 · 车辆有限元模型的四级层次。</b>从左到右依次为整车（碰撞安全性 OLC）、零件（整体刚体运动）、单元（应力与塑性应变）与节点网格（节点位移 \(u_i\)），Armadillo 的网络结构与多尺度解码器一一映射此物理层级。<span class="src">原图来自 PDF 第 6 页（CC BY 4.0）· <a href="https://arxiv.org/html/2612.04257v1#S3.F1">arXiv HTML 原图 ↗</a></span></figcaption>
 </figure>
 
-<h3 id="s3-2">3.2 Armadillo：基于测地线分块的多尺度 Transformer</h3>
-<p>Armadillo（图 2）把百万级单元压缩为万级物理对齐词元，主干由五项关键机制组成：</p>
+<h3 id="s3-2">3.2 Armadillo：基于测地线分块的多尺度 Transformer 架构深度拆解</h3>
+<p>Crashtral 的底座架构名为 <b>Armadillo</b>（原文图 2 + 附录 A/B/D）。整车碰撞的核心难题在于“<b>10<sup>6</sup>–10<sup>7</sup> 级非结构化有限元网格无法直接进全自注意力</b>”，同时“<b>毫米级焊点/褶皱与米级整车刚体平动强耦合</b>”。Armadillo 的解法是把整个网络严格对齐有限元的四级物理层级（节点 → 单元 → 零件 → 整车，外加独立连接件流），由 <b>6 级前向流水线 + 全局条件注入 + 独立连接件流</b> 组成：</p>
 
 <figure class="fig" id="fig2">
 <img src="crashtral/fig2.webp" alt="Figure 2: Armadillo 架构总览图" loading="lazy">
-<figcaption><b>图 2 · Armadillo 架构总览。</b>单元嵌入后在每个零件内经测地线切块（Patchify）为 patch token；连接件经双阶段交叉注意力与 patch 交互；主干包含全局 Patch Attention 与零件池化的 Part Attention；解码器由粗到细依次叠加零件刚体、分块刚体与二次弯曲场，再经 LIIF 单元解码器与节点残差头输出应力、塑性应变与位移。<span class="src">原图来自 PDF 第 7 页（CC BY 4.0）· <a href="https://arxiv.org/html/2612.04257v1#S3.F2">arXiv HTML 原图 ↗</a></span></figcaption>
+<figcaption><b>图 2 · 原文 Armadillo 概念总览。</b>单元嵌入后在每个零件内经测地线切块（Patchify）为 patch token；连接件经双阶段交叉注意力与 patch 交互；主干包含全局 Patch Attention 与零件池化的 Part Attention；解码器由粗到细依次叠加零件刚体、分块刚体与二次弯曲场，再经 LIIF 单元解码器与节点残差头输出应力、塑性应变与位移。<span class="src">原图来自 PDF 第 7 页（CC BY 4.0）· <a href="https://arxiv.org/html/2612.04257v1#S3.F2">arXiv HTML 原图 ↗</a></span></figcaption>
 </figure>
+
+<div class="viz" id="w-arch">
+<div class="viz-head">
+<p class="cap">交互图 · Armadillo 端到端网络架构与张量数据流（整合 §3.2、附录 A/B 与表 5）</p>
+<p class="subcap">切换 S / M / L 模型尺寸与网格规模查看实时张量维度；点击图中任意模块展开内部运算与论文披露边界</p>
+</div>
+<div class="ctl">
+<div class="seg" id="arch-size" role="group" aria-label="模型尺寸">
+<button type="button" data-v="S" aria-pressed="false">S · 29M (D=256)</button>
+<button type="button" data-v="M" aria-pressed="false">M · 358M (D=1024)</button>
+<button type="button" data-v="L" aria-pressed="true">L · 1.48B (D=2048)</button>
+</div>
+<div class="seg" id="arch-mesh" role="group" aria-label="输入网格规模">
+<button type="button" data-v="1M" aria-pressed="true">1M 常规车</button>
+<button type="button" data-v="12M" aria-pressed="false">11.6M 细网格</button>
+<button type="button" data-v="40M" aria-pressed="false">40M 工业车</button>
+</div>
+</div>
+<div class="viz-stage">
+<svg id="arch-svg" viewBox="0 0 760 360" role="img" aria-label="Armadillo 端到端架构与张量数据流交互图"></svg>
+</div>
+<div class="arch-detail" id="arch-detail"></div>
+</div>
+
+<h4>端到端模块规格总览（整合表 5 与附录 A/B）</h4>
+<div class="tablewrap"><table class="t-arch"><thead><tr><th>流水线阶段</th><th>输入 → 输出张量 / 规模</th><th>核心运算与设计细节（S / M / L）</th></tr></thead><tbody>
+<tr><td><b>0. 全局条件 &amp; 位置编码</b></td><td>\((\tau, v_0, d_{\text{wall}}) \to\) 条件向量；静止质心 \(\to\) 3D RoPE</td><td>查询时刻 \(\tau\) 经 Fourier 特征编码，拼初速与初始壁距通过 <b>AdaLN</b> 调制全网每一块；Patch/Part/Connector 注意力仅用相对 <b>3D RoPE</b>，保刚体平移不变</td></tr>
+<tr><td><b>1. 单元嵌入 + 测地分块</b></td><td>\(E\) 单元（8 角点补零）\(\to d_e\)（128/256/256）\(\to N_p \approx E/128\) 块 × \(D\)</td><td>单零件邻接图递归极点测地二分（\(K \le 128\) 单元/块，100% 表面连通），块内 Hilbert 起点最近邻游走排序后拼接线性投影成 1 个 Patch token；M/L 对壳/体单元分设嵌入</td></tr>
+<tr><td><b>连接件流（独立支路）</b></td><td>6k–15k 连接件（6 类）\(\to N_c \times 256\)（4 头）</td><td>20 维附着点 MLP→64 维 + 角色嵌入做 mean+max 池化，拼 22 维属性成 256 维 token；在<b>第 0 块前与第 6 / 6 / 10 块后</b>执行两次“局域↔整车全局（25 mm–10 m RoPE）”双向交叉注意力（标量门控初值 0.1，全局层零初始化）</td></tr>
+<tr><td><b>2. 全局 Patch 主干</b></td><td>\(N_p \times D \to N_p \times D\)（\(D = 256 / 1024 / 2048\)）</td><td><b>12 / 11 / 18 层</b>全自注意力 Transformer（<b>4 / 16 / 32 头</b>，每头固定 64 维；主干占参 10.9M / 143M / 921M，仅占总参 37.6% / 39.9% / 62.2%）；大网格启用 <b>Context Parallelism</b> 切分序列</td></tr>
+<tr><td><b>3. Part 零件流</b></td><td>同零件均值池化 \(\to N_{\text{part}} \times D \to\) 融回 Patch</td><td><b>5 层</b>与主干同宽的零件级自注意力（带零件质心 3D RoPE），显式分离整车/零件级大尺度刚体运动与前纵梁局部毫米压溃</td></tr>
+<tr><td><b>4. 多尺度运动解码</b></td><td>Part + Patch token \(\to u_{\text{rigid}} + u_{\text{quad}}\)</td><td>① Part 刚体 SE(3) 旋转+平移 → ② Patch 局部刚体修正并在同零件相邻 Patch 间平滑核滤波消折角 → ③ 每 Patch <b>30 系数局部二次多项式场</b>（每轴 1 平移 + 3 线性 + 6 二次）</td></tr>
+<tr><td><b>5. LIIF 单元解码</b></td><td>Patch + 3 邻块 + 30 mm 内 ≤2 连接件 \(\to S(\tau) \in \mathbb{R}^{E_s \times 2}\)</td><td>Patch 投影回 \(K\) 单元后，LIIF 小网络结合单元相对块心坐标读取本块及最近 3 邻块并按距离衰减加权平均；再交叉注意力读取 30 mm 内至多 2 个连接件，输出 von Mises 应力与 \(\operatorname{asinh}\) 压缩塑性应变</td></tr>
+<tr><td><b>6. 节点残差解码</b></td><td>邻接单元特征均值 + 节点特征 \(\to 0.1\,h \to U(\tau) \in \mathbb{R}^{N \times 3}\)</td><td>节点聚合所有关联单元解码特征与自身特征，经节点头输出残差 \(h\)，按式 (3) 乘 0.1 叠加至结构化运动场，专注毫米级褶皱细节</td></tr>
+</tbody></table></div>
+
+<div class="callout" style="margin:14px 0">
+<p><b>架构披露边界（对照论文正文与附录 A/B/D）：</b>因开放权重与代码要到 2027 年 1 月才公开，论文完整给出了宏观拓扑、S/M/L 层数/宽度/头数、测地分块算法、连接件 20+22 维特征与双阶段交叉注意力、式 (3) 四级分解与损失权重；但<b>未披露底层算子细节</b>——包括 Transformer 块内 FFN 扩张比与激活函数（是否 SwiGLU）、是否使用 QK-Norm/RMSNorm、刚体旋转参数化（6D 连续表示 / 四元数 / 轴角）、相邻 Patch 平滑核带宽、LIIF 小网络层宽，以及“去掉连接件流”的独立消融分数。</p>
+</div>
 
 <ul>
 <li><b>零件内测地线分块（Geodesic patching，图 3 与算法 1）：</b>先按单元相对质心坐标、距墙距离、板厚与材料嵌入每个单元。传统空间填充曲线（如 Hilbert 曲线）无视网格连通性，容易在相邻但不相连的薄壁板件间跳跃（附录 E 实测仅 46% 的 Part Hilbert 块表面连通）。Armadillo 在每个零件的单元邻接图上近似表面测地距离，递归在最远极点对之间二分区域（尝试 \(m=3\) 对极点选最少连通块且最短割边），直至每块至多 \(K=128\) 单元，再合并相邻小块；块内沿 Hilbert 起点做最近邻游走排序，线性投影成 1 个 patch token（100 万单元 → ~1 万 token），保证每块 100% 表面连通且严格位于单一零件内。</li>
