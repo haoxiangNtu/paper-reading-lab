@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spirit v1.8 精读与代码拆解 · Paper Reading Lab</title>
+<meta name="description" content="Spirit v1.8 官方研究报告（2026-12-02，无 arXiv 论文）中文精读与开源代码（Spirit-AI-Tech/spirit-v1.8 commit 7eeaa12，MIT）+ 双 Apache-2.0 HF 权重架构实测：幂律缩放指数 0.0278→0.0347（+24.8%）、真机 Moz1 零样本 40.4%（n=970）/ 少样本 62.2%、Franka 跨本体 66.2%，以及源码还原的 5.322B Qwen3-VL-4B + 后 18 层 Headwise-Gated MoT 流匹配架构与 11 条独立读者注。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+.t-sm{min-width:460px}.t-cmp{min-width:700px}.t-eval{min-width:600px}.t-arch{min-width:640px}.t-diff{min-width:680px}.t-home{min-width:600px}.t-links{min-width:640px}
+.t-cmp td,.t-cmp th,.t-diff td,.t-diff th,.t-arch td,.t-arch th{font-size:12.5px}
+.arch-detail{margin-top:10px;padding:10px 13px;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:3px;background:var(--bg2);font-size:12.5px;line-height:1.65;color:var(--fg)}
+.arch-detail > div{margin:2px 0}
+td.num,th.num{text-align:right;font-family:var(--font-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.hl td{background:rgba(15,118,110,0.08);font-weight:600}
+.authors{font-size:14.5px;color:var(--fg);margin:0 0 8px;line-height:1.7}
+.eq{margin:14px 0;padding:10px 14px;border-left:2px solid var(--line-strong);background:var(--bg2);overflow-x:auto}
+.eq .eq-cap{font-family:var(--font-mono);font-size:11.5px;color:var(--muted);margin:0 0 4px}
+.figdesc{margin:14px 0;padding:10px 14px;border:1px dashed var(--line-strong);border-radius:3px;background:var(--bg2);font-size:13.5px;line-height:1.65}
+.figdesc b{color:var(--fg)}
+
+.viz-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 14px;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+.viz .cap{margin:0}
+.viz .subcap{font-family:var(--font-mono);font-size:11.5px;color:var(--muted);margin:0}
+.viz-stage{position:relative;margin:8px 0 4px}
+.viz svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.viz-grid{stroke:var(--line);stroke-width:1;opacity:.85}
+.viz-tick{fill:var(--muted);font:11.5px var(--font-mono)}
+.viz-lab{fill:var(--fg);font:12px var(--font-body);font-weight:600}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:13px;color:var(--muted);margin:8px 0}
+.ctl[hidden],.ctl [hidden]{display:none}
+.ctl label{display:inline-flex;align-items:center;gap:6px}
+.ctl input[type=range]{width:155px;accent-color:var(--accent)}
+.ctl .v{font-family:var(--font-mono);font-size:12px;color:var(--fg);min-width:4.2em}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line-strong);border-radius:3px;overflow:hidden}
+.seg button{background:none;border:0;border-right:1px solid var(--line);color:var(--muted);font:inherit;font-size:12.5px;padding:3px 11px;cursor:pointer;transition:background .15s ease,color .15s ease}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--bg2);color:var(--fg);font-weight:600}
+.readout{font-family:var(--font-mono);font-size:12px;color:var(--muted);margin:8px 0 0;max-width:none;line-height:1.65}
+.viz-tip{position:absolute;z-index:20;pointer-events:none;background:var(--surface);border:1px solid var(--line-strong);border-radius:3px;padding:8px 11px;min-width:210px;max-width:350px;box-shadow:var(--shadow);font-size:12px;line-height:1.55;color:var(--fg)}
+.viz-tip .tip-title{font-weight:600;display:flex;align-items:center;gap:6px;margin-bottom:2px}
+.viz-tip .tip-title i{display:inline-block;width:9px;height:9px;border-radius:1.5px;flex:none}
+.viz-tip .tip-val{font-family:var(--font-mono);font-size:12px}
+.viz-tip .tip-sub{font-size:11px;color:var(--muted);margin-top:1px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><a class="brand" href="../index.html">Paper Reading Lab</a>
+<nav><a href="../index.html#list">论文列表</a><a href="vla-design-space.html">VLA 设计空间</a><a href="sagevla-a2.html">SageVLA-A2</a><a href="wall-oss-05.html">Wall-OSS-0.5</a><a href="https://github.com/haoxiangNtu/paper-reading-lab">GitHub</a></nav></header>
+
+<p class="eyebrow">官方研究报告（无 arXiv 论文）· 2026-12-02 · Spirit AI · MIT 代码 + Apache-2.0 权重 · 精读与源码拆解</p>
+<h1>Spirit v1.8：在堆数据规模之前先掰陡缩放曲线，以及官方博客未明写的 5.32B 后半段门控 MoT 架构</h1>
+<p class="orig">Spirit v1.8: Improve the Curve Before Scaling the Data</p>
+<p class="authors">发布机构：Spirit AI（千寻智能 / Spirit AI Team，2026 年 12 月 2 日发布研究报告，2026 年 12 月 7 日更新开源微调/推理仓库 commit <code>7eeaa12</code>）。</p>
+<div class="meta"><a href="https://www.spirit-ai.com/en/research/spirit-v1-8">官方研究博客</a><a href="https://github.com/Spirit-AI-Tech/spirit-v1.8">GitHub（MIT）</a><a href="https://huggingface.co/Spirit-AI-robotics/Spirit-v1.8-Moz1">HF Moz1（Apache-2.0）</a><a href="https://huggingface.co/Spirit-AI-robotics/Spirit-v1.8-Franka">HF Franka（Apache-2.0）</a><span>开源仓 README 注释显示尚无 Tech Report PDF</span></div>
+
+<div class="callout">
+<p><b>材料类型与版权边界。</b>截至 2026-12-09，Spirit v1.8 <b>没有 arXiv 论文或技术报告 PDF</b>（GitHub README 源码中 <code>Tech Report URL</code> 仍为空注释），公开一级资料由三部分构成：(1) <a href="https://www.spirit-ai.com/en/research/spirit-v1-8">官方研究博客</a>（页脚标 <b>© 2026 SPIRIT AI</b>，版权保留）；(2) <a href="https://github.com/Spirit-AI-Tech/spirit-v1.8">Spirit-AI-Tech/spirit-v1.8</a>（commit <code>7eeaa12</code>，<b>MIT 许可</b>）；(3) 两份 Hugging Face 权重（<code>Spirit-v1.8-Moz1</code> 与 <code>Spirit-v1.8-Franka</code>，均为 <b>Apache-2.0 许可</b>）。遵照版权规范，本页<b>不嵌入任何官网博客图片或视频截图</b>，仅以文字摘要说明博客原图并附原文链接；文内全部三组交互图均为依据博客公开数字与 MIT 源码 / Apache-2.0 配置文件独立自绘。</p>
+<p><b>为什么要结合源码一起读？</b>官方研究博客几乎把全部篇幅放在缩放曲线、真机成绩与数据引擎上，<b>对模型网络结构、流匹配细节、参数量与 Moz1/Franka 推理差异几乎只字未提</b>。本页直接通读 <code>model/modeling_spirit.py</code>、<code>model/packed_training.py</code>、<code>model/processing.py</code>、<code>training/</code>、<code>frankarobot/processing.py</code> 与两份 HF <code>config.json</code>，把博客未写的核心架构完整还原。</p>
+</div>
+
+<nav class="toc" id="toc" aria-label="目录">
+<a href="#tldr">摘要与速览</a>
+<a href="#rel">站内 VLA 对照</a>
+<a href="#s1">1 缩放曲线优先</a>
+<a href="#w-scale">交互 · 幂律曲线与外推</a>
+<a href="#s2">2 真机评测（Moz1/Franka）</a>
+<a href="#w-eval">交互 · Moz1 与 Franka 对照</a>
+<a href="#s3">3 三支柱数据引擎</a>
+<a href="#s4">4 真实家庭六大演示</a>
+<a href="#code">5 源码与 5.32B 架构实测</a>
+<a href="#w-arch">交互 · MoT 架构与双权重差异</a>
+<a href="#code-diff">5.2 Moz1 vs Franka 逐项差异</a>
+<a href="#code-gap">5.3 开源边界与遗留字段</a>
+<a href="#notes" class="rn">读者注汇总（11）</a>
+<a href="#links">链接表</a>
+</nav>
+
+<h2 id="tldr">摘要与速览</h2>
+<p><b>Spirit v1.8</b> 是 Spirit AI 在 Spirit v1.5 之后推出的新一代具身操作基础模型，其核心叙事非常清晰：<b>在大规模堆砌数万小时真机数据之前，先通过数据质量、多样性飞轮与混合配比优化把缩放定律的斜率（曲线）变陡，让每一小时采集的数据产生更高收益</b>。将官方研究报告与 MIT 源码 / Apache-2.0 权重交叉核对后，核心事实可概括为五条：</p>
+<ul>
+<li><b>缩放斜率提升 24.8%（§1）：</b>动作预测 MSE 随预训练小时数变化的幂律指数绝对值从 Spirit v1.5 的 <b>0.0278</b> 提升至 Spirit v1.8 的 <b>0.0347</b>（精确增幅 +24.82%），使 v1.8 数据扩增 10× 带来的相对误差降幅（7.68%）等价于 v1.5 扩增 \(10^{0.0347/0.0278} \approx 17.71\times\)（约 18×）。报告称 v1.8 在 <b>500 小时</b>上的动作误差已低于 v1.5 的 <b>5,000 小时</b>，并一路扩展到 <b>100,000 小时</b>尚未见饱和；同时给出一个高度敏感的外推估算——v1.5 需约 <b>220 万小时</b>才能追上 v1.8 的 5,000 小时。</li>
+<li><b>大规模真机评测成绩（§2）：</b>在自研双臂轮式移动人形 <b>Moz1</b> 上（6 类家庭场景、约 300 组原子技能-物体组合）：<b>零样本</b>（66 未见场景、194 条指令 × 5 次 = <b>970 回合/模型</b>）Spirit v1.8 达 <b>40.4%</b>，显著高于等量遥操适配后的 Xiaomi-Robotics-1（16.0%，相对 +152.5%）与 \(\pi_{0.5}\)（12.0%，相对 +236.7%）；<b>少样本</b>（每类 20 演示、31 场景 94 测试例）达 <b>62.2%</b>（对比 39.2% 与 27.5%）。在 <b>Franka</b> 单臂 24 任务（17 ID + 7 OOD，开源 Franka 数据占预训练 &lt;1%）上取得总成功率 <b>66.2%</b>（领先次优开源基线 +15.2 pp）与 OOD <b>52.9%</b>。</li>
+<li><b>三支柱数据引擎（§3）：</b>手持采集设备 <b>uDAS</b> 达 <b>1 mm</b> 平均定位误差与 <b>&lt;2 mm</b> Moz1 复现误差；4 轴跨本体对齐；VLM + 运动学自动质检经人工复核通过率 <b>95%</b>；评测驱动的智能体数据飞轮；代理模型 + 梯度一致性混合配比优化。</li>
+<li><b>源码还原的真实网络结构（§5，博客未写）：</b>总参数量经 HF safetensors 精确核实为 <b>5,321,724,056（5.322B，BF16）</b>——由 <b>Qwen3-VL-4B-Instruct</b>（ViT+DeepStack 0.804B + 36 层 Qwen3-4B LLM 4.022B）与仅挂在 <b>VLM 后 18 层（第 18–35 层，<code>layer_offset=18</code>）</b>的 <b>0.495B Headwise-Gated MoT 动作专家</b>组成。动作专家采用 <code>width=1024</code>、<code>32Q/8KV × 128</code> 共享几何、<b>逐注意力头标量 Sigmoid 门控</b>、AdaRMSNorm 时间调制与 <code>t ~ Beta(1.5, 1.0)</code> 10 步欧拉流匹配，推理每步强制对未用填充维 <code>[20:32]</code> 重新加噪。</li>
+<li><b>Moz1 vs Franka 开源检查点隐藏差异（§5.2）：</b>虽然两份权重参数量逐个相同，但运行合约截然不同——Moz1 用 <b>60 步动作块</b>、开启 <b><code>use_state=true</code>（文本 256 档 + 连续 token 双编码）</b>、<code>global</code> 增量空间与 360×480 头部俯仰校正；Franka 改为 <b>16 步动作块</b>、关闭 <b><code>use_state=false</code></b>、<code>rotary</code> 增量空间、全 240×320 图像、掩掉全部 XYZ 位置，并在 <code>frankarobot/processing.py</code> 中为单臂 Franka 构造一条 <b>X 轴镜像假右臂</b>填进 20 维全身槽位！</li>
+</ul>
+
+<h2 id="rel">站内 VLA 架构横向对照</h2>
+<div class="tablewrap"><table class="t-cmp">
+<thead><tr><th>模型（站内页）</th><th>VLM 骨干</th><th>动作头 / 专家挂载</th><th>总参数</th><th>时间采样 / 动作表示</th><th>VLM 梯度隔离</th></tr></thead>
+<tbody>
+<tr class="hl"><td><b>Spirit v1.8（本页）</b></td><td>Qwen3-VL-4B-Instruct（36L + DeepStack）</td><td><b>后 18 层（L18–35）</b>Headwise-Gated MoT（1024-d）</td><td class="num"><b>5.322B</b></td><td><code>Beta(1.5,1)</code> 10 步流匹配；Moz1 60 步 / Franka 16 步（无 FAST）</td><td><b>否</b>（<code>detach_vlm=false</code>，10–20× LR 差）</td></tr>
+<tr><td><a href="sagevla-a2.html">SageVLA-A2</a></td><td>Qwen3.5-4B（扩展 266K 词表）</td><td>825M 全层流匹配 MoT + IBQ 视觉/FAST 离散词表</td><td class="num">~4.8B</td><td>流匹配 + 2K FAST + 16K IBQ 未来图（Muon 联合训）</td><td>否（明确宣称无知识隔离）</td></tr>
+<tr><td><a href="wall-oss-05.html">Wall-OSS-0.5</a> / <a href="wall-oss.html">WALL-OSS</a></td><td>Qwen2.5-VL-3B / 4B</td><td>静态路由动作 FFN 专家（453M）</td><td class="num">~3.8–4.5B</td><td>流匹配 + FAST / RVQ 离散动作</td><td>部分冻结 VLM</td></tr>
+<tr><td><a href="gr00t2.html">GR00T 2</a> / <a href="gr00t.html">N1</a></td><td>Cosmos-Predict2.5-2B / Eagle-2</td><td>世界-动作 DiT（未来帧与动作联合去噪）</td><td class="num">~2B+（不含文本塔）</td><td>流匹配 DiT（多本体状态/动作适配器）</td><td>联合视频-动作端到端训练</td></tr>
+<tr><td><a href="huscale.html">HuScale KeypointVLA</a></td><td>冻结 GR00T / π0.5 / ψ0</td><td>外挂 6 关键点 + 腕指（62 维）时空流匹配头</td><td class="num">按底座</td><td>前序动作块注入 + 混合目标监督 + 导数损失</td><td>是（冻结 VLM）</td></tr>
+</tbody></table></div>
+
+<h2 id="s1">1 缩放曲线优先于堆数据（Improve the Curve Before Scaling the Data）</h2>
+<p>博客开篇提出一个方法论断言：过去具身智能往往在“曲线还很平”时就盲目投入海量采集，结果边际收益极低；正确顺序应当先系统改进数据、模型与配比，把幂律下降曲线掰陡，再放量到十万小时级。</p>
+
+<div class="figdesc"><b>博客原图 1 文字描述（<a href="https://www.spirit-ai.com/en/research/spirit-v1-8">查看原文 Figure 1</a>，© 2026 SPIRIT AI）：</b>双对数坐标（或半对数）下动作预测误差（MSE）随预训练数据小时数（从百小时至 100,000 小时）变化的散点与幂律拟合直线对比。Spirit v1.8 曲线整体位于 Spirit v1.5 下方且斜率明显更陡——v1.5 幂律指数绝对值为 <b>0.0278</b>，v1.8 提升至 <b>0.0347</b>（增幅约 25%），在 100,000 小时处仍保持单调下降而未出现拐平饱和。</div>
+
+<p>据此拟合幂律 \(E(D) = C \cdot D^{-\alpha}\)，报告给出三组核心数量级结论：(1) 数据每扩增 <b>10×</b>，Spirit v1.8 的相对误差降幅等价于 Spirit v1.5 扩增约 <b>18×</b>；(2) Spirit v1.8 仅用 <b>500 小时</b>预训练的动作误差即优于 Spirit v1.5 在 <b>5,000 小时</b>上的表现；(3) 若拟合直线在更大规模上继续成立，Spirit v1.5 需要约 <b>220 万小时</b>预训练数据才能追平 Spirit v1.8 在 <b>5,000 小时</b>时的动作误差。</p>
+
+<div class="viz" id="w-scale">
+<div class="viz-head">
+  <p class="cap">交互图 · Spirit v1.5 (α=0.0278) vs v1.8 (α=0.0347) 幂律缩放曲线与外推风险模拟</p>
+  <p class="subcap">基于官方两指数与 5,000 h ↔ 2.2M h 锚点精确重建</p>
+</div>
+<div class="ctl">
+  <div class="seg" id="seg-scale" role="group" aria-label="横轴范围">
+    <button type="button" data-v="extrap" aria-pressed="true">含 2.2M h 外推区</button>
+    <button type="button" data-v="obs" aria-pressed="false">仅实测区 (500–100k h)</button>
+  </div>
+  <label>v1.8 数据规模：<input type="range" id="sl-hours" min="2.7" max="5.0" step="0.02" value="3.7"><span class="v" id="sl-hours-v">5.0k h</span></label>
+</div>
+<div class="viz-stage">
+  <svg id="svg-scale" role="img" aria-label="幂律缩放曲线模拟器"></svg>
+</div>
+<p class="readout" id="ro-scale"></p>
+</div>
+
+<div class="note" id="n1"><span class="lab">读者注 1 · 幂律算术精确吻合，但“220 万小时”系跨越 440 倍的极端外推</span><p>先核对算术：指数比值 \(\alpha_{1.8}/\alpha_{1.5} = 0.0347 / 0.0278 = 1.2482\)（精确 +24.82%，吻合“约 25%”）；数据扩增 10× 时相对误差降幅为 \(1 - 10^{-0.0347} = 7.68\%\)，要让 v1.5 获得相同降幅所需倍数为 \(10^{0.0347/0.0278} = 17.71\times\)（吻合“约 18×”）。按 5,000 h ↔ 2.2M h 反推截距比 \(C_{1.8}/C_{1.5} = 5000^{0.0347}/(2.2\times 10^6)^{0.0278} = 0.8953\)，此时 v1.8 在 500 h 的归一化误差为 0.722，确实低于 v1.5 在 5,000 h 的 0.789（低 ~8.6%），全套数字内部自洽。<br>但必须警惕<b>超小幂律指数带来的极端外推放大效应</b>：当指数仅 0.0278 时，横轴的等效数据倍数对误差差值呈 \(1/0.0278 \approx 36\) 次方级别的指数放大！只要 v1.5 的截距误差偏 1% 或拟合斜率偏 0.001（例如 0.0278 变 0.0288），对应所需小时数就会从 220 万小时剧烈漂移至不足 110 万或超过 400 万小时；且原文实际最大训练点为 100k h，用 5k–100k 直线外推 22× 超出观测上限到 2.2M h，仅能视为修辞性量级示意，不能当作工程预测。</p></div>
+
+<div class="note" id="n2"><span class="lab">读者注 2 · 离线动作 MSE 缩放不自动等价于真机闭环成功率，且缺少 v1.5 同池对照</span><p>博客图 1 的纵轴是离线验证集上的<b>动作预测 MSE</b>，既未公布原始绝对数值与测试集划分，也未给出 Spirit v1.5 在同一套 Moz1 970 回合或 Franka 24 任务上的真机成功率对照。在具身操作中，动作 MSE 下降 7.7% 是否线性转化为闭环任务成功率（尤其是接触丰富的插拔、抓握与长视野恢复），很大程度上受暴露偏差与高频闭环误差支配；此外 v1.5 到 v1.8 同时变动了数据引擎、模型架构与训练配比，缺少单变量消融时无法判断斜率变陡究竟几分归功于数据、几分归功于换用 Qwen3-VL-4B 与门控 MoT 专家。</p></div>
+
+<h2 id="s2">2 真机评测：真实家庭、Moz1 基准与 Franka 跨本体迁移</h2>
+<p>§2 将实测拆成三个层次：</p>
+<ul>
+<li><b>2.1 真实家庭长程全身移动操作：</b>团队收集了 6 类日常居家场景（每类 100 条演示）并联合微调单一检查点，在陌生真实住宅里连续执行移动导航、开冰箱/抽屉、插电、整理桌面与做沙拉等长程任务（具体 6 项见 §4，均为视频定性展示，无成功率统计）。</li>
+<li><b>2.2 Moz1 大规模真机基准：</b>覆盖 6 类家庭环境与约 300 种原子技能-物体组合，设置严格划分的<b>零样本（66 个未见场景、194 条指令 × 5 次重复 = 970 回合/模型）</b>与<b>少样本（每类 20 条演示微调、31 个场景 94 个测试例）</b>两套协议。由于对比模型原生本体不同，团队使用<b>等量 Moz1 遥操作数据</b>及各模型推荐最佳训练配方对 \(\pi_{0.5}\)、Xiaomi-Robotics-1 与 Spirit v1.8 统一做了 Moz1 适配。</li>
+<li><b>2.3 Franka 跨本体泛化：</b>开源 Franka 数据在 Spirit v1.8 预训练语料中占比 <b>&lt; 1%</b>，在 <b>24 项任务（17 项域内 ID + 7 项域外 OOD）</b>上评测。</li>
+</ul>
+
+<div class="figdesc"><b>博客原图 2–4 文字描述（<a href="https://www.spirit-ai.com/en/research/spirit-v1-8">查看原文 §2.2–§2.3</a>，© 2026 SPIRIT AI）：</b>原图 2 展示 Moz1 6 类家庭评测场景与精准操作子集矩阵；原图 3 为 Moz1 零样本（40.4% vs 16.0% vs 12.0%）与少样本（62.2% vs 39.2% vs 27.5%）柱状图；原图 4 为 Franka 24 任务（总体 66.2%，OOD 52.9%，领先次优开源基线 +15.2 pp）柱状图。</div>
+
+<div class="tablewrap"><table class="t-eval">
+<caption>表 1 · Spirit v1.8 真机核心评测汇总（照录官方研究报告 §2.2–§2.3，并附独立 Wilson 95% CI 复算）</caption>
+<thead><tr><th>评测基准与协议</th><th class="num">Spirit v1.8</th><th class="num">Xiaomi-Robotics-1</th><th class="num">π0.5</th><th>备注 / 复算检验</th></tr></thead>
+<tbody>
+<tr class="hl"><td><b>Moz1 零样本</b>（66 场景 · 194×5 = 970 回合）</td><td class="num"><b>40.4%</b></td><td class="num">16.0%</td><td class="num">12.0%</td><td>95% CI：[37.4, 43.5] vs [13.8, 18.4] vs [10.1, 14.2]</td></tr>
+<tr><td><b>Moz1 少样本</b>（20 演示/类 · 31 场景 94 例）</td><td class="num"><b>62.2%</b></td><td class="num">39.2%</td><td class="num">27.5%</td><td>较零样本分别 +21.8 / +23.2 / +15.5 pp</td></tr>
+<tr class="hl"><td><b>Franka 跨本体总体</b>（24 任务 = 17 ID + 7 OOD）</td><td class="num"><b>66.2%</b></td><td class="num" colspan="2">次优开源基线反推 51.0%（未具名表）</td><td>开源 Franka 占预训练 &lt;1%；领先次优 +15.2 pp</td></tr>
+<tr><td><b>Franka 跨本体 OOD</b>（7 任务）</td><td class="num"><b>52.9%</b></td><td class="num" colspan="2">博客正文未单列基线 OOD 数字</td><td>若 24 题等权，推算 17 项 ID 均值约 71.7%</td></tr>
+</tbody></table></div>
+
+<div class="viz" id="w-eval">
+<div class="viz-head">
+  <p class="cap">交互图 · Moz1 真机零样本/少样本（含 970 次 Wilson 95% CI）与 Franka 24 任务对照</p>
+  <p class="subcap">数据源：官方研究报告 §2.2–§2.3（悬停查看置信区间与推算说明）</p>
+</div>
+<div class="ctl">
+  <div class="seg" id="seg-eval" role="group" aria-label="评测本体切换">
+    <button type="button" data-v="moz1" aria-pressed="true">Moz1 零样本 &amp; 少样本</button>
+    <button type="button" data-v="franka" aria-pressed="false">Franka 24 任务跨本体</button>
+  </div>
+</div>
+<div class="viz-stage" id="stage-eval">
+  <svg id="svg-eval" role="img" aria-label="真机评测交互柱状图"></svg>
+  <div class="viz-tip" id="tip-eval" hidden></div>
+</div>
+<p class="readout" id="ro-eval"></p>
+</div>
+
+<div class="note" id="n3"><span class="lab">读者注 3 · Moz1 970 回合统计效力远超常见真机论文，但仍存在原生本体暴露不对称</span><p>相比多数真机 VLA 论文每任务只跑 5–10 次，Spirit v1.8 在 Moz1 零样本上单模型实测 <b>970 回合</b>（194×5），把 95% Wilson 置信区间收窄到 ±3.0 个百分点以内，与 Xiaomi-Robotics-1（16.0%）和 \(\pi_{0.5}\)（12.0%）拉开 24–28 个百分点，统计显著性毫无悬念。但实验设计的结构性偏差必须写明：(1) 虽然三者都用了“等量 Moz1 遥操数据”做适配，Spirit v1.8 的 <b>100,000 小时大规模预训练语料</b>本质上以自有 Moz1 与 uDAS 采集对齐生态为核心，而 \(\pi_{0.5}\) 和 Xiaomi-Robotics-1 是在外来预训练底座上做后置适配——与本站 <a href="sagevla-a2.html">SageVLA-A2</a>（InternVLA-real 提权 3.67×）面临同样的<b>预训练本体分布优势</b>；(2) 博客未披露“等量遥操适配数据”的具体小时数，也未说明少样本 94 个测试例每例重复几次，更未拆出各场景/技能的分项成败表。</p></div>
+
+<div class="note" id="n4"><span class="lab">读者注 4 · Franka 跨本体成绩强，但“开源预训练 &lt;1%”与独立微调检查点的边界需区分</span><p>博客强调开源 Franka 数据在预训练中仅占 <b>&lt; 1%</b>，以此证明强跨本体迁移能力；但对照 Hugging Face 可以看到，官方专门发布了一份独立微调权重 <code>Spirit-v1.8-Franka</code>（与基础版 <code>Spirit-v1.8-Moz1</code> 在 <code>chunk_size</code>、<code>use_state</code>、<code>delta_space</code> 与图像分辨率上全面改写，详见 §5.2）。博客未披露这 24 项 Franka 评测究竟用了多少条目标 Franka 微调数据、各基线模型具体包含哪些开源版本及逐项得分（正文只给了 66.2%、52.9% 与“领先次优 +15.2 pp”三个数，未列明细表）。</p></div>
+
+<div class="note" id="n5"><span class="lab">读者注 5 · 真实家庭 6 项长程全身移动操作仅有视频展示，缺定量指标</span><p>§2.1 与 §4 展示的 6 类真实陌生家庭长程任务（每类 100 演示联合微调）视觉观感很强，涵盖开门取可乐、给笔记本插电、做咖啡、切做沙拉、清餐桌与理沙发，但博客全文<b>未报告这 6 项长程任务的尝试次数、成功率、人工介入率或端到端平均耗时</b>，属于存在性演示（proof-of-concept），不能与 Moz1 970 回合基准混为一谈。</p></div>
+
+<h2 id="s3">3 三支柱数据引擎：质量、多样性飞轮与混合配比优化</h2>
+<p>§3 用三大支柱解释“为何 Spirit v1.8 的缩放斜率比 v1.5 陡 25%”：</p>
+<ol>
+<li><b>支柱 1 · 质量（Data Quality，§3.1）：</b>
+  <ul>
+  <li><b>手持采集硬件 uDAS：</b>通过结构化便携采集系统把人手示教误差压至 <b>1 mm</b> 平均定位误差，在 Moz1 真机上开环/闭环复现误差 <b>&lt; 2 mm</b>，大幅降低跨采集者与硬件抖动噪声。</li>
+  <li><b>四轴跨本体对齐：</b>沿运动学坐标、视觉视角、动作频率/增量表示与状态空间四个维度将手持、遥操与异构开源数据统一对齐。</li>
+  <li><b>自动化质检管线：</b>结合 VLM 语义检查与运动学/动力学异常检测，自动剔除卡顿、无效抓取与标注错位片段；经人工抽检复核，该自动质检的通过准确率达 <b>95%</b>。</li>
+  </ul>
+</li>
+<li><b>支柱 2 · 多样性（Evaluation-Driven Agentic Data Flywheel，§3.2）：</b>不靠盲目铺量，而是由真机/评测失败案例驱动“评测诊断 → 识别薄弱物体/场景/技能组合 → 定向派单采集 → 重训验证”的智能体式闭环数据飞轮，避免在已饱和任务上浪费采集小时。</li>
+<li><b>支柱 3 · 混合配比（Data Mixture Optimization，§3.3）：</b>用低成本<b>小代理模型</b>结合不同子源间的<b>梯度一致性（gradient agreement）</b>信号动态优化各来源采样权重，减少多本体、多任务混训时的负迁移。</li>
+</ol>
+
+<div class="figdesc"><b>博客原图 5–7 文字描述（<a href="https://www.spirit-ai.com/en/research/spirit-v1-8">查看原文 §3.1–§3.3</a>，© 2026 SPIRIT AI）：</b>原图 5 展示手持 uDAS 设备、1 mm 定位与 &lt;2 mm Moz1 复现对照及自动质检流程；原图 6 绘制评测驱动智能体数据飞轮闭环示意图；原图 7 展示代理模型与梯度一致性优化前后的数据配比及验证损失对比。</div>
+
+<div class="note" id="n6"><span class="lab">读者注 6 · 数据引擎三支柱均未开源且缺贡献度消融</span><p>通查官方 GitHub 仓库 <code>Spirit-AI-Tech/spirit-v1.8</code>（<code>7eeaa12</code>）确认：<b>10 万小时预训练数据、uDAS 硬件标定代码、VLM+运动学自动质检流水线、智能体数据飞轮与梯度一致性配比优化器全部未开源</b>。同时博客对三支柱均仅作框架级介绍，未给出逐项消融表（例如拿掉自动质检或改回均匀采样后，指数 0.0347 会掉回多少），因此外部研究者暂时无法独立复现“掰陡缩放曲线”的核心实验。</p></div>
+
+<h2 id="s4">4 真实家庭六大长程演示任务概览</h2>
+<p>博客 §4（<a href="https://www.spirit-ai.com/en/research/spirit-v1-8">官网视频页</a>）展示由同一联合微调模型（每类 100 条演示）在真实家庭中执行的六类长程移动操作任务，汇总其技能要点如下：</p>
+<div class="tablewrap"><table class="t-home">
+<caption>表 2 · 真实家庭六类长程演示概览（均为官方视频定性展示，无成功率数据）</caption>
+<thead><tr><th>任务类别</th><th>核心长程子技能链</th><th>难点要点</th></tr></thead>
+<tbody>
+<tr><td>Making coffee（制作咖啡）</td><td>移动靠近咖啡机 → 放杯/操作胶囊或按键 → 接取完成</td><td>精细按钮/开关操作与高度对准</td></tr>
+<tr><td>Charging a laptop（笔记本充电）</td><td>拾取电源插头 → 双臂协同理线 → 插入机身/插座接口</td><td>柔性线缆与亚厘米级插拔接触</td></tr>
+<tr><td>Getting a Coke from a crowded fridge</td><td>拉动重冰箱门 → 避障伸入拥挤货架抓取目标罐 → 关门</td><td>受限空间碰撞避让与铰链门协同</td></tr>
+<tr><td>Cleaning the dining table（清理餐桌）</td><td>分类拾取杂物/垃圾 → 归位餐具 → 擦拭台面</td><td>多物体序贯规划与表面接触控制</td></tr>
+<tr><td>Making a salad（制作沙拉）</td><td>多食材拾取/混合/装盘</td><td>易变形食材与双臂协作</td></tr>
+<tr><td>Cleaning the sofa（整理沙发）</td><td>移走散落物品 → 整理靠垫/织物归位</td><td>大尺度软体与全身移动覆盖</td></tr>
+</tbody></table></div>
+
+<h2 id="code">5 源码与双检查点架构实测（commit <code>7eeaa12</code> + Apache-2.0 HF 权重）</h2>
+<p>官方博客对模型网络结构保持了惊人的克制，但 Apache-2.0 发布的双份 HF 权重与 MIT 许可的 <code>Spirit-AI-Tech/spirit-v1.8</code> 代码库（<code>model/modeling_spirit.py</code> 723 行、<code>model/packed_training.py</code> 101 行、<code>model/processing.py</code> 103 行、<code>training/</code> 与 <code>frankarobot/processing.py</code> 124 行）把一切工程细节毫无保留地亮了出来。</p>
+
+<div class="viz" id="w-arch">
+<div class="viz-head">
+  <p class="cap">交互图 · Spirit v1.8 后 18 层门控 MoT 架构与 Moz1 / Franka 双检查点对照</p>
+  <p class="subcap">100% 核自 MIT 源码 7eeaa12 与两份 HF config.json（点击任意模块看行号与维度）</p>
+</div>
+<div class="ctl">
+  <div class="seg" id="seg-arch" role="group" aria-label="检查点切换">
+    <button type="button" data-v="moz1" aria-pressed="true">Spirit-v1.8-Moz1（基础检查点）</button>
+    <button type="button" data-v="franka" aria-pressed="false">Spirit-v1.8-Franka（跨本体微调）</button>
+  </div>
+</div>
+<div class="viz-stage">
+  <svg id="svg-arch" role="img" aria-label="Spirit v1.8 架构交互图"></svg>
+</div>
+<div class="arch-detail" id="arch-detail"></div>
+<p class="readout" id="ro-arch"></p>
+</div>
+
+<h3>5.1 精确 5.322B 参数拆分与源码还原数学公式</h3>
+<div class="tablewrap"><table class="t-arch">
+<caption>表 3 · Spirit v1.8 精确参数拆分（与两份 HF safetensors 总数 5,321,724,056 逐个核对一致）</caption>
+<thead><tr><th>组件</th><th>源码模块 / 配置规格</th><th class="num">层数</th><th class="num">精确参数量</th><th class="num">占比</th></tr></thead>
+<tbody>
+<tr><td>Qwen3-VL 视觉塔</td><td>ViT-1024 + 2×2 Merger + 3 组 DeepStack Merger（第 5/11/17 层）</td><td class="num">24</td><td class="num">804,341,880 (0.804B)</td><td class="num">15.1%</td></tr>
+<tr><td>Qwen3-4B 语言骨干</td><td><code>H=2560, I=9728, 32Q/8KV × 128</code>, 词表 151,936（共享嵌入）</td><td class="num">36</td><td class="num">4,022,468,096 (4.022B)</td><td class="num">75.6%</td></tr>
+<tr><td>MoT 动作专家（后半段）</td><td><b>仅挂 L18–L35</b>；每层 27.30M（门控注意 10.52M + 双 AdaRMS 4.20M + SwiGLU 12.58M）+ 终层 AdaRMS + 时间/状态/动作投影</td><td class="num">18</td><td class="num">494,914,080 (0.495B)</td><td class="num">9.3%</td></tr>
+<tr class="hl"><td><b>HF Safetensors 总计</b></td><td><code>Spirit-v1.8-Moz1</code> 与 <code>Spirit-v1.8-Franka</code> 参数量完全相等（BF16）</td><td class="num"><b>36+18</b></td><td class="num"><b>5,321,724,056 (5.322B)</b></td><td class="num"><b>100.0%</b></td></tr>
+</tbody></table></div>
+
+<p>对照 <code>model/modeling_spirit.py</code>（L179–335、L690–723）、<code>training/dataset.py</code>（L30–47）与 <code>training/distributed.py</code>（L105–114），将博客未给出的四组核心公式还原如下：</p>
+
+<div class="eq">
+<p class="eq-cap">源码式 (A) · Headwise-Gated MoT 动作专家注意力与 AdaRMSNorm（<code>modeling_spirit.py</code> L179–238）</p>
+\[\text{AdaRMS}(h, e_t) = \text{RMSNorm}(h)\odot(1 + \gamma(e_t)) + \beta(e_t), \qquad [q_{\text{raw}},\, g] = W_q^{\text{exp}} h_{\text{exp}} \in \mathbb{R}^{32\cdot 128 + 32}\]
+\[o_{\text{exp}} = W_o^{\text{exp}}\!\Big(\text{Attn}\big([q_{\text{vlm}}, q_{\text{raw}}],\, [k_{\text{vlm}}, k_{\text{exp}}],\, [v_{\text{vlm}}, v_{\text{exp}}]\big)_{\text{exp}} \odot \sigma(g)\Big)\]
+</div>
+
+<div class="eq">
+<p class="eq-cap">源码式 (B) · Beta(1.5, 1.0) 流匹配训练与 10 步欧拉填充维重噪推理（<code>modeling_spirit.py</code> L690–723）</p>
+\[t \sim 0.999\,\text{Beta}(1.5, 1.0) + 0.001, \qquad x_t = t\epsilon + (1-t)a, \qquad \mathcal{L}_{\text{FM}} = \mathbb{E}\!\left[\|v_\theta(x_t, t, c) - (\epsilon - a)\|_2^2\right]\]
+\[x_{t+\Delta t} = x_t + \Delta t \cdot v_\theta(x_t, t, c)\;\;(\Delta t = -0.1,\, t: 1\to 0), \qquad x_{t+\Delta t}[:, d_{\text{act}}{:}32] \leftarrow (t+\Delta t)\cdot \epsilon[:, d_{\text{act}}{:}32]\]
+</div>
+
+<div class="eq">
+<p class="eq-cap">源码式 (C) · 本体旋转系相对动作块与反线性学习率衰减（<code>dataset.py</code> L30–47 &amp; <code>distributed.py</code> L108–113）</p>
+\[T_{\Delta}[k] = T_{\text{state}}(t)^{-1} T_{\text{action}}(t+k), \qquad \eta_{\text{scale}}(s) = \frac{1}{1 + p(s)\cdot (\eta_{\min}^{-1} - 1)}\;\;(\text{decay phase } p\in[0,1])\]
+</div>
+
+<div class="note" id="n7"><span class="lab">读者注 7 · 源码藏着三个“博客一字未提”的高明工程设计</span><p>逐行审计 <code>modeling_spirit.py</code> 与 <code>packed_training.py</code> 发现三处极有含金量的架构巧思，官方博客却完全没写：(1) <b>后半段半深度挂载（<code>qwen3_expert_layer_mapping_mode="last"</code>）</b>：动作专家只挂在 Qwen3-4B 的第 18–35 层（18 层、0.495B），跳过前 18 层，比全 36 层 MoT 省去一半专家参数与算力，同时让 VLM 先完成高层图文语义整合再对接动作流；(2) <b>逐头标量门控（Headwise Gated Attention）</b>：<code>ExpertLayer</code> 的 <code>q_proj</code> 多输出 32 个标量，通过 <code>sigmoid(gate)</code> 逐头门控联合注意力输出（与 Qwen3-Next / NeurIPS 2025 Gated Attention 思路同脉，可抑制注意力汇聚 attention sink）；(3) <b>推理每步强制重噪未用填充维（L722）</b>：有效动作仅 20 维但张量零填充至 32 维，欧拉积分每走一步都把 <code>[20:32]</code> 强制重置为 <code>noise * time</code>，防止未受损失监督的填充维度在 10 步迭代中漂移污染联合注意力！此外 <code>packed_training.py</code> 用 <b>Liger-Kernel</b> 替换 Qwen3-VL 的 RMSNorm/SwiGLU/RoPE，并用变长 FlashAttention-2 分两段精确实现非对称块掩码。</p></div>
+
+<h3 id="code-diff">5.2 Moz1 与 Franka 两份 HF 检查点逐项配置差异</h3>
+<p>用 <code>diff</code> 逐键对比 Hugging Face 上两份 Apache-2.0 权重的 <code>config.json</code> 并对照 <code>frankarobot/processing.py</code>，发现两份模型虽然共享完全相同的 5.322B 权重拓扑，运行契约却有九处实质分歧：</p>
+
+<div class="tablewrap"><table class="t-diff">
+<caption>表 4 · Spirit-v1.8-Moz1 vs Spirit-v1.8-Franka 配置与预处理逐项对照</caption>
+<thead><tr><th>配置维度</th><th>Spirit-v1.8-Moz1（基础检查点）</th><th>Spirit-v1.8-Franka（跨本体微调检查点）</th></tr></thead>
+<tbody>
+<tr><td><code>chunk_size</code> / <code>n_action_steps</code></td><td class="num"><b>60</b>（30 Hz 约 2.0 s）</td><td class="num"><b>16</b>（15 Hz 约 1.07 s）</td></tr>
+<tr><td><code>use_state</code>（连续状态后缀 token）</td><td><b><code>true</code></b>（文本 256 档 + 连续 token 双编码）</td><td><b><code>false</code></b>（仅靠 VLM 文本 <code>State:</code> 通道！）</td></tr>
+<tr><td>状态掩码 <code>state_mask_config</code></td><td><code>mask_z=true</code> → 掩双臂 Z 轴 <code>[2, 9]</code></td><td><code>mask_xyz_embedding=true</code> → 掩双臂 XYZ <code>[0,1,2,7,8,9]</code></td></tr>
+<tr><td><code>delta_space</code>（增量空间）</td><td><code>"global"</code>（全局坐标增量）</td><td><code>"rotary"</code>（本体旋转系相对增量）</td></tr>
+<tr><td>头部相机 <code>cam_high</code> 分辨率</td><td><b>360 × 480</b> + 俯仰校正（ROI <code>[390,214,890,979]</code>）</td><td><b>240 × 320</b>，关闭俯仰校正</td></tr>
+<tr><td>RoPE 位置编码精度</td><td>FP32（<code>use_fp32_rope_in_expert=true</code>）</td><td>BF16</td></tr>
+<tr><td>微调学习率（VLM / Expert）</td><td><code>2.5e-6</code> / <code>5e-5</code>（<b>20× 差</b>）</td><td><code>2.5e-5</code> / <code>2.5e-4</code>（<b>10× 差</b>，开 <code>vlm_use_sac</code>）</td></tr>
+<tr><td>单臂到 20 维映射（<code>frankarobot/</code>）</td><td>原生 20 维全身（左 7 + 右 7 + 躯干头 6）</td><td>BASE <code>rot_z(-90°)</code> + TCP <code>rot_y(180°)</code> → 槽 0–6；<b>槽 7–13 填 X 轴镜像假右臂</b>（<code>-x,y,z,rot,0.12</code>）；夹爪按 0.5 二值化</td></tr>
+</tbody></table></div>
+
+<div class="note" id="n8"><span class="lab">读者注 8 · 双通道状态编码与 Franka“镜像假右臂 + 无 XYZ 纯文本状态”</span><p>表 4 揭示了两项极为反直觉的实战技巧：(1) 在 Moz1 上，本体状态被<b>同时注入两条路径</b>——经 1%/99% 分位 MinMax 归一并掩掉 Z 轴后，既离散化为 256 档整数写进 VLM 文本提示 <code>State: ...;</code>，又经过 <code>state_proj(32→1024)</code> 作为连续 token 拼在专家后缀；(2) 到了 Franka 微调检查点，团队干脆关闭连续状态 token（<code>use_state=false</code>）并掩掉全部 XYZ 坐标，只让模型通过 VLM 文本槽读取相对姿态与夹爪，而且 <code>frankarobot/processing.py</code> L92–101 并没有给空置的右臂槽 7–13 填零，而是填入了<b>左臂沿 X 轴对称的镜像假右臂与完全张开夹爪（0.12）</b>——显然是为了让单臂输入贴合 Moz1 双臂预训练时的对称先验分布！这说明跨本体迁移成功背后有大量精巧的坐标系与分布对齐工程，并非“零改动直出”。</p></div>
+
+<div class="note" id="n9"><span class="lab">读者注 9 · 不截断 VLM 梯度 + 10–20× 分层学习率与反线性衰减</span><p>与许多冻结 VLM 或加 stop-gradient 的 VLA 不同，两份配置中 <code>detach_vlm_for_action</code> 均为 <b><code>false</code></b>，流匹配损失直接反传穿过全部 36 层 Qwen3-VL；为了防止破坏预训练语义表征，团队用 <b>10×（Franka）至 20×（Moz1）的分层学习率</b>温和微调 VLM 骨干（<code>training/distributed.py</code> L82–104），并采用了线性 warmup + <b>反线性衰减</b>（\(1/(1 + p(\eta_{\min}^{-1}-1))\)，而非余弦退火），且在 FSDP2 下把第 18–35 层的 VLM 层与其配对 <code>ExpertLayer</code> 绑定为联合分片单元（<code>_joint_shard_modules</code>），支持 2 级前向/反向预取与严格确定性模式（<code>FLASH_ATTENTION_DETERMINISTIC=1</code>）。</p></div>
+
+<h3 id="code-gap">5.3 开源边界与 <code>config.json</code> 暴露的未开源预训练线索</h3>
+<p>核查两份 HF <code>config.json</code> 与 <code>training/config/*.json</code> 中的非活跃字段，还能看到 Spirit AI 内部预训练体系留下的清晰指纹：</p>
+<ul>
+<li><b>多模态联合预训练配方（未开源）：</b><code>type: "spirit_qwen_dit_mot_cotrain"</code>、<code>mm_loss_weight: 1.0</code>、<code>rb_loss_weight: 10.0</code> 说明内部预训练将通用多模态语言损失与机器人流匹配损失按 <b>1:10</b> 联合训练；但开源仓库仅含纯机器人微调（<code>train.py</code>），不含多模态 VQA/Caption 联合训练环。</li>
+<li><b>FAST 离散动作头已在 v1.8 退役：</b>配置仍保留 <code>enable_action_token: false</code> 与 <code>fast_vocab_size: 2048</code>，表明早期版本（或 v1.5）曾并行测试 FAST 离散动作 token，而 v1.8 最终只保留连续流匹配路径。</li>
+<li><b>权重命名的 OpenPi/LeRobot 血统：</b><code>modeling_spirit.py</code> L461–485 显式兼容 <code>model.paligemma_with_expert.qwen...</code> 前缀的 checkpoint 键名，数据集读取器原生要求 LeRobot v2.1 格式（<code>codebase_version == "v2.1"</code>）。</li>
+<li><b>微调示例配置占位符未清理：</b><code>training/config/spirit-v1.8-moz1.json</code> 与 <code>spirit-v1.8-franka.json</code> 均指向同一个内部路径占位符 <code>"data/PreTrainingFt_Pull"</code> 且复用 Moz1 采样权重配置（README L160 已注明仅作结构示例，用户须自行替换数据集路径）。</li>
+</ul>
+
+<div class="note" id="n10"><span class="lab">读者注 10 · 开源质量扎实但仅覆盖“下游微调与推理”，核心壁垒仍在闭源侧</span><p>客观评价开源仓 <code>7eeaa12</code>：代码极其干净精炼（全仓核心 Python 文件不足 1,600 行，无冗余封装），MIT 许可 + Apache-2.0 双权重在商业与学术上都非常友好，包含完整 Liger-Kernel + 变长 FlashAttention-2 + FSDP2 联合分片与 Franka 实机服务端/客户端代码。但必须明确其边界：<b>研究博客主打的全部核心壁垒——10 万小时语料、uDAS 硬件、95% 自动质检管线、智能体飞轮、梯度一致性配比优化与 1:10 多模态联合预训练代码——均不在开源仓库中</b>。</p></div>
+
+<div class="note" id="n11"><span class="lab">读者注 11 · 可确认的与待验证的总表</span><p><b>可确认：</b>(1) 缩放指数比 0.0347/0.0278 = 1.2482（+24.8%）、10× 数据等价于 17.71×（≈18×）及 500h/5k/2.2M 锚点内部算术自洽；(2) Moz1 零样本 970 回合下的 40.4% vs 16.0% / 12.0% 在 95% Wilson CI 下统计优势极显著；(3) 开源权重精确 5,321,724,056 参数（4.022B LLM + 0.804B ViT + 0.495B 后 18 层门控 MoT 专家）、Beta(1.5,1) 10 步流匹配、填充维每步重噪、Moz1 双状态编码与 Franka 镜像假右臂全部经源码与 HF API 逐行核实，且代码与权重分别采用宽松的 MIT 与 Apache-2.0 许可。<b>待验证：</b>(1) 尚无正式技术报告 / arXiv 论文，缺逐场景明细表、三支柱消融实验与 Spirit v1.5 真机对照；(2) 2.2M 小时估算属 440× 极端外推，且离线 MSE 与真机闭环成功率间缺少量化映射；(3) Moz1 等量遥操适配无法消除自有本体 10 万小时预训练分布优势；(4) Franka 24 任务基线未具名并缺微调预算明细；(5) 真实家庭 6 项长程任务尚未公布定量成功率与介入率。</p></div>
+
+<h2 id="notes">读者注汇总</h2>
+<ol class="notes">
+<li><a href="#n1">幂律算术复算与 2.2M 小时 440× 外推风险</a>：17.71× 精确自洽，但极小指数 0.0278 使等效小时对斜率/截距呈 36 次方级放大。</li>
+<li><a href="#n2">离线动作 MSE 不等于闭环成功率，且无 v1.5 真机对照</a>：未公布原始 MSE 表，且架构与数据同时变化无单变量消融。</li>
+<li><a href="#n3">Moz1 970 回合统计效力与原生本体暴露不对称</a>：Wilson CI 极窄（±3.0%），但等量适配无法抵消 10 万小时原生本体预训练优势。</li>
+<li><a href="#n4">Franka 跨本体口径与独立微调检查点</a>：博客未具名次优开源基线与适配预算，HF 公开的是架构合约大改的独立微调权重。</li>
+<li><a href="#n5">真实家庭 6 项长程任务全为定性视频</a>：无尝试次数、成功率、人工介入率或平均耗时统计。</li>
+<li><a href="#n6">数据引擎三支柱未开源且缺消融</a>：uDAS、95% 自动质检、数据飞轮与混合配比优化器均闭源，无法拆分各自对斜率的贡献。</li>
+<li><a href="#n7">源码藏着的三大未写架构创新</a>：仅后 18 层挂载（L18–35）、Headwise 32 头标量 Sigmoid 门控、推理每步重噪填充维 <code>[20:32]</code>。</li>
+<li><a href="#n8">双通道状态编码与 Franka 镜像假右臂</a>：Moz1 文本+连续双编；Franka 关连续状态、掩全 XYZ，并用左臂镜像填充空置右臂槽位。</li>
+<li><a href="#n9">无 stop-gradient + 10–20× 分层学习率与反线性衰减</a>：流匹配梯度直穿 36 层 VLM，FSDP2 联合分片与确定性训练模式完整。</li>
+<li><a href="#n10">开源边界与 <code>config.json</code> 暴露的预训练指纹</a>：<code>mm_loss:rb_loss = 1:10</code>、FAST 2048 退役、<code>paligemma_with_expert</code> 血统与 <code>PreTrainingFt_Pull</code> 占位符。</li>
+<li><a href="#n11">可确认的与待验证的总表</a>：总结数值/源码核实项与待技术报告补齐的消融/基线明细清单。</li>
+</ol>
+
+<h2 id="links">链接表</h2>
+<p>外部链接于 2026-12-09 核验 HTTP 200 可达。</p>
+<div class="tablewrap"><table class="t-links">
+<thead><tr><th>名称</th><th>说明</th><th>主页 / 仓库</th><th>权重 / 许可</th></tr></thead>
+<tbody>
+<tr><td>Spirit v1.8 研究博客</td><td>本文一级来源（© 2026 SPIRIT AI，无 arXiv 论文）</td><td><a href="https://www.spirit-ai.com/en/research/spirit-v1-8">spirit-ai.com/en/research/spirit-v1-8</a></td><td>版权保留（本页未嵌图）</td></tr>
+<tr><td>Spirit-AI-Tech/spirit-v1.8</td><td>官方开源微调、推理与 Franka 部署代码（核至 <code>7eeaa12</code>）</td><td><a href="https://github.com/Spirit-AI-Tech/spirit-v1.8">GitHub 仓库</a></td><td>MIT License</td></tr>
+<tr><td>Spirit-v1.8-Moz1</td><td>双臂全身基础检查点（5.322B，chunk=60，use_state=true）</td><td><a href="https://huggingface.co/Spirit-AI-robotics/Spirit-v1.8-Moz1">Hugging Face</a></td><td>Apache-2.0</td></tr>
+<tr><td>Spirit-v1.8-Franka</td><td>Franka 单臂微调检查点（5.322B，chunk=16，use_state=false）</td><td><a href="https://huggingface.co/Spirit-AI-robotics/Spirit-v1.8-Franka">Hugging Face</a></td><td>Apache-2.0</td></tr>
+<tr><td>站内 VLA 对照页</td><td>统一自回归、动作专家与世界-动作模型对照</td><td><a href="sagevla-a2.html">SageVLA-A2</a> · <a href="wall-oss-05.html">Wall-OSS-0.5</a> · <a href="gr00t2.html">GR00T 2</a> · <a href="vla-design-space.html">VLA 设计空间</a></td><td>–</td></tr>
+</tbody></table></div>
+
+<footer><p>本页为 Spirit AI《Spirit v1.8: Improve the Curve Before Scaling the Data》（2026-12-02，尚无 arXiv 论文）的中文精读与开源源码独立核查记录，非作者官方材料。因官方研究博客页脚声明 © 2026 SPIRIT AI，本页未嵌入任何官网图片或视频；全部三组交互图依据公开数字、MIT 许可源码（<a href="https://github.com/Spirit-AI-Tech/spirit-v1.8">Spirit-AI-Tech/spirit-v1.8</a> commit <code>7eeaa12</code>）及 Apache-2.0 HF 权重配置文件独立绘制。</p></footer>
+</div>
+<a class="totop" href="#toc">返回顶部</a>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] },
+  svg: { fontCache: 'global', mtextInheritFont: true },
+  options: { enableMenu: false }
+};
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
+<script src="spirit-v18/widgets.js" defer></script>
+</body>
+</html>

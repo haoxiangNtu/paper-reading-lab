@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nemotron-Cascade 2 论文精读 · Paper Reading Lab</title>
+<meta name="description" content="arXiv 2603.19220v2 Nemotron-Cascade 2 中文逐节精读：NVIDIA 31.6B（3.6B 激活）混合 Mamba-2 + MoE + GQA 模型，通过 554B token SFT、8 阶段 Cascade RL 与三内部教师多域在策略蒸馏（MOPD），在 IMO 2025（35/42）、IOI 2025（439.28）与 ICPC WF 2025（10/12）摘得金牌。含 5 张原图、三组交互图、式 (1)–(4)、全表 1–10 整理、HF config.json 架构核查及 12 条独立读者注。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+.t-sm{min-width:460px}.t-t1{min-width:660px}.t-t2{min-width:600px}.t-t6{min-width:740px}.t-sft{min-width:660px}.t-rl{min-width:720px}.t-arch{min-width:640px}.t-links{min-width:640px}.t-cmp{min-width:680px}
+.t-t1 td,.t-t1 th,.t-t6 td,.t-t6 th,.t-rl td,.t-rl th,.t-sft td,.t-sft th{font-size:12.5px}
+.arch-detail{margin-top:10px;padding:10px 13px;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:3px;background:var(--bg2);font-size:12.5px;line-height:1.65;color:var(--fg)}
+.arch-detail > div{margin:2px 0}
+td.num,th.num{text-align:right;font-family:var(--font-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.grp td{background:var(--bg2);font-weight:700;color:var(--fg);font-size:12px;letter-spacing:.02em}
+tr.hl td{background:rgba(15,118,110,0.08);font-weight:600}
+.authors{font-size:14.5px;color:var(--fg);margin:0 0 8px;line-height:1.7}
+.eq{margin:14px 0;padding:10px 14px;border-left:2px solid var(--line-strong);background:var(--bg2);overflow-x:auto}
+.eq .eq-cap{font-family:var(--font-mono);font-size:11.5px;color:var(--muted);margin:0 0 4px}
+details.tbl{margin:12px 0}
+details.tbl summary{cursor:pointer;font-size:14px;color:var(--accent);font-weight:500}
+details.tbl > *:not(summary){margin-top:8px}
+
+.viz-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 14px;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+.viz .cap{margin:0}
+.viz .subcap{font-family:var(--font-mono);font-size:11.5px;color:var(--muted);margin:0}
+.viz-stage{position:relative;margin:8px 0 4px}
+.viz svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.viz-grid{stroke:var(--line);stroke-width:1;opacity:.85}
+.viz-tick{fill:var(--muted);font:11.5px var(--font-mono)}
+.viz-lab{fill:var(--fg);font:12px var(--font-body);font-weight:600}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:13px;color:var(--muted);margin:8px 0}
+.ctl[hidden],.ctl [hidden]{display:none}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line-strong);border-radius:3px;overflow:hidden}
+.seg button{background:none;border:0;border-right:1px solid var(--line);color:var(--muted);font:inherit;font-size:12.5px;padding:3px 11px;cursor:pointer;transition:background .15s ease,color .15s ease}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--bg2);color:var(--fg);font-weight:600}
+.readout{font-family:var(--font-mono);font-size:12px;color:var(--muted);margin:8px 0 0;max-width:none;line-height:1.65}
+.viz-tip{position:absolute;z-index:20;pointer-events:none;background:var(--surface);border:1px solid var(--line-strong);border-radius:3px;padding:8px 11px;min-width:210px;max-width:350px;box-shadow:var(--shadow);font-size:12px;line-height:1.55;color:var(--fg)}
+.viz-tip .tip-title{font-weight:600;display:flex;align-items:center;gap:6px;margin-bottom:2px}
+.viz-tip .tip-title i{display:inline-block;width:9px;height:9px;border-radius:1.5px;flex:none}
+.viz-tip .tip-val{font-family:var(--font-mono);font-size:12px}
+.viz-tip .tip-sub{font-size:11px;color:var(--muted);margin-top:1px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><a class="brand" href="../index.html">Paper Reading Lab</a>
+<nav><a href="../index.html#list">论文列表</a><a href="rl-families.html">RL 算法族</a><a href="cosmos-reason1.html">Cosmos-Reason1</a><a href="https://github.com/haoxiangNtu/paper-reading-lab">GitHub</a></nav></header>
+
+<p class="eyebrow">arXiv 2603.19220v2 · cs.CL · 2026-03-22 · NVIDIA · CC BY 4.0（见许可注） · 论文精读</p>
+<h1>Nemotron-Cascade 2：用八阶段级联强化学习与多域在策略蒸馏，把 30B-A3B 混合架构推上 IMO / IOI / ICPC 金牌线</h1>
+<p class="orig">Nemotron-Cascade 2: Post-Training LLMs with Cascade RL and Multi-Domain On-Policy Distillation</p>
+<p class="authors">Zhuolin Yang*、Zihan Liu*、Yang Chen*、Wenliang Dai*、Boxin Wang*、Sheng-Chieh Lin、Chankyu Lee、Yangyi Chen、Dongfu Jiang、Jiafan He‡（IMO 2015 金牌、UCLA，评审 IMO 2025 证明）、Renjie Pi、Grace Lam、Nayeon Lee、Alexander Bukharin、Mohammad Shoeybi、Bryan Catanzaro、Wei Ping*†（NVIDIA，通讯作者）。</p>
+<div class="meta"><a href="https://arxiv.org/abs/2603.19220">arXiv 摘要</a><a href="https://arxiv.org/pdf/2603.19220">PDF v2（63 页）</a><a href="https://huggingface.co/nvidia/Nemotron-Cascade-2-30B-A3B">HF 权重</a><a href="https://huggingface.co/collections/nvidia/nemotron-cascade-2">HF 合集</a><a href="https://huggingface.co/datasets/nvidia/Nemotron-Cascade-2-SFT-Data">SFT 数据</a><a href="https://huggingface.co/datasets/nvidia/Nemotron-Cascade-2-RL-data">RL 数据</a></div>
+
+<div class="callout">
+<p><b>许可冲突说明与原图处理。</b>论文在 arXiv 元数据登记为 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>，但 PDF 第 1 页页脚印有 <code>© 2026 NVIDIA. All rights reserved.</code>，存在典型机构模板与 arXiv 开放许可冲突（与本站 <a href="sonic.html">SONIC</a>、<a href="graspgen.html">GraspGen</a> 同类）。本页依据 arXiv 登记的 CC BY 4.0 裁切全篇仅有的 5 张插图（首页总览图与图 1–4，270 dpi 仅作裁切缩放）并保留原作者署名；公开权重使用 <b>NVIDIA Open Model License</b>，本页仅核对 HF <code>config.json</code> 键名、safetensors 参数总量与模型卡说明，不摘抄其源码。</p>
+<p><b>阅读范围。</b>对照 arXiv:2603.19220v2（2026-03-22，正文第 1–18 页 + 附录 A–E 至第 63 页）及 Hugging Face 权重卡片（含 2026-07-09 vLLM 解析器更新）整理。式 (1)–(4) 与表 1–10 数字照录原文，“读者注”为独立算术复算、跨节一致性核查与评测口径审视。</p>
+</div>
+
+<nav class="toc" id="toc" aria-label="目录">
+<a href="#tldr">摘要与速览</a>
+<a href="#rel">站内对照</a>
+<a href="#s1">1 引言与总览</a>
+<a href="#s2">2 主结果与金牌明细</a>
+<a href="#w-bench">交互 · 表 1 强弱剖面</a>
+<a href="#s3">3 监督微调 SFT</a>
+<a href="#s4">4 Cascade RL 框架</a>
+<a href="#w-pipe">交互 · 8 阶段管线与架构</a>
+<a href="#s4-4">4.4 MOPD 在策略蒸馏</a>
+<a href="#s5">5 数学定理证明</a>
+<a href="#s6">6 竞赛编程与 ELO</a>
+<a href="#w-tts">交互 · MOPD/IMO/CF</a>
+<a href="#s7">7 结论与展望</a>
+<a href="#app">附录 A–E 深度拆解</a>
+<a href="#hf">HF 配置与部署核查</a>
+<a href="#notes" class="rn">读者注汇总（12）</a>
+<a href="#links">链接表</a>
+</nav>
+
+<h2 id="tldr">摘要与速览</h2>
+<p><b>Nemotron-Cascade 2</b>（<code>Nemotron-Cascade-2-30B-A3B</code>）是 NVIDIA 继 Nemotron-Cascade 14B 之后的第二代级联强化学习后训练模型。它基于 <code>Nemotron-3-Nano-30B-A3B-Base</code>（52 层 Mamba-2 + MoE + GQA 混合架构，HF safetensors 精确总参数 <b>31.58B</b>、激活 <b>3.58B</b>），成为继 671B-A37B 的 DeepSeek-V3.2-Speciale 之后，<b>第二个在 IMO 2025（35/42）、IOI 2025（439.28/600）与 ICPC World Finals 2025（10/12，#4）全部达到金牌线的开源权重模型</b>，总参数量小约 20 倍：</p>
+<ul>
+<li><b>重度前沿蒸馏的单阶段 256K SFT（§3）：</b>将约 2,660 万条跨 12 个领域的数据打包至 256K 序列、单阶段训练 33,000 步（约 <b>553.6B token</b>），响应由 DeepSeek-V3.2 / V3.2-Speciale、GPT-OSS-120B、Qwen3-235B 与 Qwen3-Coder-480B 等强教师生成，直接给底座打好竞赛数学、代码与多轮工具调用地基。</li>
+<li><b>八阶段级联 RL + 三内部教师 MOPD（§4）：</b>在 SFT 后按 <code>IF-RL → Multi-domain RL → MOPD → RLHF → Long-context RL → Code RL → Agentless SWE RL → Execution-based Agentic SWE RL</code> 依次推进。最关键的新组件是插在中间的 <b>Multi-Domain On-Policy Distillation（MOPD）</b>：以学生自采样轨迹对三个内部领域教师（SFT 数学、RLHF 分支、IF+MD 检查点）做逐 token 逆向 KL 稠密蒸馏，仅 <b>52 步</b>即在 ArenaHard v2 上压过 160 步 RLHF（Hard Prompt 85.5 vs 80.7），同步挽回前序 RL 带来的数学与对齐退化。</li>
+<li><b>极其鲜明的强弱分化剖面（§2 / 表 1）：</b>在数学（AIME25 92.4 / 98.6 TIR、HMMT 94.6）、竞赛编程（LCB v6 87.2 / 88.4、Codeforces ELO 2320 / 2345 TIR）、通用对齐（ArenaHard v2 83.5、IFBench 82.9）与 NIAH@1M（99.0）上大幅领先同体量 Qwen3.5-35B-A3B 甚至 4 倍大的 Nemotron-3-Super-120B；但在全部知识 STEM（GPQA-D 76.1 vs 84.2、MMLU-Redux 86.3 vs 93.3）、长文推理（AA-LCR 39.1 vs 58.5、LongBench v2 40.3 vs 59.0）、多语言与智能体任务（SWE Verified 50.2 vs 69.2、τ²-Bench 58.9 vs 81.2、Terminal Bench 2.0 21.1 vs 40.5）上明显落后 Qwen3.5-35B-A3B。</li>
+<li><b>本页独立核查出的关键细节：</b>(1) 正文式 (1) GRPO 漏写 \(\log \pi_\theta\)；(2) 正文与附录表 8/9 存在四处明确超参冲突（MOPD 学习率 2e-6 vs 3e-6、RLHF 步数 30 vs 25 及 RLHF/Long-ctx 是否开启 overlong filtering）；(3) 表 4 显示 Agentless RL 后 SWE Verified 已达 50.8%，而表 1 终版模型反而降至 50.2%；(4) 三块竞赛金牌依赖极高测试时采样预算（IMO 128 证明 × 64 验证 × 8 轮且 P2 为 LLM 判分；IOI 2,000 次采样；ICPC 1,000 次采样）；(5) 附录 A 披露了 HLE 加 <code>\boxed{}</code>（+6–7 分）与 τ²-Bench 保留前轮思考（+3–5 分）等评测提示词细节。</li>
+</ul>
+
+<h2 id="rel">站内相关工作对照</h2>
+<div class="tablewrap"><table class="t-cmp">
+<thead><tr><th>站内页面</th><th>核心定位与底座</th><th>后训练 / RL 范式</th><th>与 Nemotron-Cascade 2 的关联与差异</th></tr></thead>
+<tbody>
+<tr><td><b>Nemotron-Cascade 2（本页）</b></td><td>31.6B（3.6B 激活）Mamba-2 + MoE + GQA 通用推理模型</td><td>256K 单阶段 SFT → 8 阶段级联 GRPO + 3 教师逆向 KL 在策略蒸馏（MOPD）</td><td>以极致后训练工程压榨 3B 激活模型“智力密度”，专攻竞赛数学、编程与指令对齐。</td></tr>
+<tr><td><a href="rl-families.html">RL 算法族专题</a></td><td>PPO / GRPO / DAPO / CISPO / GSPO 原理拆解</td><td>序列级群体相对优势 vs token 级重要性采样裁剪</td><td>NC2 全程沿用无参考模型、无裁剪的 GRPO/GSPO 思路，并在 MOPD 引入截断重要性权重 \([0.5, 2.0]\) 处理训推引擎偏差。</td></tr>
+<tr><td><a href="cosmos-reason1.html">Cosmos-Reason1</a></td><td>NVIDIA 物理常识与具身推理 VLM（7B/56B）</td><td>DeepSeek-R1 蒸馏 SFT + 多选题规则 GRPO</td><td>同属 NVIDIA 团队的后训练路线：均以强外部教师做高质量推理 SFT，再用可验证奖励 GRPO 拉升上限。</td></tr>
+<tr><td><a href="robouniverse-10k.html">RoboUniverse-10K</a></td><td>Agentic Robotics 离线 SFT（Qwen3.6-35B-A3B）</td><td>仅用 0.79B token GPT-6 Astra 轨迹 SFT，尚未上在线 RLVR</td><td>展示“纯蒸馏 SFT vs 执行式 Agentic RL”的分水岭；NC2 在 OpenHands 沙盒内已实跑 256K/200 轮执行式 RLVR。</td></tr>
+</tbody></table></div>
+
+<h2 id="s1">1 引言与定位</h2>
+<p>在大语言模型后训练领域，单阶段大规模联合 RL 往往面临奖励尺度失衡、各领域长度分布冲突与灾难性遗忘（例如严苛的指令格式约束与人类对话偏好之间的拉扯）。NVIDIA 在 Nemotron-Cascade 1（14B）中提出按领域顺序推进的 <b>Cascade RL</b>；本文 <b>Nemotron-Cascade 2</b> 将这一范式扩展到更宽的推理、长上下文与软件工程智能体版图，并在级联中途引入 <b>Multi-Domain On-Policy Distillation（MOPD）</b> 作为能力整合与防退化锚点。</p>
+<p>原文首页用八张柱状图展示 Nemotron-Cascade-2-30B-A3B 在核心推理、对齐与 SWE 基准上与 Qwen3.5-35B-A3B、Qwen3.5-397B-A17B、Kimi-K2.5-1T、DeepSeek-Math-V2 及 Nemotron-3 系列模型的对比（图注未编号，本页称首页总览图）：</p>
+
+<figure>
+<img src="nemotron-cascade-2/teaser.webp" alt="Nemotron-Cascade 2 首页八项核心基准总览柱状图">
+<figcaption><b>首页总览图（原文第 1 页）。</b>八项代表性基准对照：LiveCodeBench v6（88.4 TIR）、LiveCodeBench Pro 25Q1 Med（45.2 TIR）、HMMT Feb25（94.6）、IMO ProofBench（72.9）、SWE Verified（50.2）、HLE（17.7）、IFBench（82.9）与 ArenaHard v2（83.5）。原图版权归 Zhuolin Yang 等（NVIDIA），arXiv 登记 CC BY 4.0（PDF 页脚含保留声明，见注 1），只做了裁切缩放，<a href="https://arxiv.org/pdf/2603.19220#page=1">看原图 ↗</a></figcaption>
+</figure>
+
+<div class="note" id="n1"><span class="lab">读者注 1 · 许可声明冲突与 PDF 草稿残留</span><p>核查原文 PDF 与 arXiv 元数据发现三处编校细节：(1) <b>许可冲突</b>：arXiv 提交页登记为 CC BY 4.0，但 PDF 首页页脚仍保留 NVIDIA 内部 LaTeX 模板的 <code>© 2026 NVIDIA. All rights reserved.</code>；(2) <b>PDF 隐藏文本层草稿痕迹</b>：首页总览图右侧 ArenaHard v2 柱图视觉渲染清晰无误（83.5 / 65.4 / 83.9），但用 <code>pdftotext</code> 提取底层矢量文本时，65.4 后面仍残留一个被遮挡的 <code>TODO</code>；(3) <b>图 2 与正文拼写失误</b>：第 10 页图 2 方框内把 Distillation 拼成了 <code>Multi-domain On-policy Distiilation</code>（双 i），且 PDF 裁剪框外保留了浏览器打印页眉 <code>3/19/26, 2:01 AM ... file:///C:/Users/boxinw/Downloads/cascade2.drawio.html</code>；§4.8.1 把 <code>GPT-OSS-120B</code> 误拼为 <code>GPTOOS-120B</code>；§7 致谢重复列出两次 <code>Olivier Delalleau</code>。另外首页柱图用的是 TIR 括号值（如 LCB v6 88.4、LCB Pro 25Q1 Med 45.2），阅读时需与表 1 非 TIR 分数区分。</p></div>
+
+<h2 id="s2">2 核心结果与三项竞赛金牌明细</h2>
+<p>表 1 汇总了 Nemotron-Cascade-2-30B-A3B 与三个核心对照模型——同底座的 <code>Nemotron-3-Nano-30B-A3B</code>、4 倍大参数同系列的 <code>Nemotron-3-Super-120B-A12B</code>，以及 2026 年 2 月发布的同级最强开源对照 <code>Qwen3.5-35B-A3B</code>——在 7 大类、28 项指标上的完整成绩。</p>
+
+<div class="tablewrap"><table class="t-t1">
+<caption>表 1 · 主评测结果（照录原文表 1；括号内 † 为开启工具集成推理 TIR，‡ 表示无官方数由作者按推荐配置复测）</caption>
+<thead><tr><th>基准（Benchmark）</th><th class="num">Nemotron-3-Nano<br>30B-A3B</th><th class="num">Nemotron-3-Super<br>120B-A12B</th><th class="num">Qwen3.5<br>35B-A3B</th><th class="num">Nemotron-Cascade-2<br>30B-A3B</th></tr></thead>
+<tbody>
+<tr class="grp"><td colspan="5">Math（数学推理与证明）</td></tr>
+<tr><td>IMO 2025</td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num"><b>35 pts</b></td></tr>
+<tr><td>IMO AnswerBench</td><td class="num">70.4‡</td><td class="num">77.2‡</td><td class="num">74.8‡</td><td class="num"><b>79.3</b></td></tr>
+<tr><td>IMO Proof Bench</td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num"><b>72.9</b></td></tr>
+<tr><td>AIME 2025</td><td class="num">89.1</td><td class="num">90.2</td><td class="num">91.9‡</td><td class="num"><b>92.4 (98.6)†</b></td></tr>
+<tr><td>AIME 2026</td><td class="num">89.9‡</td><td class="num">89.8‡</td><td class="num">91.1‡</td><td class="num">90.9 (<b>95.0</b>)†</td></tr>
+<tr><td>HMMT Feb25</td><td class="num">84.6‡</td><td class="num">93.7</td><td class="num">89.0</td><td class="num"><b>94.6</b></td></tr>
+<tr class="grp"><td colspan="5">Code Reasoning（竞赛编程与科学代码）</td></tr>
+<tr><td>IOI 2025</td><td class="num">–</td><td class="num">–</td><td class="num">348.6‡</td><td class="num"><b>439.28</b></td></tr>
+<tr><td>ICPC World Finals 2025</td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num"><b>10/12</b></td></tr>
+<tr><td>LiveCodeBench v6 (2408–2505)</td><td class="num">68.3</td><td class="num">78.7</td><td class="num">74.6</td><td class="num"><b>87.2 (88.4)†</b></td></tr>
+<tr><td>LiveCodeBenchPro 25Q2 (Easy)</td><td class="num">54.5‡</td><td class="num">81.7‡</td><td class="num">81.1‡</td><td class="num"><b>87.0 (89.3)†</b></td></tr>
+<tr><td>LiveCodeBenchPro 25Q2 (Med)</td><td class="num">3.50‡</td><td class="num">23.2‡</td><td class="num">17.8‡</td><td class="num"><b>27.6 (36.8)†</b></td></tr>
+<tr><td>SciCode</td><td class="num">33.3</td><td class="num"><b>42.1</b></td><td class="num">38.0</td><td class="num">36.4</td></tr>
+<tr class="grp"><td colspan="5">Knowledge &amp; STEM（知识与科学问答）</td></tr>
+<tr><td>MMLU-Redux</td><td class="num">–</td><td class="num">–</td><td class="num"><b>93.3</b></td><td class="num">86.3</td></tr>
+<tr><td>MMLU-Pro</td><td class="num">78.3</td><td class="num">83.7</td><td class="num"><b>85.3</b></td><td class="num">79.8</td></tr>
+<tr><td>GPQA-Diamond</td><td class="num">73.0</td><td class="num">79.2</td><td class="num"><b>84.2</b></td><td class="num">76.1</td></tr>
+<tr><td>HLE (no tool)</td><td class="num">10.6</td><td class="num">18.3</td><td class="num"><b>22.4</b></td><td class="num">17.7</td></tr>
+<tr class="grp"><td colspan="5">Alignment &amp; Instruction Following（人类对齐与指令遵循）</td></tr>
+<tr><td>ArenaHard v2 (Avg.)</td><td class="num">67.7</td><td class="num">–</td><td class="num">65.4‡</td><td class="num"><b>83.5</b></td></tr>
+<tr><td>&nbsp;&nbsp;– Hard Prompt</td><td class="num">72.1</td><td class="num">73.9</td><td class="num">64.5‡</td><td class="num"><b>88.2</b></td></tr>
+<tr><td>&nbsp;&nbsp;– Creative Writing</td><td class="num">63.2</td><td class="num">–</td><td class="num">66.3‡</td><td class="num"><b>78.7</b></td></tr>
+<tr><td>IFBench (prompt)</td><td class="num">71.5</td><td class="num">72.6</td><td class="num">70.2</td><td class="num"><b>82.9</b></td></tr>
+<tr><td>Scale AI Multi-Challenge</td><td class="num">38.5</td><td class="num">55.2</td><td class="num"><b>60.0</b></td><td class="num">45.3</td></tr>
+<tr class="grp"><td colspan="5">Long Context &amp; Context Learning（长上下文与上下文学习）</td></tr>
+<tr><td>AA-LCR</td><td class="num">35.9</td><td class="num">58.3</td><td class="num"><b>58.5</b></td><td class="num">39.1</td></tr>
+<tr><td>LongBench v2</td><td class="num">39.6</td><td class="num">–</td><td class="num"><b>59.0</b></td><td class="num">40.3</td></tr>
+<tr><td>NIAH@1M (RULER Subset)</td><td class="num">94.8</td><td class="num">98.3</td><td class="num">94.3‡</td><td class="num"><b>99.0</b></td></tr>
+<tr><td>CL-Bench</td><td class="num">12.0‡</td><td class="num">–</td><td class="num"><b>15.5‡</b></td><td class="num">12.2</td></tr>
+<tr class="grp"><td colspan="5">Agentic（工具调用、终端与软件工程智能体）</td></tr>
+<tr><td>BFCL v4</td><td class="num">53.8</td><td class="num">–</td><td class="num"><b>67.3</b></td><td class="num">52.9</td></tr>
+<tr><td>τ²-Bench</td><td class="num">49.0</td><td class="num">61.2</td><td class="num"><b>81.2</b></td><td class="num">58.9</td></tr>
+<tr><td>Terminal Bench 2.0</td><td class="num">8.5</td><td class="num">31.0</td><td class="num"><b>40.5</b></td><td class="num">21.1</td></tr>
+<tr><td>SWE Verified (OpenHands)</td><td class="num">38.8</td><td class="num">60.5</td><td class="num"><b>69.2</b></td><td class="num">50.2</td></tr>
+<tr class="grp"><td colspan="5">Multilingual（多语言能力）</td></tr>
+<tr><td>MMLU-ProX</td><td class="num">59.5</td><td class="num">79.4</td><td class="num"><b>81.0</b></td><td class="num">72.5</td></tr>
+<tr><td>WMT24++ (en → xx)</td><td class="num">86.2</td><td class="num">86.7</td><td class="num"><b>87.6‡</b></td><td class="num">84.1</td></tr>
+</tbody></table></div>
+
+<div class="tablewrap"><table class="t-t2">
+<caption>表 2 · 三项 2025 顶级国际学科竞赛逐题成绩（照录原文表 2；IMO P2 标 † 为 LLM 判分）</caption>
+<thead><tr><th>赛事</th><th class="num">P1</th><th class="num">P2</th><th class="num">P3</th><th class="num">P4</th><th class="num">P5</th><th class="num">P6</th><th class="num">总分</th><th>奖牌</th></tr></thead>
+<tbody>
+<tr><td><b>IMO 2025</b></td><td class="num">7</td><td class="num">7†</td><td class="num">7</td><td class="num">7</td><td class="num">7</td><td class="num">0</td><td class="num"><b>35 / 42</b></td><td>金牌（线 35）</td></tr>
+<tr><td><b>IOI 2025</b></td><td class="num">39</td><td class="num">88.53</td><td class="num">100</td><td class="num">100</td><td class="num">28.75</td><td class="num">83</td><td class="num"><b>439.28 / 600</b></td><td>金牌（≤2,000 次采样；5,000 次达 507.66）</td></tr>
+<tr><td><b>ICPC WF 2025</b></td><td colspan="6" style="font-family:var(--font-mono);font-size:12px">A:+ &nbsp; B:− &nbsp; C:+ &nbsp; D:+ &nbsp; E:+ &nbsp; F:+ &nbsp; G:− &nbsp; H:+ &nbsp; I:+ &nbsp; J:+ &nbsp; K:+ &nbsp; L:+</td><td class="num"><b>10 / 12</b></td><td>#4 金牌（≤1,000 次/题；8 题在 100 次内过）</td></tr>
+</tbody></table></div>
+
+<div class="viz" id="w-bench">
+<div class="viz-head">
+  <p class="cap">交互图 · 表 1 全 28 项基准强弱分化全景（悬停查看全部四模型数值）</p>
+  <p class="subcap">数据源：原文表 1（2026-03-22）</p>
+</div>
+<div class="ctl">
+  <div class="seg" id="seg-bench" role="group" aria-label="基准视图切换">
+    <button type="button" data-v="delta" aria-pressed="true">vs Qwen3.5 胜负差 Δ</button>
+    <button type="button" data-v="mc" aria-pressed="false">数学与竞赛编程</button>
+    <button type="button" data-v="al" aria-pressed="false">对齐 / 长文 / 多语言</button>
+    <button type="button" data-v="ka" aria-pressed="false">知识与智能体</button>
+  </div>
+</div>
+<div class="viz-stage" id="stage-bench">
+  <svg id="svg-bench" role="img" aria-label="表 1 基准对照交互图"></svg>
+  <div class="viz-tip" id="tip-bench" hidden></div>
+</div>
+<p class="readout" id="ro-bench"></p>
+</div>
+
+<div class="note" id="n2"><span class="lab">读者注 2 · 强弱高度偏科的本质：后训练推高推理上限，填不平预训练知识坑</span><p>切到交互图默认的“vs Qwen3.5 胜负差 Δ”视图，全模型能力剖面一目了然：在 25 项不含 TIR 与子项拆分的同口径对比里，Nemotron-Cascade 2 在 <b>9 项</b>领先——全部集中在 <b>ArenaHard v2 (+18.1)、IFBench (+12.7)、LiveCodeBench v6 (+12.6)、LCB Pro Med (+9.8)、HMMT (+5.6)、NIAH@1M (+4.7)</b> 等高结构化推理与指令对齐项；但在其余 <b>16 项</b>落后（除 AIME 2026 −0.2 与 SciCode −1.6 接近外，其余落差多达 3–22 个百分点）：全部知识 STEM（MMLU-Redux −7.0、GPQA-D −8.1、HLE −4.7）、全部长文推理（AA-LCR −19.4、LongBench v2 −18.7，与 NIAH@1M 99.0 形成鲜明反差）、多轮指令（Multi-Challenge −14.7）、全部多语言（MMLU-ProX −8.5、WMT24++ −3.5）和全部 Agentic（τ²-Bench −22.3、Terminal Bench 2.0 −19.4、SWE Verified −19.0、BFCL v4 −14.4）。甚至相对同底座的 Nemotron-3-Nano，WMT24++（84.1 vs 86.2）和 BFCL v4（52.9 vs 53.8）还微降。作者在 §2 末尾也坦诚指出，这反映出 <code>Nemotron-3-Nano-Base</code> 底座在知识密集预训练与多轮环境交互上的固有天花板。</p></div>
+
+<div class="note" id="n3"><span class="lab">读者注 3 · 三块金牌背后的测试时算力账单与 IMO P2 的 LLM 判分漏洞</span><p>表 2 的“IMO / IOI / ICPC 三金牌”容易被误读为单次前向推理（pass@1）实力，但仔细核对 §5–§6 与附录 A/E 后，三个关键前提必须并列：(1) <b>海量测试时计算</b>：IMO 2025 采用 DeepSeek-Math-V2 的生成-验证-修订框架，每题维护 <b>128 份证明 × 64 份验证</b>，迭代至多 8 轮，单次响应上限 256K token；IOI 2025 每题允许高达 <b>2,000 次</b>生成（5,000 次升至 507.66）并接收官方 OnlineJudge 实时子任务反馈；ICPC WF 2025 每题生成高达 <b>1,000 份</b>解并经初筛后提交官方评测（其中 8/12 在 100 次提交内通过）；(2) <b>IMO 2025 P2 未经人类专家独立核完</b>：表 2 脚注 † 明确说明，P2 因模型采用超长解析几何暴力坐标推导（附录 E 占了近 10 页），人类专家难以逐行核验中间代数步，改由 <b>LLM Grader（Proof Bench 提示词）给 7/7</b>。由于 IMO 2025 金牌线恰好是 35/42，若 P2 哪怕被扣 1 分便跌至银牌（34/42），这使得“35 分刚好踩线金牌”带有不可忽视的评审口径依赖；(3) 对照组中 Qwen3.5-35B 仅在 IOI 2025 给出了 348.6 分，IMO / ICPC 未作同预算测试时搜索对照。</p></div>
+
+<h2 id="s3">3 监督微调（SFT）：单阶段 256K 打包与 2,660 万条强教师蒸馏</h2>
+<p>§3.1 将 Nemotron-Cascade 1 的两阶段（先通用后推理）SFT 简化为<b>单阶段全混合 256K 打包训练</b>，理由是单阶段只需调一套配比、避免跨阶段遗忘，同时把所有推理、非推理、多轮工具调用和长上下文轨迹统一混排。聊天模板（图 1）也进行了重构：废弃 v1 的系统提示词开关 <code>/think</code> 与 <code>/no_think</code>，改为在助手回复开头用 <code>&lt;think&gt;\n</code> 表示思考模式、用紧邻的 <code>&lt;think&gt;&lt;/think&gt;</code> 表示非思考模式；所有可用工具以 XML 风格 <code>&lt;tools&gt;...&lt;/tools&gt;</code> 注入系统提示词，工具调用包在 <code>&lt;tool_call&gt;&lt;function=...&gt;</code> 内，而工具返回结果则直接作为 <code>user</code> 角色消息包在 <code>&lt;tool_response&gt;</code> 中（不另设独立 <code>tool</code> 角色）。</p>
+
+<figure>
+<img src="nemotron-cascade-2/fig1.webp" alt="Nemotron-Cascade 2 聊天模板与工具调用系统提示词">
+<figcaption><b>图 1（原文第 7 页）。</b>左：思考/非思考双模式模板（<code>&lt;think&gt;\n</code> vs <code>&lt;think&gt;&lt;/think&gt;</code>）；右：工具定义与 <code>&lt;tool_call&gt;</code> XML 调用格式。原图归 Zhuolin Yang 等（NVIDIA），arXiv CC BY 4.0，只做了裁切缩放，<a href="https://arxiv.org/pdf/2603.19220#page=7">看原图 ↗</a></figcaption>
+</figure>
+
+<p>训练超参（附录表 7）如下：序列打包长度 <b>256K</b>，全局批大小 <b>64</b>（每步 16,777,216 token），AdamW（\(\beta_1=0.9, \beta_2=0.98\)，weight decay 0.1），余弦学习率从 \(5\times 10^{-5}\) 退火至 \(5\times 10^{-6}\)（200 步 warmup），计划总步数 40,000，实测在 <b>33,000 步</b>（约 1.5 epoch，合计 \(33{,}000 \times 64 \times 262{,}144 \approx 553.6\text{B}\) token）取得综合最优。</p>
+
+<div class="tablewrap"><table class="t-sft">
+<caption>§3.2 SFT 十二大领域语料整理与教师来源核对（合计约 26.6M 样本）</caption>
+<thead><tr><th>领域小节</th><th>宣称样本量</th><th>核对分项 / 说明</th><th>主要生成教师模型</th></tr></thead>
+<tbody>
+<tr><td>3.2.1 数学（非证明）</td><td class="num">4.4M</td><td>1.8M Python 工具 + 1.9M 无工具 + 676K 生成筛选（1.9+0.676 ≈ 2.58M → 2.6M）</td><td>DeepSeek-V3.2 / V3.2-Speciale、GPT-OSS-120B</td></tr>
+<tr><td>3.2.1 数学证明</td><td class="num">816K</td><td>98K AOPS 题：证明生成 410K + 验证 400K（<b>实和 810K</b>，见注 4）</td><td>DeepSeek-V3.2-Speciale</td></tr>
+<tr><td>3.2.2 竞赛编程</td><td class="num">~4.0M</td><td>165K 题：3.5M Python + 540K C++（按单测过滤）</td><td>DeepSeek-V3.2-Speciale、GPT-OSS-120B</td></tr>
+<tr><td>3.2.3 科学问答</td><td class="num">1.76M</td><td>物理/化学/生物/工程多源题库</td><td>DeepSeek-V3.2 / Speciale、GPT-OSS-120B</td></tr>
+<tr><td>3.2.4 多轮工具调用</td><td class="num">~3.2M</td><td>单轮/多轮合成环境 + 开源代理交互</td><td>DeepSeek-V3.2、GPT-OSS-120B、Qwen3-235B</td></tr>
+<tr><td>3.2.5 通用对话</td><td class="num">1.72M + 372K?</td><td>思考开 1.72M；思考关宣称 372K，下句却写 <b>300K + 330K = 630K</b>（注 4）</td><td>DeepSeek-V3.2、DeepSeek-V3-0324、人工标注</td></tr>
+<tr><td>3.2.6 指令遵循</td><td class="num">~390K</td><td>单/多约束可验证提示（含思考开/关）</td><td>DeepSeek-V3.2、GPT-OSS-120B</td></tr>
+<tr><td>3.2.7 正式软件工程</td><td class="num">~1.5M</td><td>多仓库真实 Issue/PR 修复轨迹（Agentless + OpenHands）</td><td>Qwen3-Coder-480B、DeepSeek-V3.2、GPT-OSS-120B</td></tr>
+<tr><td>3.2.8 形式化数学 / 逻辑</td><td class="num">~600K</td><td>推理谜题、游戏、逻辑演绎与形式化校验</td><td>DeepSeek-V3.2 / Speciale</td></tr>
+<tr><td>3.2.9 长上下文</td><td class="num">~300K</td><td>跨 32K–256K 检索、多文档汇总与长文问答</td><td>Qwen3-235B-A22B、DeepSeek-V3.2</td></tr>
+<tr><td>3.2.10 终端与命令行代理</td><td class="num">490K</td><td>162K + 32K + 32K + 120K + 140K（<b>实和 486K</b>，注 4）</td><td>Qwen3-Coder-480B、GPT-OSS-120B、DeepSeek-V3.2</td></tr>
+<tr><td>3.2.11–12 多语言与安全</td><td class="num">~6.8M</td><td>多语种翻译/问答（以拉丁/欧亚语为主）与安全拒答</td><td>DeepSeek-V3.2、Qwen3-235B、Gretel 安全集</td></tr>
+</tbody></table></div>
+
+<div class="note" id="n4"><span class="lab">读者注 4 · SFT 的重度前沿教师蒸馏本质与三处算术不一致</span><p>必须清醒看到：Nemotron-Cascade 2 在 SFT 阶段就吞下了 <b>553.6B token</b>、高度依赖 <b>DeepSeek-V3.2-Speciale（671B）、Qwen3-Coder-480B、Qwen3-235B 与 GPT-OSS-120B</b> 四大前沿模型生成的思维链与代码轨迹；这也是为什么§4.4 中“数学教师”直接选用<b>初始 SFT 检查点</b>（无需单独再跑 Math RL，SFT 本身在 AIME25 上就已逼近 92 分！）。此外逐行加总 §3.2 样本数发现三处小矛盾：(a) §3.2.5 先写“collect 372K general chat samples for reasoning-off”，紧接下一句却写“300K human-annotated short answers + 330K generated by DeepSeek-V3-0324”（实和 <b>630K</b>，相差 258K）；(b) §3.2.1 数学证明生成 410K + 验证 400K = <b>810K</b>，正文汇总写 <code>816K</code>；(c) §3.2.10 终端代理五项子源 \(162+32+32+120+140 = 486\text{K}\)，正文汇总写 <code>490K</code>。</p></div>
+
+<h2 id="s4">4 级联强化学习（Cascade RL）与多域在策略蒸馏（MOPD）</h2>
+<p>§4.1 阐述级联顺序的经验法则：先用 <b>IF-RL</b> 夯实结构化与约束遵循先验，再把无明显冲突的 STEM 选择题、办公工具调用与结构化输出打包做 <b>Multi-domain RL</b>；随后以 <b>MOPD</b> 把三个内部领域教师的能力蒸馏回单一策略、抹平跨阶段退化；最后按“通用偏好 → 长文 → 竞赛代码 → 软件工程”的专精阶梯依次精修（图 2）。</p>
+
+<figure>
+<img src="nemotron-cascade-2/fig2.webp" alt="Nemotron-Cascade 2 八阶段训练管线流程图">
+<figcaption><b>图 2（原文第 10 页）。</b>SFT 后七个级联后训练阶段（其中 SWE RL 内部分为 Agentless 与执行式 Agentic 两段，合称八阶段）。注意中间方框原文拼作 “Distiilation”。原图归 Zhuolin Yang 等（NVIDIA），arXiv CC BY 4.0，只做了裁切缩放，<a href="https://arxiv.org/pdf/2603.19220#page=10">看原图 ↗</a></figcaption>
+</figure>
+
+<p>在算法层面，§4.1.2 沿用 Nemotron-Cascade 1 的无参考模型、严格在策略（每批只更新 1 次，无重要性比率裁剪）GRPO 目标，并按 token 总数归一化。原文式 (1) 排版如下（详见读者注 5 的缺失项核查）：</p>
+<div class="eq">
+<p class="eq-cap">式 (1) · 原文第 11 页 GRPO 代理目标（注意排版漏掉了策略对数概率项）</p>
+\[\mathcal{J}_{\text{GRPO}}(\theta) = \mathbb{E}_{q \sim \mathcal{D},\, \{o_i\}_{i=1}^{G} \sim \pi_{\theta}(\cdot \mid q)} \left[ \frac{1}{\sum_{i=1}^{G} |o_i|} \sum_{i=1}^{G} \sum_{t=1}^{|o_i|} \hat{A}_{i,t} \right] \quad \text{（原文漏印 } \log \pi_\theta(o_{i,t}\mid q, o_{i,&lt;t}) \text{）}\]
+</div>
+<p>其中组内标准化优势 \(\hat{A}_{i,t} = (R_i - \text{mean}(\{R_j\})) / \text{std}(\{R_j\})\) 广播给整条轨迹的每个输出 token。</p>
+
+<div class="viz" id="w-pipe">
+<div class="viz-head">
+  <p class="cap">交互图 · 8 阶段 Cascade RL + MOPD 管线 &amp; 52 层 Mamba-MoE 架构拆解</p>
+  <p class="subcap">数据源：原文 §3–§4、表 7–10 与 HF config.json</p>
+</div>
+<div class="ctl">
+  <div class="seg" id="seg-pipe" role="group" aria-label="视图切换">
+    <button type="button" data-v="pipe" aria-pressed="true">8 阶段训练管线（点击查超参与冲突）</button>
+    <button type="button" data-v="arch" aria-pressed="false">52 层混合 Mamba-MoE 拓扑（HF 实测）</button>
+  </div>
+</div>
+<div class="viz-stage">
+  <svg id="svg-pipe" role="img" aria-label="Nemotron-Cascade 2 管线与架构交互图"></svg>
+</div>
+<div class="arch-detail" id="pipe-detail"></div>
+<p class="readout" id="ro-pipe"></p>
+</div>
+
+<h3 id="s4-2">4.2 指令遵循 RL（IF-RL）与 4.3 多域联合 RL</h3>
+<ul>
+<li><b>IF-RL（§4.2）：</b>仅开思考模式，49K 最大长度，批 128 × 16 采样，180 步，关闭 overlong filtering。核心机制是<b>动态难度过滤</b>（在训练前或在线剔除通过率 &gt; 0.9 的简单样本），结合规则脚本与 LLM 裁判混合打分，显著抬高 IFBench（82.9）。</li>
+<li><b>Multi-domain RL（§4.3）：</b>作者先对多领域做两两迁移测试，筛选出互不冲突的三组数据同炉训练 70 步（49K，开启 overlong filtering）：<b>55% STEM 多选题</b>（可验证精确匹配）、<b>30% Workplace Assistant 工具调用</b>（多轮企业工具沙盒）与 <b>15% 结构化输出</b>（JSON/XML Schema 强校验）。</li>
+</ul>
+
+<h3 id="s4-4">4.4 多域在策略蒸馏（MOPD）：核心创新与数学推导</h3>
+<p>在完成 IF-RL 与 Multi-domain RL 后，模型在指令遵循和工具格式上大幅进步，但数学推理和开放对话风格有所回落。与其重跑昂贵的多轮 RL，§4.4 提出 <b>Multi-Domain On-Policy Distillation（MOPD）</b>：对每道训练题 \(x\)，先用当前推理引擎策略 \(\pi^{\text{inf}}(\cdot \mid x)\) 在策略采样学生回复 \(y\)，再根据题目所属领域选取对应的<b>内部最强教师检查点</b> \(\pi^{\text{domain}_i}\)——具体包括三个教师：<b>Math 教师 = 初始 SFT 检查点</b>（因为 554B SFT 已具备极强数学能力）、<b>RLHF 教师 = 从初始 SFT 单独跑出的一支 RLHF 检查点</b>、<b>Multi-domain 教师 = 刚训完的 IF-RL + Multi-domain RL 检查点</b>。</p>
+
+<div class="eq">
+<p class="eq-cap">式 (2)–(4) · MOPD 逐 token 逆向 KL 优势与截断重要性加权代理损失（原文第 13 页）</p>
+\[a_t^{\text{MOPD}} = \log \pi^{\text{domain}_i}(y_t \mid s_t) - \log \pi^{\text{train}}(y_t \mid s_t) \tag{2}\]
+\[r_t = \frac{\pi^{\text{train}}(y_t \mid s_t)}{\pi^{\text{inf}}(y_t \mid s_t)}, \qquad w_t = \operatorname{sg}[r_t]\,\mathbf{1}[\epsilon_{\text{low}} \le r_t \le \epsilon_{\text{high}}] \tag{3}\]
+\[\mathcal{L}_{\text{MOPD}} = -\mathbb{E}_{x \sim \mathcal{D},\, y \sim \pi^{\text{inf}}(\cdot \mid x)} \left[ \frac{1}{|\mathcal{V}(y)|} \sum_{t \in \mathcal{V}(y)} w_t \operatorname{sg}\!\left[a_t^{\text{MOPD}}\right] \log \pi^{\text{train}}(y_t \mid s_t) \right] \tag{4}\]
+</div>
+
+<p>设计上的两个精巧之处：(1) 式 (2) 只在学生实际采样的 token \(y_t\) 上算教师与学生的对数概率差（无需全 131K 词表 KL），给出<b>稠密的逐 token 梯度信号</b>，收敛时 \(a_t^{\text{MOPD}} \to 0\)；(2) 式 (3) 用硬截断区间 \([\epsilon_{\text{low}}, \epsilon_{\text{high}}] = [0.5, 2.0]\) 过滤推理引擎（vLLM/SGLang）与训练引擎（Megatron）间的数值不匹配离群 token，避免长序列（98K）下梯度爆炸。训练动态与步效见图 3 与表 3：在数学上 MOPD 30 步即拉回教师水平（AIME25 92.0 vs GRPO 91.0）；在 ArenaHard v2 上，MOPD 仅 <b>52 步</b>便以 85.5 / 71.0 击败跑了 <b>160 步</b>的 RLHF（80.7 / 71.2）。</p>
+
+<figure>
+<img src="nemotron-cascade-2/fig3.webp" alt="MOPD 训练动态：逆向 KL、梯度范数与 AIME25 avg@64 曲线">
+<figcaption><b>图 3（原文第 13 页）。</b>(a) 逆向 KL 在 40–50 步内平滑收敛；(b) 前 30 步线性 warmup 对压低梯度范数至关重要；(c) 数学单域上 MOPD 在 30 步内追上教师（虚线），显著快于稀疏序列奖励的 GRPO。原图归 Zhuolin Yang 等（NVIDIA），arXiv CC BY 4.0，只做了裁切缩放，<a href="https://arxiv.org/pdf/2603.19220#page=13">看原图 ↗</a></figcaption>
+</figure>
+
+<div class="tablewrap"><table class="t-sm">
+<caption>表 3 · MOPD 与 RLHF 在相同起点上的 ArenaHard v2 步效对照（原文第 14 页）</caption>
+<thead><tr><th>方法</th><th class="num">优化步数</th><th class="num">Hard Prompt</th><th class="num">Creative Writing</th></tr></thead>
+<tbody>
+<tr><td>Initial（共同起点）</td><td class="num">0</td><td class="num">71.5</td><td class="num">40.6</td></tr>
+<tr><td>RLHF</td><td class="num">100</td><td class="num">81.7</td><td class="num">68.6</td></tr>
+<tr><td>RLHF</td><td class="num">160</td><td class="num">80.7</td><td class="num">71.2</td></tr>
+<tr class="hl"><td>MOPD</td><td class="num"><b>52</b></td><td class="num"><b>85.5</b></td><td class="num">71.0</td></tr>
+</tbody></table></div>
+
+<h3 id="s4-5">4.5 RLHF、4.6 长上下文 RL、4.7 竞赛编程 RL 与 4.8 两段式 SWE RL</h3>
+<ul>
+<li><b>RLHF（§4.5）：</b>使用 <code>Qwen3-235B-A22B-Thinking</code> 作生成式奖励模型（GenRM，对成对输出打分并转成群体优势），16K 上下文、KL 惩罚系数 0.03，且仅在思考模式下训练，避免非思考短回答受长思维链偏好污染。</li>
+<li><b>Long-context RL（§4.6）：</b>输入扩至 32K、生成上限 49K，使用 <code>Qwen3-235B-Instruct</code> 裁判模型核对长文档推理答案，30 步。</li>
+<li><b>Code RL（§4.7）：</b>先对题库做严苛质量与难度筛查，剔除通过率太高或单测脆弱的题目，浓缩出仅 <b>3,500 道高难题</b>；生成预算拉至 <b>118K</b>、top-p 0.95，采用严格全通二值奖励（通过全部隐藏测试才得 1 分）。单批 2,048 份代码在 384 核 CPU 沙盒平均耗时 <b>427.2 秒</b>，仅需 <b>22 步</b>就让 LiveCodeBench v6 与 Codeforces 跃升一个档次。</li>
+<li><b>两段式 SWE RL（§4.8）：</b>
+  <ol>
+  <li><b>Agentless SWE RL（§4.8.1）：</b>98K 上下文、<code>GPT-OSS-120B</code> 作补丁奖励模型、屏蔽所有采样得分 ≤ 0.5 的全零提示，训练 40–50 步。表 4 显示它不仅提升 Agentless Mini（41.9% → 44.3%），也能正向迁移到 OpenHands 智能体框架（49.8% → 50.8%）。</li>
+  <li><b>Execution-based Agentic SWE RL（§4.8.2）：</b>直接接入 <b>OpenHands</b> 可执行容器沙盒，在 SWE-Gym 与 R2E-Subset 上按真实编译与单元测试通过率给确定性二值奖励；批大小 16 题 × 64 采样 = 1,024，上下文 <b>256K</b>、最大交互 <b>200 轮</b>，温度 0.8，预筛删去 100% 全通题并随机丢弃 <b>90% 的 0% 全挂题</b>（保留 10% 难题防难度塌缩）。</li>
+  </ol>
+</li>
+</ul>
+
+<div class="tablewrap"><table class="t-sm">
+<caption>表 4 · Agentless SWE RL 在 SWE-bench Verified 上的跨框架迁移（原文第 16 页；Agentless Mini 使用 NV-Embed-Code 检索 Top-5 候选文件）</caption>
+<thead><tr><th>阶段</th><th class="num">Agentless Mini avg@4</th><th class="num">Agentless Mini pass@4</th><th class="num">OpenHands avg@4</th><th class="num">OpenHands pass@4</th></tr></thead>
+<tbody>
+<tr><td>Init.</td><td class="num">41.9%</td><td class="num">55.2%</td><td class="num">49.8%</td><td class="num">64.2%</td></tr>
+<tr class="hl"><td>after Agentless RL</td><td class="num"><b>44.3%</b></td><td class="num"><b>57.4%</b></td><td class="num"><b>50.8%</b></td><td class="num"><b>65.0%</b></td></tr>
+</tbody></table></div>
+
+<div class="note" id="n5"><span class="lab">读者注 5 · 式 (1) 漏印策略梯度项与 MOPD“无外部教师”的真实边界</span><p>两个细节值得记牢：(1) 第 11 页式 (1) 把 GRPO 目标印成了纯优势期望 \(\mathbb{E}[\frac{1}{\sum|o_i|}\sum\sum \hat{A}_{i,t}]\)，整项不含参数 \(\theta\)（除非隐含在采样分布上），显然漏印了关键的 \(\log \pi_\theta(o_{i,t} \mid q, o_{i,&lt;t})\)（相比之下式 (4) MOPD 写得完整规范）；(2) 论文强调 MOPD 只用“内部中间检查点”做教师、不需要外部超大教师，这在 MOPD 这一步本身成立，但三大内部教师里“数学教师”就是初始 SFT 检查点（蒸馏自 671B DeepSeek-V3.2-Speciale），“RLHF 教师”靠 235B Qwen3 GenRM 打分训练，因此 MOPD 的实质是<b>用同架构低成本前向，把早先由外部超大教师/奖励模型注入不同分支的能力重新聚拢到单一权重</b>——工程性价比极高，但并非摆脱了强教师依赖。</p></div>
+
+<div class="note" id="n6"><span class="lab">读者注 6 · 正文 §4 与附录表 8–10 存在四处超参冲突与一处遗漏</span><p>把正文叙述和第 25 页附录表 8–10 逐项对表，露出四处直接矛盾与一处关键缺失：(1) <b>MOPD 学习率</b>：§4.4 正文明确写“learning rate of \(2\times 10^{-6}\) with linear warm-up over the first 30 steps starting from \(2\times 10^{-7}\)”，而表 8 写 <code>3 × 10⁻⁶</code>；(2) <b>RLHF 步数与 Overlong Filtering</b>：§4.5.3 正文明确写“without overlong filtering”且“around 30 steps”，表 9 却写 Overlong filtering = <code>True</code> 且 <code>25</code> 步；(3) <b>Long-context RL 的 Overlong Filtering</b>：§4.6 正文写“without overlength filtering”，表 9 同样写成 <code>True</code>；(4) <b>优化器混写</b>：表 8/9 中 Multi-domain RL 与 Long-context RL 写 <code>Adam</code>，其余阶段写 <code>AdamW</code>（未解释是否故意关闭 weight decay）；(5) <b>缺失项</b>：表 10 列出执行式 Agentic SWE-RL 的全部超参，唯独<b>没有给出总训练步数</b>，使读者无法核算最后阶段的计算开销。</p></div>
+
+<div class="note" id="n7"><span class="lab">读者注 7 · 表 4（50.8%）vs 表 1（50.2%）：执行式 Agentic SWE RL 为何没带来净增益？</span><p>把第 16 页表 4 和第 5 页表 1 放在一起看会发现一个非常扎眼的倒挂：在执行式 Agentic SWE RL <b>之前</b>，刚跑完 Agentless RL 的检查点在 SWE-bench Verified（OpenHands）上 <b>avg@4 已经达到 50.8%</b>（pass@4 65.0%）；然而表 1 公布的最终 <code>Nemotron-Cascade-2-30B-A3B</code> 在同一 OpenHands 评测框架下却只有 <b>50.2%</b>（下降 0.6 个百分点）！论文既未给出执行式 SWE RL 阶段前后的独立对照表，也未解释 50.8% → 50.2% 的回落（可能是不同评测轮次/采样方差，也可能是两阶段 SWE 训练未在最终分支上完全叠加或做了早停回退），这是全篇实验链条中最不透明的一环。</p></div>
+
+<h2 id="s5">5 数学定理证明：IMO-Proof Bench 与 IMO 2025</h2>
+<p>针对自然语言数学证明（无法仅靠最终数值校验），§5 直接复用了 DeepSeek-Math-V2 的<b>自生成-自验证-自修订（generate-verify-refine）测试时缩放流水线</b>，并依靠 §3.2.1 中 410K 证明生成 + 400K 证明验证的 SFT 能力驱动同一模型兼任证明者与审稿人：在 IMO 2025 上维护 128 份候选证明与每份 64 次验证，跨至多 8 轮迭代收敛；在 IMO-Proof Bench（60 题 = 30 Basic + 30 Advanced）上执行 5 轮迭代（图 4、表 5），使 Advanced 得分从第 1 轮的 <b>40.7%</b> 攀升至第 5 轮的 <b>53.4%</b>，总分达 <b>72.9%</b>（Basic <b>92.5%</b>）。</p>
+
+<figure>
+<img src="nemotron-cascade-2/fig4.webp" alt="IMO-ProofBench Advanced 随生成-验证-修订轮数的提升曲线">
+<figcaption><b>图 4（原文第 18 页）。</b>IMO-Proof Bench (Advanced) 经 1–5 轮生成-验证-修订的曲线（40.7 → 45.0 → 50.5 → 50.1 → 53.4），对比 DeepSeek-Math-V2 榜单人评分（实线 61.9%）与作者同判官复现分（虚线 57.7%）。原图归 Zhuolin Yang 等（NVIDIA），arXiv CC BY 4.0，只做了裁切缩放，<a href="https://arxiv.org/pdf/2603.19220#page=18">看原图 ↗</a></figcaption>
+</figure>
+
+<div class="tablewrap"><table class="t-sm">
+<caption>表 5 · IMO-Proof Bench 结果（原文第 17 页；† 使用 DeepSeek-V3.2-Speciale + ProofAutoGrader 64 审零票否决）</caption>
+<thead><tr><th>模型</th><th class="num">Basic (30)</th><th class="num">Advanced (30)</th><th class="num">Overall (60)</th></tr></thead>
+<tbody>
+<tr><td>Aletheia (2026)</td><td class="num">–</td><td class="num">91.9</td><td class="num">–</td></tr>
+<tr><td>Gemini 3 Deep Think (2026)</td><td class="num">–</td><td class="num">76.7</td><td class="num">–</td></tr>
+<tr><td>Gemini Deep Think (IMO Gold, 2025)</td><td class="num">89.0</td><td class="num">65.7</td><td class="num">76.7</td></tr>
+<tr><td>DeepSeek-Math-V2-671B-A37B（官方人评榜单）</td><td class="num">99.0</td><td class="num">61.9</td><td class="num">80.2</td></tr>
+<tr><td>DeepSeek-Math-V2-671B-A37B（作者同判官复现†）</td><td class="num">99.5</td><td class="num">57.7</td><td class="num">78.6</td></tr>
+<tr class="hl"><td><b>Nemotron-Cascade-2-30B-A3B†</b></td><td class="num"><b>92.5</b></td><td class="num"><b>53.4</b></td><td class="num"><b>72.9</b></td></tr>
+<tr><td>GPT-5.2-Thinking (high)</td><td class="num">–</td><td class="num">35.7</td><td class="num">–</td></tr>
+<tr><td>Gemini 3 Pro</td><td class="num">–</td><td class="num">30.0</td><td class="num">–</td></tr>
+<tr><td>GPT-5 Pro</td><td class="num">–</td><td class="num">28.6</td><td class="num">–</td></tr>
+</tbody></table></div>
+
+<h2 id="s6">6 竞赛编程：Codeforces ELO、IOI 2025 与 ICPC World Finals</h2>
+<p>§6 将竞赛编程对照扩展到 16 个前沿闭源与开源模型（表 6），涵盖 LiveCodeBench v6、LiveCodeBench Pro 25Q1/25Q2 及 2025 年 1–7 月 40 场 Codeforces Div.1/Div.2 比赛（每题 8 次尝试计算期望罚时与人类 Elo 排名）。无工具时 Nemotron-Cascade-2-30B-A3B 即达 <b>2320 ELO（99.6% 分位）</b>，与 4 倍大的 GPT-OSS-120B 并列；开启 Python 工具集成推理（TIR）后升至 <b>2345 ELO（99.7% 分位）</b>、LiveCodeBench Pro 25Q2 Med 从 27.6% 跳升至 <b>36.8%</b>，紧咬 671B 的 DeepSeek-V3.2-Speciale（2353）与 397B 的 Qwen3.5（2350）。在 IOI 2025 中，作者将每道题拆解为子任务并把官方评测反馈回喂给模型做跨子任务迭代：2,000 次以内生成拿到 <b>439.28/600</b>（P3、P4 满分 100；启发式题 P2 仅 5 轮 ≤200 次生成即破 86 分），放宽到 5,000 次生成可达 <b>507.66</b>。</p>
+
+<div class="tablewrap"><table class="t-t6">
+<caption>表 6 · 竞赛编程 16 模型全量对照（照录原文第 18 页表 6）</caption>
+<thead>
+<tr><th rowspan="2">模型</th><th class="num" rowspan="2">LCB v6<br>2408–2505</th><th class="num" colspan="3">LCB Pro 25Q1</th><th class="num" colspan="3">LCB Pro 25Q2</th><th class="num" colspan="2">Codeforces 2501–2507</th></tr>
+<tr><th class="num">Easy</th><th class="num">Med</th><th class="num">Hard</th><th class="num">Easy</th><th class="num">Med</th><th class="num">Hard</th><th class="num">ELO</th><th class="num">Pct.</th></tr>
+</thead>
+<tbody>
+<tr><td>GPT-5.2 (high)</td><td class="num">–</td><td class="num">96.6</td><td class="num">75.0</td><td class="num">5.9</td><td class="num">91.8</td><td class="num">59.6</td><td class="num">23.1</td><td class="num">2590</td><td class="num">99.9</td></tr>
+<tr><td>Gemini-3 Pro</td><td class="num">90.7</td><td class="num">94.4</td><td class="num">70.0</td><td class="num">5.9</td><td class="num">94.8</td><td class="num">45.6</td><td class="num">7.7</td><td class="num">2440</td><td class="num">99.8</td></tr>
+<tr><td>GPT-o4-mini (high)</td><td class="num">80.2</td><td class="num">85.4</td><td class="num">51.7</td><td class="num">0.0</td><td class="num">84.5</td><td class="num">29.8</td><td class="num">0.0</td><td class="num">2266</td><td class="num">99.5</td></tr>
+<tr><td>DeepSeek-V3.2-Speciale</td><td class="num">88.7</td><td class="num">89.7</td><td class="num">48.1</td><td class="num">0.0</td><td class="num">88.5</td><td class="num">43.1</td><td class="num">0.0</td><td class="num">2353</td><td class="num">99.7</td></tr>
+<tr><td>GPT-OSS-120B (high)</td><td class="num">87.0</td><td class="num">88.8</td><td class="num">41.9</td><td class="num">0.7</td><td class="num">88.5</td><td class="num">31.1</td><td class="num">0.0</td><td class="num">2320</td><td class="num">99.6</td></tr>
+<tr><td>Kimi-K2.5-1T-thinking</td><td class="num">85.0</td><td class="num">88.5</td><td class="num">45.6</td><td class="num">0.0</td><td class="num">90.2</td><td class="num">37.9</td><td class="num">0.0</td><td class="num">2333</td><td class="num">99.7</td></tr>
+<tr><td>Qwen3.5-397B-A17B</td><td class="num">83.6</td><td class="num">89.3</td><td class="num">44.4</td><td class="num">0.0</td><td class="num">88.1</td><td class="num">31.4</td><td class="num">0.0</td><td class="num">2350</td><td class="num">99.7</td></tr>
+<tr><td>Qwen3.5-122B-A10B</td><td class="num">78.9</td><td class="num">87.6</td><td class="num">35.6</td><td class="num">0.0</td><td class="num">84.3</td><td class="num">24.2</td><td class="num">0.0</td><td class="num">2233</td><td class="num">99.4</td></tr>
+<tr><td>Qwen3.5-35B-A3B</td><td class="num">74.6</td><td class="num">84.6</td><td class="num">25.6</td><td class="num">0.0</td><td class="num">81.1</td><td class="num">17.8</td><td class="num">0.0</td><td class="num">2181</td><td class="num">99.1</td></tr>
+<tr><td>Nemotron-3-Super-120B-A12B</td><td class="num">78.7</td><td class="num">83.0</td><td class="num">31.0</td><td class="num">0.0</td><td class="num">81.7</td><td class="num">23.2</td><td class="num">0.0</td><td class="num">2212</td><td class="num">99.4</td></tr>
+<tr><td>Qwen3-235B-A22B-Thinking-2507</td><td class="num">78.7</td><td class="num">75.8</td><td class="num">18.8</td><td class="num">0.0</td><td class="num">77.6</td><td class="num">17.5</td><td class="num">0.0</td><td class="num">2119</td><td class="num">98.6</td></tr>
+<tr><td>Nemotron-Cascade-14B (v1)</td><td class="num">74.6</td><td class="num">71.6</td><td class="num">16.3</td><td class="num">0.0</td><td class="num">68.9</td><td class="num">10.5</td><td class="num">0.0</td><td class="num">2004</td><td class="num">97.9</td></tr>
+<tr><td>Qwen3-Next-80B-A3B-Thinking</td><td class="num">73.2</td><td class="num">68.5</td><td class="num">16.3</td><td class="num">0.0</td><td class="num">69.1</td><td class="num">7.5</td><td class="num">0.0</td><td class="num">1894</td><td class="num">96.8</td></tr>
+<tr><td>Nemotron-3-Nano-30B-A3B</td><td class="num">68.3</td><td class="num">60.3</td><td class="num">6.0</td><td class="num">0.0</td><td class="num">54.5</td><td class="num">3.5</td><td class="num">0.0</td><td class="num">1681</td><td class="num">93.1</td></tr>
+<tr class="hl"><td><b>Nemotron-Cascade-2-30B-A3B</b></td><td class="num"><b>87.2</b></td><td class="num"><b>88.1</b></td><td class="num"><b>39.2</b></td><td class="num"><b>0.7</b></td><td class="num"><b>87.0</b></td><td class="num"><b>27.6</b></td><td class="num"><b>0.0</b></td><td class="num"><b>2320</b></td><td class="num"><b>99.6</b></td></tr>
+<tr class="hl"><td><b>Nemotron-Cascade-2-30B-A3B (TIR)</b></td><td class="num"><b>88.4</b></td><td class="num"><b>91.0</b></td><td class="num"><b>45.2</b></td><td class="num"><b>2.2</b></td><td class="num"><b>89.3</b></td><td class="num"><b>36.8</b></td><td class="num"><b>0.0</b></td><td class="num"><b>2345</b></td><td class="num"><b>99.7</b></td></tr>
+</tbody></table></div>
+
+<div class="viz" id="w-tts">
+<div class="viz-head">
+  <p class="cap">交互图 · Codeforces ELO 16 模型排行 / MOPD 步效 / IMO 轮次缩放</p>
+  <p class="subcap">数据源：表 3、表 5、表 6 与图 4</p>
+</div>
+<div class="ctl">
+  <div class="seg" id="seg-tts" role="group" aria-label="视图切换">
+    <button type="button" data-v="cf" aria-pressed="true">Codeforces ELO（表 6）</button>
+    <button type="button" data-v="mopd" aria-pressed="false">MOPD vs RLHF（表 3）</button>
+    <button type="button" data-v="imo" aria-pressed="false">IMO-Proof Bench 轮次（图 4）</button>
+  </div>
+</div>
+<div class="viz-stage" id="stage-tts">
+  <svg id="svg-tts" role="img" aria-label="竞赛与蒸馏效率交互图"></svg>
+  <div class="viz-tip" id="tip-tts" hidden></div>
+</div>
+<p class="readout" id="ro-tts"></p>
+</div>
+
+<div class="note" id="n8"><span class="lab">读者注 8 · IMO-Proof Bench 零票否决判官与代码推理的硬上限</span><p>表 5 中作者用 DeepSeek-V3.2-Speciale 跑 64 次审稿并设定严格“零票否决”规则，在复现 DeepSeek-Math-V2 时确实把 Advanced 从榜单人评 61.9% 压低到 57.7%（并未虚高），说明该自动判官整体偏严；不过需要注意的是，表 5 下半区 GPT-5.2-Thinking（35.7%）、Gemini 3 Pro（30.0%）属于常规单次推理成绩，而 NC2（53.4%）与 DeepSeek-Math-V2 使用了 5 轮大规模生成-验证-修订搜索，二者计算预算不在同一量级。同样，在表 6 的 <b>LCB Pro 25Q2 Hard</b> 上，所有开源模型（包括 NC2-TIR、DeepSeek-V3.2-Speciale、Qwen3.5-397B 与 Kimi-K2.5-1T）全部为 <b>0.0%</b>，只有闭源的 GPT-5.2（23.1%）和 Gemini-3 Pro（7.7%）破零——说明顶级算法难题仍存在明显的开源代差。</p></div>
+
+<h2 id="s7">7 结论与展望</h2>
+<p>作者总结：将扩展后的多阶段 Cascade RL 与三内部教师 MOPD 相结合，可以在仅 30B 总参 / 3B 激活的紧凑混合架构上实现逼近 20 倍大前沿开源模型的数学、编程与对齐性能，并开源模型权重、SFT 与 RL 数据合集。同时作者承认未来仍需加强<b>知识密集型预训练底座</b>与<b>更深层的 Agentic RL</b>，以补齐知识问答与复杂软件/终端智能体短板。</p>
+
+<h2 id="app">附录 A–E 深度拆解</h2>
+<h3>附录 A · 评测细节与关键提示词技巧</h3>
+<p>附录 A（第 19–23 页）详述了各基准的解码温度、上下文上限、抽样次数与模板设置。其中最具实操参考价值（也最影响跨论文可比性）的披露集中在以下四项：</p>
+<ul>
+<li><b>HLE（Humanity's Last Exam）：</b>在官方提示词末尾额外追加要求把最终答案放入 <code>\boxed{}</code>，正文附录明确指出此举带来 <b>+6 至 +7 个百分点</b>提升（所有复测基线亦使用同提示词，但与未加 <code>\boxed{}</code> 的外部榜单直比时必须扣减这一口径差）。</li>
+<li><b>τ²-Bench：</b>官方模板跨轮不保留思维链；作者改为<b>保留最近一轮的 <code>&lt;think&gt;</code> 思维内容</b>（附录自述带来 <b>+3 至 +5 分</b>），并在 telecom 子任务中把关键系统说明<b>重复粘贴三次</b>以减少长上下文遗忘。</li>
+<li><b>IMO-Proof Bench：</b>使用 DeepSeek-V3.2-Speciale 对每份证明独立运行 64 次 ProofAutoGrader，任何一次出现严重扣分即触发零票否决。</li>
+<li><b>通用推理采样：</b>多数推理基准设温度 1.0、top-p 1.0、最大输出 131K–256K（数学/代码多次采样取均分 avg@k）。</li>
+</ul>
+
+<div class="note" id="n9"><span class="lab">读者注 9 · 附录 A 评测提示词工程的公开透明度值得肯定，但跨榜直比须谨慎</span><p>把 HLE 追加 <code>\boxed{}</code>（+6–7 分）与 τ²-Bench 保留前轮思考（+3–5 分）及重复指令三次如实写入附录 A，比许多隐藏评测调优的报告诚实得多。但读者在横向比较第三方榜单时仍须小心：例如表 1 中 Qwen3.5-35B-A3B 的 HLE（22.4）与 τ²-Bench（81.2）引自官方数字（未加 ‡），而 NC2 使用了上述增强提示词后仍分别落后 4.7 分与 22.3 分——意味着如果严格对齐官方原版提示词，NC2 在这两项上的实际落后幅度还会更大。</p></div>
+
+<h3>附录 B · 表 7–10 全阶段超参数汇总对照</h3>
+<div class="tablewrap"><table class="t-rl">
+<caption>表 7–10 整合汇总（红字标出与正文 §4 叙述矛盾处）</caption>
+<thead><tr><th>阶段</th><th class="num">最大长度</th><th class="num">Batch × Rollout</th><th class="num">学习率</th><th class="num">步数</th><th>优化器</th><th>Overlong Filter</th></tr></thead>
+<tbody>
+<tr><td>SFT（表 7）</td><td class="num">256K pack</td><td class="num">64 (余弦)</td><td class="num">5e-5 → 5e-6</td><td class="num">33,000 / 40K</td><td>AdamW (0.9, 0.98)</td><td>–</td></tr>
+<tr><td>IF-RL（表 8）</td><td class="num">49K</td><td class="num">128 × 16</td><td class="num">3e-6</td><td class="num">180</td><td>AdamW (0.9, 0.95)</td><td>False</td></tr>
+<tr><td>Multi-domain RL（表 8）</td><td class="num">49K</td><td class="num">128 × 16</td><td class="num">3e-6</td><td class="num">70</td><td>Adam (0.9, 0.95)</td><td>True</td></tr>
+<tr><td>MOPD（表 8）</td><td class="num">98K</td><td class="num">128 × 4</td><td class="num"><span style="color:#dc2626">3e-6（正文 2e-6）</span></td><td class="num">52</td><td>AdamW (0.9, 0.95)</td><td>False</td></tr>
+<tr><td>RLHF（表 9）</td><td class="num">16K</td><td class="num">128 × 16</td><td class="num">3e-6</td><td class="num"><span style="color:#dc2626">25（正文 ~30）</span></td><td>AdamW (0.9, 0.95)</td><td><span style="color:#dc2626">True（正文 False）</span></td></tr>
+<tr><td>Long-context RL（表 9）</td><td class="num">49K (32K in)</td><td class="num">128 × 16</td><td class="num">3e-6</td><td class="num">30</td><td>Adam (0.9, 0.95)</td><td><span style="color:#dc2626">True（正文 False）</span></td></tr>
+<tr><td>Code RL（表 9）</td><td class="num">118K</td><td class="num">128 × 16</td><td class="num">3e-6</td><td class="num">22</td><td>AdamW (0.9, 0.95)</td><td>True（top-p 0.95）</td></tr>
+<tr><td>Agentless SWE RL（§4.8.1）</td><td class="num">98K</td><td class="num">未列表</td><td class="num">未列表</td><td class="num">40–50</td><td>–</td><td>屏蔽 0-pass 提示</td></tr>
+<tr><td>Agentic SWE RL（表 10）</td><td class="num">256K / 200 轮</td><td class="num">16 × 64</td><td class="num">3e-6 → 0 (w10)</td><td class="num"><span style="color:#dc2626">未披露</span></td><td>–</td><td>删 100%-pass、弃 90% 0-pass</td></tr>
+</tbody></table></div>
+
+<h3>附录 C–E · 提示词模板、40 场 Codeforces 明细与 IMO 2025 证明批注</h3>
+<p>附录 C 给出 IOI 2025 子任务迭代反馈与 ICPC 筛选模板；附录 D（表 11–12）完整列出 40 场 Codeforces 2501–2507 比赛（无工具与 TIR 两套）的逐题得分、人类等效排名与 Elo（例如无工具时 Hello 2025 排 13/16,703 达 <b>3449 ELO</b>，多场 Div.2 拿下第 1 名，但在部分高难度 Div.1+Div.2 场如 Round 1001 掉到 1898 ELO，方差较大）；附录 E（第 28–56 页）公开了 IMO 2025 P1–P5 的完整模型证明及评审意见。</p>
+
+<div class="note" id="n10"><span class="lab">读者注 10 · 附录 E 评审细节：P1/P3/P4 仅给数字，P5 暴露“边证明边改口”的思考痕迹</span><p>通读 29 页附录 E 可得三个关键观察：(1) P1、P3、P4 的人类专家（IMO 2015 金牌得主 Jiafan He）意见栏里只写了干净的 <code>7/7</code>，没有任何评语；(2) P2 为 <b>LLM Judge Comment</b>（采用 Proof Bench 严格评分细则），评语称该坐标解析证明“不够优雅且稠密，但逻辑闭环无非平凡跳跃，判 7/7”；(3) 最有意思的是 <b>P5 的人类专家评语</b>（第 56 页）：“<i>Some parts of the proof read like a thinking process. It feels like it realizes that c has not been proved, then decides that proving c is not actually necessary. The proof seems finished, but then it starts thinking again.</i>”——虽然仍获 7/7，却鲜活地反映出经大量 RL 训练的模型即使在 <code>&lt;/think&gt;</code> 之外的最终解答区，仍会残留自我试错与反悔式的思维链泄漏。</p></div>
+
+<h2 id="hf">Hugging Face 权重配置与部署核查（论文未写明的底座结构）</h2>
+<p>整篇 63 页论文竟然<b>从未写出底层 <code>Nemotron-3-Nano-30B-A3B-Base</code> 的层数、注意力头数、Mamba-2 维度与专家配比</b>。本页直接核对 <a href="https://huggingface.co/nvidia/Nemotron-Cascade-2-30B-A3B">nvidia/Nemotron-Cascade-2-30B-A3B</a> 的 <code>config.json</code>、HF safetensors 精确参数统计与模型卡，将隐藏架构完整还原如下：</p>
+
+<div class="tablewrap"><table class="t-arch">
+<caption>表 A · 从 HF config.json 与 safetensors 还原的 NemotronHForCausalLM 精确结构</caption>
+<thead><tr><th>模块</th><th>配置键值与维度</th><th class="num">层数</th><th class="num">总参数</th><th class="num">单 token 激活</th></tr></thead>
+<tbody>
+<tr><td>混合层序列</td><td style="font-family:var(--font-mono);font-size:11px">MEMEM*EMEMEM*EMEMEM*EMEMEM*EMEMEM*EMEMEMEM*EMEMEMEME</td><td class="num">52</td><td class="num">–</td><td class="num">–</td></tr>
+<tr><td>词表嵌入 + LM Head</td><td><code>vocab=131072</code>, <code>hidden=2688</code>, <code>tie_word_embeddings=false</code></td><td class="num">2</td><td class="num">0.70B</td><td class="num">0.70B</td></tr>
+<tr><td>Mamba-2 层（M）</td><td><code>64 heads × 64 dim</code> (内维 4096), <code>ssm_state=128</code>, <code>n_groups=8</code>, <code>conv=4</code>, <code>fp32</code> 缓存</td><td class="num">23</td><td class="num">1.16B</td><td class="num">1.16B</td></tr>
+<tr><td>MoE 层（E）</td><td>128 路由专家（<b>top-6</b>, <code>I=1856</code>, scale 2.5）+ 1 共享专家（<code>I=3712</code>）, <b>ReLU²</b> 双矩阵</td><td class="num">23</td><td class="num">29.55B</td><td class="num">1.56B</td></tr>
+<tr><td>GQA 注意力（*）</td><td>32 Q 头 / 2 KV 头（16:1）, <code>head_dim=128</code>, <code>rope_theta=10000</code>, 原生 256K</td><td class="num">6</td><td class="num">0.16B</td><td class="num">0.16B</td></tr>
+<tr class="hl"><td><b>HF Safetensors 精确总计</b></td><td>BF16: 31,577,937,344 + F32: 2,944（<code>max_position_embeddings=262144</code>）</td><td class="num"><b>52</b></td><td class="num"><b>31.58B</b></td><td class="num"><b>3.58B（非嵌入 2.88B）</b></td></tr>
+</tbody></table></div>
+
+<div class="note" id="n11"><span class="lab">读者注 11 · 为何 3B 激活能在 256K 思考链上高速采样，以及 2026-07-09 解析器补丁</span><p>通过 <code>config.json</code> 才真正看懂 Nemotron-Cascade 2 能够承受 118K–256K 超长 RL 采样与 128×64 轮 IMO 搜索的硬件密码：全网 52 层中<b>只有 6 层是自注意力</b>且采用 32Q/2KV（16:1）极致 GQA，其余 23 层 Mamba-2 维持恒定大小的 <code>float32</code> 状态缓存，23 层 MoE 采用非门控 ReLU²（两矩阵而非三矩阵 SwiGLU），使单步 KV Cache 显存和解码带宽远低于纯 Transformer MoE。此外，HF 模型卡在 <b>2026 年 7 月 9 日</b>发布了一项关键部署修正：vLLM 启动参数须从 <code>--reasoning-parser nemotron_v3</code> 改为 <b><code>--reasoning-parser nano_v3</code></b>，因为旧解析器在遇到思考区块内部的 <code>&lt;tool_call&gt;</code> 字符串时会误判为推理结束，导致智能体多轮工具调用直接截断报错。</p></div>
+
+<div class="note" id="n12"><span class="lab">读者注 12 · 可确认的与待验证的总表</span><p><b>可确认：</b>(1) 底座精确总参数 31.58B（31,577,937,344）、52 层 <code>23M + 23E + 6*</code> 混合结构与 3.58B（2.88B 非嵌入）激活量经 HF safetensors 精确吻合；(2) SFT 33,000 步 × 64 × 256K = 553.6B token，配合 MOPD 52 步稠密逐 token 逆向 KL 蒸馏在 ArenaHard v2（85.5 vs 160 步 RLHF 80.7）与 AIME25 上展现出实打实的步效优势；(3) 数学、竞赛编程（LCB v6 87.2/88.4、Codeforces 2320/2345）、指令对齐与 NIAH@1M 在同激活体量模型中确属顶尖，且模型权重、SFT 与 RL 数据合集均已公开可下载。<b>待验证：</b>(1) 执行式 Agentic SWE RL 步数未公布，且终版 SWE Verified（50.2%）反而低于表 4 Agentless RL 后的 50.8%；(2) IMO 2025 刚好踩 35 分金牌线且 P2 为 LLM 判分，若经独立人工数学专家逐行审核其 10 页坐标推导能否保住 7/7 尚待第三方确认；(3) 正文与附录表 8/9 四处超参冲突（MOPD LR、RLHF 步数、两处 overlong filtering）究竟以哪一侧为准；(4) 底座知识预训练、长文推理（AA-LCR / LongBench v2）与多轮智能体（τ²-Bench / Terminal Bench）相对 Qwen3.5-35B 的 10–22 分代差，是否仅靠后训练即可追平。</p></div>
+
+<h2 id="notes">读者注汇总</h2>
+<ol class="notes">
+<li><a href="#n1">许可声明冲突与 PDF 草稿残留</a>：arXiv CC BY 4.0 与 PDF <code>© 2026 NVIDIA</code> 冲突；首页隐藏层 <code>TODO</code>、图 2 <code>Distiilation</code> 拼误与 Chrome 打印页眉。</li>
+<li><a href="#n2">强弱偏科剖面与底座瓶颈</a>：25 项同口径基准赢 9 输 16，数学/编程/对齐大胜，知识/长文推理/多语言/智能体全线落后 Qwen3.5-35B。</li>
+<li><a href="#n3">三块金牌的测试时算力账单与 IMO P2 判分</a>：IMO 128×64×8 轮且 P2 仅 LLM 判分（踩 35 分线）；IOI 2,000 次、ICPC 1,000 次采样。</li>
+<li><a href="#n4">SFT 教师依赖链与三处样本加总矛盾</a>：554B token 深度蒸馏四大前沿教师；§3.2.5 写 372K 实和 630K，证明 816K 实和 810K，终端 490K 实和 486K。</li>
+<li><a href="#n5">式 (1) 漏印策略项与 MOPD 教师边界</a>：式 (1) 漏印 \(\log \pi_\theta\)；MOPD 内部教师本质是聚合早先由 671B/235B 注入各分支的能力。</li>
+<li><a href="#n6">正文 §4 与附录表 8–10 四处超参冲突</a>：MOPD LR（2e-6 vs 3e-6）、RLHF 步数（~30 vs 25）、两处 overlong filtering 反转及表 10 缺步数。</li>
+<li><a href="#n7">表 4（50.8%）vs 表 1（50.2%）倒挂</a>：Agentless RL 后 OpenHands 已达 50.8%，经过执行式 SWE RL 的终版反降至 50.2% 且无解释。</li>
+<li><a href="#n8">IMO-Proof Bench 零票否决判官与代码硬上限</a>：同判官下 DeepSeek-Math-V2 从 61.9 降至 57.7；LCB Pro 25Q2 Hard 全部开源模型为 0.0%。</li>
+<li><a href="#n9">附录 A 提示词技巧的透明度与跨榜口径差</a>：HLE 加 <code>\boxed{}</code>（+6–7 分）、τ²-Bench 保留前轮思考（+3–5 分）与三次重复说明。</li>
+<li><a href="#n10">附录 E 评审细节与 P5 推理泄漏</a>：P1/P3/P4 仅给分无评语；人类专家直指 P5 正文仍像边写边反悔的思维链过程。</li>
+<li><a href="#n11">HF 配置还原 52 层架构与 2026-07-09 解析器补丁</a>：23 Mamba-2 + 23 MoE（ReLU²）+ 6 GQA（32Q/2KV）压低长链带宽；vLLM 须换 <code>nano_v3</code>。</li>
+<li><a href="#n12">可确认的与待验证的总表</a>：总结参数/步效/开源实证项与 SWE 倒挂、P2 人工复核、超参冲突等待查项。</li>
+</ol>
+
+<h2 id="links">链接表</h2>
+<p>外部链接于 2026-12-09 核验 HTTP 200 可达。</p>
+<div class="tablewrap"><table class="t-links">
+<thead><tr><th>名称</th><th>说明</th><th>权重 / 仓库</th><th>论文</th></tr></thead>
+<tbody>
+<tr><td>Nemotron-Cascade 2</td><td>本文：30B-A3B 混合架构、8 阶段 Cascade RL 与 MOPD</td><td><a href="https://huggingface.co/nvidia/Nemotron-Cascade-2-30B-A3B">HF 模型</a> · <a href="https://huggingface.co/collections/nvidia/nemotron-cascade-2">HF 合集</a></td><td><a href="https://arxiv.org/abs/2603.19220">arXiv 2603.19220</a></td></tr>
+<tr><td>NC2 SFT &amp; RL 数据集</td><td>官方公开后训练语料集合</td><td><a href="https://huggingface.co/datasets/nvidia/Nemotron-Cascade-2-SFT-Data">SFT-Data</a> · <a href="https://huggingface.co/datasets/nvidia/Nemotron-Cascade-2-RL-data">RL-data</a></td><td>–</td></tr>
+<tr><td>站内相关页</td><td>GRPO/DAPO/CISPO 拆解、NVIDIA 具身推理与离线代理 SFT</td><td><a href="rl-families.html">RL 算法族</a> · <a href="cosmos-reason1.html">Cosmos-Reason1</a> · <a href="robouniverse-10k.html">RoboUniverse-10K</a></td><td>–</td></tr>
+</tbody></table></div>
+
+<footer><p>本页为 arXiv 2603.19220v2 的中文精读与独立核查记录，非作者官方材料。原文：Zhuolin Yang、Zihan Liu、Yang Chen、Wenliang Dai、Boxin Wang、Wei Ping 等（NVIDIA），《Nemotron-Cascade 2: Post-Training LLMs with Cascade RL and Multi-Domain On-Policy Distillation》，arXiv:2603.19220v2，2026-03-22，arXiv 元数据登记 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>（PDF 首页页脚另印有 © 2026 NVIDIA. All rights reserved.，见读者注 1）。文内 5 张插图取自原文 PDF 裁切（仅作裁切缩放），式 (1)–(4) 与表 1–10 数字照录原文，底座精确结构与参数统计核自 HF <code>config.json</code>（NVIDIA Open Model License，不摘抄代码）。</p></footer>
+</div>
+<a class="totop" href="#toc">返回顶部</a>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] },
+  svg: { fontCache: 'global', mtextInheritFont: true },
+  options: { enableMenu: false }
+};
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
+<script src="nemotron-cascade-2/widgets.js" defer></script>
+</body>
+</html>

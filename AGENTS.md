@@ -1,6 +1,6 @@
 # Paper Reading Lab：接手说明（给 Codex / 其他代理）
 
-最后更新：2026-12-09（含 huscale、crashtral、sagevla-a2、bennufork、robouniverse-10k、b-ipc、新概念专题 gan、diffusion-flow 补 DDPM/DDIM、马尔可夫、训练过程、U-Net 三维图、gpt6-astra-embodied、pf-flip、real2worlds2real、fabricbench、real2sim-eval、phystwin、rgbench、mundo、openwam、molmoact2、libero）。写给接手维护这个仓库的代理。先读完这一页再动手。
+最后更新：2026-12-09（含 spirit-v18、nemotron-cascade-2、huscale、crashtral、sagevla-a2、bennufork、robouniverse-10k、b-ipc、新概念专题 gan、diffusion-flow 补 DDPM/DDIM、马尔可夫、训练过程、U-Net 三维图、gpt6-astra-embodied、pf-flip、real2worlds2real、fabricbench、real2sim-eval、phystwin、rgbench、mundo、openwam、molmoact2、libero）。写给接手维护这个仓库的代理。先读完这一页再动手。
 
 ## 1. 这是什么
 
@@ -33,6 +33,8 @@ interactives/graspgen/     GraspGen 动画（index.html）+ 网络结构拆解�
 
 | 类别 | slug |
 |---|---|
+| VLA · 缩放曲线与源码拆解（2026-12-09） | `spirit-v18`（无 arXiv 论文，官方研究博客 `spirit-ai.com/en/research/spirit-v1-8` 标 **© 2026 SPIRIT AI**，严格遵守规则**不嵌入任何官网图**，全用文字描述并链回官网）。深度通读 MIT 仓库 `Spirit-AI-Tech/spirit-v1.8` commit `7eeaa12`（2026-12-07）与两份 Apache-2.0 HF 权重（`Spirit-v1.8-Moz1`、`Spirit-v1.8-Franka`），核实精确参数量 **5,321,724,056（5.322B）** = Qwen3-VL-4B-Instruct（0.804B ViT+DeepStack + 4.022B 36L LLM）+ 仅挂后 18 层（L18–35）的 0.495B Headwise-Gated MoT 动作专家，揭露 `Beta(1.5,1)` 10 步欧拉流匹配每步重噪填充维 `[20:32]`、无 stop-gradient 配 10–20× 分层 LR 与反线性衰减，以及 Moz1（chunk=60、双状态编码）vs Franka（chunk=16、use_state=false、掩全 XYZ + 镜像假右臂）九处配置差异。`papers/spirit-v18/widgets.js` 全自绘三组交互图：`#w-arch`（双检查点 MoT 架构）、`#w-scale`（幂律曲线与 2.2M h 外推模拟）、`#w-eval`（Moz1 970 回合 Wilson CI & Franka 24 任务）。页内 11 条读者注；下载材料在仓库外 `../batch_20261209_2/spirit_v18/` |
+| LLM 后训练 · Cascade RL & MOPD（2026-12-09） | `nemotron-cascade-2`（arXiv 2603.19220v2，arXiv 元数据登记 **CC BY 4.0**，但 PDF 首页页脚另印 `© 2026 NVIDIA. All rights reserved.`，按 SONIC/GraspGen 先例裁切全部 5 张原图到 `papers/nemotron-cascade-2/` 并在顶部说明与注 1 写明冲突；HF 权重 NVIDIA Open Model License，仅核对 `config.json` 与模型卡不抄代码）。还原论文未写的 52 层 `NemotronHForCausalLM` 架构（23 Mamba-2 + 23 ReLU² MoE + 6 GQA，精确总参 31.58B / 激活 3.58B），核出相对 Qwen3.5-35B 同口径 25 项赢 9 输 16、式 (1) 漏印 `log π_θ`、正文与附录表 8/9 四处超参冲突（MOPD LR、RLHF 步数、两处 overlong filtering）、表 4 SWE 50.8% vs 表 1 50.2% 倒挂、IMO P2 LLM 判分踩 35 分线、附录 A 提示词技巧与 HF 2026-07-09 `nano_v3` 解析器补丁。`papers/nemotron-cascade-2/widgets.js` 含 `#w-pipe`（8 阶段管线 + 52 层架构）、`#w-bench`（表 1 四视图强弱剖面）、`#w-tts`（Codeforces 16 模型 ELO / MOPD 步效 / IMO 轮次）。页内 12 条读者注；下载材料在仓库外 `../batch_20261209_2/nc2/` |
 | 最早几篇 | `gauge` `simpler` `3dws` |
 | 仿真评测与世界模型 | `real2sim-eval`（Real-to-Sim + 3DGS + PhysTwin，和 `simpler` 对照）`phystwin` `rgbench`（布料模拟器基准）`mundo`（无论文，只读项目页和博客） |
 | SuperMimic 及其引用论文 | `supermimic`，以及它相关工作和表 1 引到的全部论文：`shac` `dreamer` `supertrack` `rwm` `deepmimic` `rwm-u` `dreamerv3` `td-mpc` `daydreamer` `controlvae` `sonic` `phc` `moconvq` `superdyno` `beyondmimic` `pulse` `latent` `npmp` `physicsvae` `maskedmimic`；`supermimic` 页末有读者问答 `#qa`（问 1–9：BPTT 展开图、论文故事、收集与环形缓存、世界模型与自回归、和 OpenWAM/Dreamer/Cosmos 对比、归一化回报 0.82、奖励权重计算器、窗口外 72.5%、GAE λ） |

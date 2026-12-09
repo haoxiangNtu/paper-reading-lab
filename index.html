@@ -20,6 +20,22 @@
 <h2 id="list">逐节精读</h2>
 <div class="papers">
 <article class="paper">
+<p class="t"><a href="papers/spirit-v18.html">Spirit v1.8：在堆数据规模之前先掰陡缩放曲线，以及官方博客未明写的 5.32B 后半段门控 MoT 架构</a></p>
+<p class="en">Spirit v1.8: Improve the Curve Before Scaling the Data</p>
+<div class="meta"><span>官方研究报告（无 arXiv 论文）</span><span>Spirit AI</span><span>2026-12-09 读</span></div>
+<p class="d">通过手持 uDAS（1 mm 定位 / &lt;2 mm 复现）、95% 自动质检、评测驱动智能体数据飞轮与梯度一致性混合配比，把动作 MSE 缩放幂律指数从 v1.5 的 0.0278 拉陡至 0.0347（+24.8%，10× 数据≈18×），500 h 优于 v1.5 的 5,000 h 并扩展至 100k h 未饱和。Moz1 真机零样本（66 未见场景、194×5 = 970 回合/模型）达 40.4%（Xiaomi-Robotics-1 16.0%、π0.5 12.0%），少样本 62.2%；Franka（开源预训练 &lt;1%，24 任务）总体 66.2%（+15.2 pp）、OOD 52.9%。源码与权重拆解（MIT 仓库 7eeaa12 + 两份 Apache-2.0 HF 权重）：精确总参数 5,321,724,056（5.322B），为 Qwen3-VL-4B-Instruct + 仅挂于后 18 层（L18–35）的 0.495B Headwise-Gated MoT 动作专家，Beta(1.5,1) 10 步欧拉流匹配每步重噪填充维 [20:32]，无 VLM stop-gradient 配 10–20× 分层学习率；Moz1（chunk=60、双状态编码）与 Franka（chunk=16、use_state=false、掩全 XYZ + 镜像假右臂）差异显著。博客 © 保留不嵌图，三组交互图全自绘；核算指出 2.2M h 属 440× 脆弱外推、数据引擎未开源、家庭 6 长程任务仅定性视频。</p>
+<div class="tags"><span class="pill">VLA · 后 18 层门控 MoT</span><span class="pill">博客 © 保留不放图 · MIT/Apache 核查</span><span class="pill rn">11 条读者注</span></div>
+<div class="links"><a class="go" href="papers/spirit-v18.html">读精读 →</a><a href="papers/spirit-v18.html#w-arch">5.32B MoT 架构图</a><a href="papers/spirit-v18.html#w-scale">幂律与外推模拟</a><a href="papers/spirit-v18.html#w-eval">Moz1 &amp; Franka</a><a href="https://github.com/Spirit-AI-Tech/spirit-v1.8">官方代码</a></div>
+</article>
+<article class="paper">
+<p class="t"><a href="papers/nemotron-cascade-2.html">Nemotron-Cascade 2：用八阶段级联强化学习与多域在策略蒸馏，把 30B-A3B 混合架构推上 IMO / IOI / ICPC 金牌线</a></p>
+<p class="en">Nemotron-Cascade 2: Post-Training LLMs with Cascade RL and Multi-Domain On-Policy Distillation</p>
+<div class="meta"><span>arXiv 2603.19220v2</span><span>NVIDIA</span><span>2026-12-09 读</span></div>
+<p class="d">基于 Nemotron-3-Nano-30B-A3B-Base（HF 核对为 52 层 23 Mamba-2 + 23 ReLU² MoE + 6 GQA 混合架构，31.58B 总参 / 3.58B 激活），经 256K 单阶段 SFT（33,000 步 / 553.6B token，强教师蒸馏）与 8 阶段级联 RL + 三内部教师多域在策略蒸馏（MOPD，52 步逆向 KL 稠密优势击败 160 步 RLHF），成为继 671B DeepSeek-V3.2-Speciale 后第二个在 IMO 2025（35/42）、IOI 2025（439.28）与 ICPC WF（10/12）全部摘金的开源权重模型，LiveCodeBench v6 87.2/88.4 TIR、Codeforces 2320/2345 ELO、ArenaHard v2 83.5、IFBench 82.9。核算与核查：相对 Qwen3.5-35B-A3B 同口径 25 项赢 9 输 16（全部知识 STEM、长文推理、多语言与 Agentic 落后 3–22 分）；三金牌依赖海量测试时采样且 IMO P2 为 LLM 判分（踩 35 分线）；式 (1) 漏印 log π_θ；正文与附录表 8/9 存在四处超参冲突；表 4 Agentless RL 后 SWE 已达 50.8%，终版反降 50.2%；附录 A 披露 HLE \boxed{} +6–7 分与 τ²-Bench 保留思维 +3–5 分；HF 2026-07-09 更新 vLLM 须换用 nano_v3 解析器。</p>
+<div class="tags"><span class="pill">Cascade RL · MOPD · Mamba-MoE</span><span class="pill">arXiv CC BY 4.0（PDF 含保留注）· 放原图</span><span class="pill rn">12 条读者注</span></div>
+<div class="links"><a class="go" href="papers/nemotron-cascade-2.html">读精读 →</a><a href="papers/nemotron-cascade-2.html#w-pipe">8 阶段管线与架构</a><a href="papers/nemotron-cascade-2.html#w-bench">表 1 强弱剖面</a><a href="papers/nemotron-cascade-2.html#w-tts">Codeforces &amp; MOPD</a><a href="https://huggingface.co/nvidia/Nemotron-Cascade-2-30B-A3B">HF 权重</a></div>
+</article>
+<article class="paper">
 <p class="t"><a href="papers/huscale.html">HuScale：以任务而非单条轨迹为缩放单位的人形全身移动操作数据管线与 KeypointVLA</a></p>
 <p class="en">HuScale: Scalable Task-Level Data Generation for Humanoid Loco-Manipulation with KeypointVLA</p>
 <div class="meta"><span>arXiv 2611.36260v1</span><span>上海交通大学 · 浙江大学</span><span>2026-12-09 读</span></div>
