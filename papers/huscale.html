@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HuScale 论文精读 · Paper Reading Lab</title>
+<meta name="description" content="arXiv 2611.36260 HuScale 中文逐节精读：上海交大与浙大提出的任务级人形移动操作数据生成管线与 KeypointVLA，通过 Viser 标定可复用原子技能、A*+SONIC 导航与在线全身 IK 合成参考轨迹、单卡 683 轨/小时采集，以及前序动作块注入+混合目标监督实现 Unitree G1 零样本真机迁移。含全部 9 张 CC BY 4.0 原图、三组交互图、式 (1)–(5)、表 1–3 与仓库 commit 08b3c35 代码核对及 11 条独立读者注。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+.t-sm{min-width:460px}.t-t1{min-width:660px}.t-t2{min-width:480px}.t-t3{min-width:560px}.t-cmp{min-width:720px}.t-code{min-width:640px}.t-links{min-width:640px}
+.t-t1 td,.t-t1 th,.t-code td,.t-code th{font-size:12.5px}
+td.num,th.num{text-align:right;font-family:var(--font-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+td.ctr,th.ctr{text-align:center}
+.authors{font-size:14.5px;color:var(--fg);margin:0 0 8px;line-height:1.7}
+.eq{margin:14px 0;padding:10px 14px;border-left:2px solid var(--line-strong);background:var(--bg2);overflow-x:auto}
+.eq .eq-cap{font-family:var(--font-mono);font-size:11.5px;color:var(--muted);margin:0 0 4px}
+.tag-ok{color:#2f855a;font-weight:700}
+.tag-no{color:var(--muted)}
+
+.viz-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 14px;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+.viz .cap{margin:0}
+.viz .subcap{font-family:var(--font-mono);font-size:11.5px;color:var(--muted);margin:0}
+.viz-stage{position:relative;margin:8px 0 4px}
+.viz svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.viz-grid{stroke:var(--line);stroke-width:1;opacity:.85}
+.viz-tick{fill:var(--muted);font:11.5px var(--font-mono)}
+.viz-lab{fill:var(--fg);font:12px var(--font-body);font-weight:600}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:13px;color:var(--muted);margin:8px 0}
+.ctl[hidden],.ctl [hidden]{display:none}
+.ctl label{display:inline-flex;align-items:center;gap:6px}
+.ctl input[type=range]{width:130px;accent-color:var(--accent)}
+.ctl .v{font-family:var(--font-mono);font-size:12px;color:var(--fg);min-width:3.8em}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line-strong);border-radius:3px;overflow:hidden}
+.seg button{background:none;border:0;border-right:1px solid var(--line);color:var(--muted);font:inherit;font-size:12.5px;padding:3px 11px;cursor:pointer;transition:background .15s ease,color .15s ease}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--bg2);color:var(--fg);font-weight:600}
+.readout{font-family:var(--font-mono);font-size:12px;color:var(--muted);margin:8px 0 0;max-width:none;line-height:1.65}
+.viz-tip{position:absolute;z-index:20;pointer-events:none;background:var(--surface);border:1px solid var(--line-strong);border-radius:3px;padding:8px 11px;min-width:210px;max-width:350px;box-shadow:var(--shadow);font-size:12px;line-height:1.55;color:var(--fg)}
+.viz-tip .tip-title{font-weight:600;display:flex;align-items:center;gap:6px;margin-bottom:2px}
+.viz-tip .tip-title i{display:inline-block;width:9px;height:9px;border-radius:1.5px;flex:none}
+.viz-tip .tip-val{font-family:var(--font-mono);font-size:12px}
+.viz-tip .tip-sub{font-size:11px;color:var(--muted);margin-top:1px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><a class="brand" href="../index.html">Paper Reading Lab</a>
+<nav><a href="../index.html#list">论文列表</a><a href="sonic.html">SONIC</a><a href="supermimic.html">SuperMimic</a><a href="gr00t.html">GR00T</a><a href="https://github.com/haoxiangNtu/paper-reading-lab">GitHub</a></nav></header>
+
+<p class="eyebrow">arXiv 2611.36260v1 · cs.RO · 2026-11-26 · 上海交通大学 / 浙江大学 · 论文 CC BY 4.0 · 精读</p>
+<h1>HuScale：以任务而非单条轨迹为缩放单位的人形全身移动操作数据管线与 KeypointVLA</h1>
+<p class="orig">HuScale: Scalable Task-Level Data Generation for Humanoid Loco-Manipulation with KeypointVLA</p>
+<p class="authors">Guanyu Cai<sup>1*</sup>、Zheng Cao<sup>2*</sup>、Quanbao Lin<sup>1*</sup>、Tengjie Zhu<sup>1</sup>、Guanzhu Ren<sup>1</sup>、Yu Zhang<sup>1</sup>、Tianchen Deng<sup>1†</sup>、Yao Mu<sup>1†</sup>（<sup>1</sup> 上海交通大学，<sup>2</sup> 浙江大学；* 共同一作，† 通讯作者）</p>
+<div class="meta"><a href="https://guanyucai-sjtu.github.io/huscale-project-page/">项目主页</a><a href="https://arxiv.org/abs/2611.36260">arXiv 摘要</a><a href="https://arxiv.org/pdf/2611.36260v1">PDF</a><a href="https://arxiv.org/html/2611.36260v1">HTML 版</a><a href="https://github.com/GuanyuCai-SJTU/Huscale">GitHub 代码</a><span>正文 9 页，参考文献至第 11 页</span></div>
+
+<div class="callout">
+<p><b>许可边界与原图说明。</b>论文在 arXiv 以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 发布，正文全部 9 张原图（图 1–9）均由 arXiv PDF v1 270 dpi 高清裁切转为 webp（仅作裁切缩放），保留原作者署名与 arXiv HTML 原图直达链接。配套代码仓库 <a href="https://github.com/GuanyuCai-SJTU/Huscale">GuanyuCai-SJTU/Huscale</a>（核对提交 <code>08b3c35</code>，2026-12-08）采用非商用许可 <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>（第三方组件含 MIT 许可的 HumanoidVerse、Apache 2.0 滤波代码与 NVIDIA Open Model License 的 GEAR-SONIC 规划器），因此本页<b>严格不复制任何仓库源码片段</b>，仅以事实核对方式引用文件名、行号与配置键名。</p>
+<p><b>项目主页 URL 提示。</b>原项目主页实际地址为 <a href="https://guanyucai-sjtu.github.io/huscale-project-page/">guanyucai-sjtu.github.io/huscale-project-page/</a>（根域名 <code>guanyucai-sjtu.github.io/</code> 返回 HTTP 404）。正文按第 1–5 节与代码核对顺序整理，式 (1)–(5) 与表 1–3 照录原文；“读者注”为独立算术复算、Wilson 区间验算与开源代码对照审视。</p>
+</div>
+
+<nav class="toc" id="toc" aria-label="目录">
+<a href="#tldr">摘要与速览</a>
+<a href="#rel">站内人形工作对照</a>
+<a href="#s1">1 引言与动机</a>
+<a href="#s2">2 相关工作（表 1）</a>
+<a href="#s3">3 方法总览</a>
+<a href="#s3-1">3.1 任务级数据生成（式 1）</a>
+<a href="#s3-2">3.2 KeypointVLA（式 2–5）</a>
+<a href="#s3-3">3.3 数据复用与真机扩展</a>
+<a href="#w-blend">交互 · 混合监督与真机 Wilson</a>
+<a href="#s4">4 实验设置与吞吐（表 2）</a>
+<a href="#w-eff">交互 · 吞吐与摊销</a>
+<a href="#s4-3">4.3 六任务三骨干（图 5）</a>
+<a href="#s4-4">4.4 前序块注入（图 6–7）</a>
+<a href="#s4-5">4.5 对照 SONIC（图 8）</a>
+<a href="#w-vla">交互 · 6 任务与 SONIC 对照</a>
+<a href="#s4-6">4.6 真机部署与失效（表 3）</a>
+<a href="#code">仓库核对（08b3c35）</a>
+<a href="#s5">5 结论与 LLM 声明</a>
+<a href="#notes" class="rn">读者注汇总（11）</a>
+<a href="#links">链接表</a>
+</nav>
+
+<h2 id="tldr">摘要与速览</h2>
+<p>人形机器人全身移动操作（humanoid loco-manipulation）长期卡在数据瓶颈上：与固定基座机械臂不同，人形演示必须同时满足平衡、双足步态、接触动力学与全身协调，而现有方案要么依赖 VR 遥操或人类动作重定向（难以跨场景复制），要么需要针对每条轨迹做繁琐工程调试。<b>HuScale</b> 提出把缩放的基本单位从“单条轨迹”提升到“可组合任务”——由人或具身大模型在 Viser 中一次性标定少量物体中心原子技能，经任务编排器实例化到随机场景中，再由共享全身跟踪器闭环执行并筛选物理可行演示；下游再以统一的六关键点空间接口训练 <b>KeypointVLA</b>，实现无真机演示的零样本迁移：</p>
+<ul>
+<li><b>任务级数据生成管线（§3.1）：</b>人类操作员（均 7.3 min/技能）或 GPT6 Astra（批量 1.87 h 标定 37 资产 41 技能，均 2.74 min/技能）在 Viser 交互标定器里为原子技能设定关键帧的物体相对关键点位姿、时序与手部指令，并即时跑物理预览；编排器将 7 个原子技能组合成 T1–T6 等多阶段任务，利用 <b>A* + 预训练 SONIC 导航先验</b>与<b>50 Hz 在线全身 IK</b>（五次多项式位置 + 四元数 SLERP）生成参考序列，由冻结的共享全身跟踪器在 MuJoCo 中闭环收集。</li>
+<li><b>单卡 683 轨/小时吞吐（§4.2）：</b>在单张 <b>NVIDIA RTX 4090 (48 GB)</b> 上（Warp CUDA 批量计算 IK 雅可比 + CPU MuJoCo/SONIC/Tracker），HuScale 达到 <b>683 条/小时（8.62 运动小时/小时）</b>，收集 50 条演示仅需 <b>4.4 分钟</b>，比端到端 GPT6 Astra（324.9 分钟）快 <b>73.8×（原文记 74×）</b>。</li>
+<li><b>KeypointVLA 与混合目标监督（§3.2）：</b>在冻结的 VLM 骨干（GR00T / \(\pi_{0.5}\) / \(\psi_0\)）后接共用 GR00T 动作专家 + 6-token 时空注意力解码器 + 3 个流匹配头，预测 \(A_n \in \mathbb{R}^{45\times 62}\)（6 个身体关键点位姿 + 6 腕 + 14 指，表达在相机水平面 XY/yaw 坐标系）。针对自回归长时程误差累积，提出受 Self-Forcing 启发的<b>前序动作块注入（previous chunk injection）</b>与<b>混合目标监督（blended-target supervision）</b>：前 15 步固定为 RTC 前缀，中 15 步线性/SO(3) 平滑拉向真值，后 15 步纯真值，并叠加一/二阶时空导数损失。</li>
+<li><b>多骨干、跨执行器与真机零样本验证（§4.3–4.6）：</b>12,000 条仿真演示（6 任务 × 2,000 条）训练下，GR00T 六任务均值 <b>69.8%</b>（377/540，T1 93.3% / T2 90.0% / T6 70.0%），\(\pi_{0.5}\) 55.6%（T5 抽屉 64.4% 反超 GR00T 46.7%），\(\psi_0\) 47.2%；200 演示预算下 KeypointVLA（78.1%）在 T1/T2/T6 上大幅领先转换后的 GR00T+SONIC（对齐随机化 24.8%、低随机化 50.4%）；配合视觉重渲染增强，GR00T-KeypointVLA 在物理 <b>Unitree G1（改装 ZED 2i 双目 RGB，无深度）</b>上零样本完成绿盒放置 8/10、床头柜 7/10、脚踏垃圾桶 4/10（合计 19/30 = 63.3%），且因无需阶段间停等在线 IK，执行时间比真机采集器快 <b>33%–47%</b>。</li>
+</ul>
+
+<figure class="fig" id="fig1">
+<img src="huscale/fig1.webp" alt="HuScale 图 1：任务级数据生成、并行采集与 Unitree G1 零样本 KeypointVLA 总览" loading="eager">
+<figcaption><b>图 1 · HuScale 总体框架。</b>上方为仿真与真机脚踏垃圾桶投放（Pedal Disposal），两侧分别为人类交互标定与 GPT6 Astra 自动标定的多物体原子技能示例；下方为 Viser 交互标定 → MuJoCo 并行采集（683 轨/h、8.62 数据 h/h）→ Isaac Sim 视觉增强与零样本 KeypointVLA 真机部署流水线。<span class="src">原图来自 arXiv 2611.36260v1 PDF 第 1 页（仅作裁切缩放，CC BY 4.0）· <a href="https://arxiv.org/pdf/2611.36260v1#page=1">PDF 第 1 页 ↗</a></span></figcaption>
+</figure>
+
+<h3>核心数字速览</h3>
+<div class="tablewrap"><table class="t-sm"><thead><tr><th>维度</th><th>数值与配置</th><th>出处</th></tr></thead><tbody>
+<tr><td>机器人与仿真器</td><td>Unitree G1（改装头部搭载 ZED 2i 双目 RGB，无深度图）；MuJoCo（200 Hz 物理 / 50 Hz 控制）+ Isaac Sim 视觉重渲染</td><td>§4.1、§4.6、<code>config.yaml</code></td></tr>
+<tr><td>技能库与标定成本</td><td>7 个基础原子技能组合 6 大任务（均 7.3 min/技能）；GPT6 Astra 1.87 h 批量标定 37 资产 41 技能（均 2.74 min/技能）</td><td>§4.2、表 2、<code>task-composition.md</code></td></tr>
+<tr><td>生成吞吐（单卡）</td><td>683 轨/小时、8.62 运动小时/小时（RTX 4090 48 GB，均 45.4 s/轨）；50 条采集 4.4 min（比端到端 GPT6 Astra 快 74×）</td><td>§4.2、表 2、图 4</td></tr>
+<tr><td>仿真语料与评测</td><td>6 任务 × 2,000 条 = 12,000 条；评测 30 留出场景（25 分布内 + 5 超范围）× 3 起点 = 90 次/任务</td><td>§4.1</td></tr>
+<tr><td>KeypointVLA 接口</td><td>论文：\(A_n \in \mathbb{R}^{45\times 62}\)（20 ms，0.3 s / 3.33 Hz 预测），6 关键点 × 7 + 6 腕 + 14 指；开源 ABI：60 步 / 0.4 s / 2.5 Hz</td><td>§3.2 式 (2)、<code>abi.json</code></td></tr>
+<tr><td>六任务三骨干均值</td><td>GR00T 69.8%（377/540） / \(\pi_{0.5}\) 55.6%（300/540） / \(\psi_0\) 47.2%（255/540）；T5 抽屉 \(\pi_{0.5}\) 64.4% 领先</td><td>§4.3、图 5（独立复算均值）</td></tr>
+<tr><td>前序块注入消融</td><td>物理端效器误差：GT-only 7.64 cm†（另含 10/50 极值 &gt;250 cm）→ 注入后 2.75 cm（0 极值），采集参考 1.36 cm</td><td>§4.4、图 6–7</td></tr>
+<tr><td>200-demo SONIC 对照</td><td>T1/T2/T6 均值：KeypointVLA 78.1%（91.1 / 95.6 / 47.8）vs GR00T+SONIC 对齐 24.8%、低随机化 50.4%</td><td>§4.5、图 8</td></tr>
+<tr><td>真机零样本（表 3）</td><td>R1 绿盒 8/10（39 s）、R2 床头柜 7/10（58 s）、R3 脚踏桶 4/10（47 s）；合计 19/30（63.3%）vs 采集 21/30（70.0%）</td><td>§4.6、表 3、图 9</td></tr>
+</tbody></table></div>
+
+<h2 id="rel">站内人形全身控制与数据合成工作对照</h2>
+<p>HuScale 正好站在本站已精读的多条主线交汇点上：它的导航先验直接调用 <a href="sonic.html">SONIC</a>，共享全身跟踪器声称借鉴 <a href="supermimic.html">SuperMimic</a>（代码运行在 HumanoidVerse 上），策略骨干评测了 <a href="gr00t.html">GR00T</a>，自动化标定调用了 <a href="gpt6-astra-embodied.html">GPT6 Astra</a>，任务级数据合成思想则可与 <a href="robouniverse-10k.html">RoboUniverse-10K</a>、<a href="bennufork.html">BennuFork</a> 并排对照：</p>
+<div class="tablewrap"><table class="t-cmp"><thead><tr><th>维度</th><th>HuScale（本文）</th><th><a href="sonic.html">SONIC</a></th><th><a href="supermimic.html">SuperMimic</a></th><th><a href="robouniverse-10k.html">RoboUniverse-10K</a></th><th><a href="bennufork.html">BennuFork</a></th></tr></thead><tbody>
+<tr><td>核心目标</td><td>任务级人形数据生成 + 6 关键点 VLA 零样本真机</td><td>通用自然运动跟踪基础控制器与运动令牌空间</td><td>单可微世界模型内大规模训练人形全身跟踪</td><td>Real-to-Sim 10K 交互场景资产库与任务生成</td><td>无需 VLM 的自动环境-任务-双臂数据生成</td></tr>
+<tr><td>高层-底层接口</td><td>6 身体关键点 SE(3) + 6 腕 + 14 指（62 维）</td><td>运动潜令牌 / 稀疏运动目标（PPO + 重建对齐）</td><td>全关节参考轨迹（单步可微动力学反传）</td><td>多平台仿真环境与资产级场景图</td><td>双臂末端位姿与规划动作</td></tr>
+<tr><td>数据扩展单元</td><td>物体相对原子技能 → 组合任务 → 随机场景闭环</td><td>大规模人类动捕数据重定向</td><td>大规模动捕参考 + 想象短推演微调</td><td>单图/视频重建 3D 物理交互环境</td><td>资产与规则程序化组合</td></tr>
+<tr><td>铰接与足部交互</td><td>支持（抽屉、床头柜门、脚踏垃圾桶）</td><td>以运动跟踪为主（需适配如 GRAIL 做操作）</td><td>以高难度动态全身跟踪为主</td><td>覆盖铰接物体交互场景</td><td>以双臂桌面操作为主</td></tr>
+<tr><td>真机验证</td><td>Unitree G1 零样本 3 任务（19/30，含足踏与柜门）</td><td>Unitree G1 广泛真机遥操与导航</td><td>Unitree G1 真机高动态运动跟踪</td><td>侧重仿真基准与跨环境评测</td><td>双臂真机零样本操作验证</td></tr>
+</tbody></table></div>
+
+<h2 id="s1">1 引言与动机</h2>
+<p>人形机器人天然适配人类生活环境，但完成日常任务往往需要移动（locomotion）与全身操作（whole-body manipulation）的紧密协同，同时处理刚体与铰接物体（articulated objects）。虽然近期 VLA 模型（[13, 17, 26]）与全身控制（[11, 23, 24, 28, 40, 43]）进步迅速，但训练多样化的人形全身 VLA 依然受制于<b>合适演示数据的稀缺</b>：不同于固定基座机械臂，人形演示必须在大空间与长时程尺度上同时保证平衡、接触物理可行性与全身协调，还要提供与动作精确同步的第一人称视觉与自然语言指令。</p>
+<p>现有替代路线包括动作重定向（[39]）、视频重建（[37]）、单示范适配（[9, 15, 19, 25]）和程序化/学习型数据生成（[16, 20, 29, 34]），但很少把<b>任务级可扩展性、演示级动力学可行性、可复用执行器与可直接训练 VLA 的全身监督信号</b>统一起来。作者由此抛出核心研究问题：<b>能否让“任务本身”而非“单条轨迹”成为人形机器人数据缩放的基本单位？</b></p>
+<p>围绕这一问题，论文提出三大贡献：</p>
+<ol>
+<li><b>任务级、动力学可行的数据生成管线 HuScale：</b>将可复用原子技能组合成任务并实例化到随机场景，通过仿真与真机共享跟踪器闭环执行空间参考，产出同步的“视觉–语言–全身动作”演示。</li>
+<li><b>基于关键点动作头的 KeypointVLA：</b>跨 VLA 骨干统一预测 6 身体关键点 + 腕/指目标，结合前序动作块注入、混合目标监督与时序导数损失解决长时程误差累积与跨块连续性。</li>
+<li><b>系统性评测：</b>覆盖数据生成吞吐与标定效率、三套 VLM 骨干 × 六任务策略学习、前序块注入消融、兼容 SONIC 的数据复用对比，以及 Unitree G1 零样本真机迁移。</li>
+</ol>
+
+<h2 id="s2">2 相关工作与能力对比（表 1）</h2>
+<p>第 2 节从三条脉络梳理前人工作并汇总于表 1：</p>
+<ul>
+<li><b>人形数据采集与生成：</b>遥操与影随路线（HumanPlus [8]、OmniH2O [10]、TWIST2 [41]）人力成本高；示范适配路线（DemoHLM [7]、HumanoidMimicGen [19]、Zero-HLM [38]）仍以至少一条人类交互示范为锚；视频/生成式路线（GRAIL [37]、VLK [34]）依赖生成视频或任务族专用追踪适配器；基元与脚本路线（LEGS [16] 结合 3DGS 渲染、FetchMan [29] 依赖特权状态脚本、SIMPLE [36] 为手臂规划+脚本行走）则往往缺乏铰接物体与足部交互支持。</li>
+<li><b>高层 VLA 训练：</b>GR00T N1 [26] 在真机/人类视频/合成数据上联合训练；\(\psi_0\) [35] 分离第一人称视频预训练与人形动作专家训练；OpenHLM [13] 适配固定操作 VLA 输出全身关节命令；Workhorse [12] 从人类示范学习五连杆位姿规划并针对规划器–跟踪器失配做增强。KeypointVLA 与之区别在于冻结 VLM 骨干、统一六关键点物理单位空间动作头，并用类似 Self-Forcing [14] 的前序块注入配混合目标监督。</li>
+<li><b>底层全身跟踪器：</b>OmniH2O [10] 从特权 RL 教师蒸馏部署跟踪器；SONIC [24] 用 PPO + 重建对齐学习共享运动令牌空间；SuperMimic [18] 拟合可微动力学模型并通过短想象推演反向传播回报。HuScale 声明沿用 SuperMimic 的模型化路线，并将同一冻结跟踪器贯穿采集、训练与真机执行。</li>
+</ul>
+
+<div class="tablewrap"><table class="t-t1"><thead>
+<tr><th rowspan="2">方法</th><th colspan="3" class="ctr">数据生成</th><th colspan="2" class="ctr">策略与执行</th><th colspan="2" class="ctr">交互能力</th></tr>
+<tr><th class="ctr">无需人类交互示范</th><th class="ctr">任务组合</th><th class="ctr">自动真机采集</th><th class="ctr">身体参考/潜接口</th><th class="ctr">共享执行器</th><th class="ctr">铰接物体操作</th><th class="ctr">足部操作</th></tr>
+</thead><tbody>
+<tr><td>DemoHLM [7]</td><td class="ctr tag-no">✗</td><td class="ctr tag-no">✗</td><td class="ctr tag-no">✗</td><td class="ctr tag-no">✗</td><td class="ctr tag-ok">✓</td><td class="ctr tag-ok">✓</td><td class="ctr tag-no">✗</td></tr>
+<tr><td>HumanoidMimicGen [19]</td><td class="ctr tag-no">✗</td><td class="ctr tag-no">✗</td><td class="ctr tag-no">✗</td><td class="ctr tag-no">✗</td><td class="ctr tag-ok">✓</td><td class="ctr tag-ok">✓</td><td class="ctr tag-no">✗</td></tr>
+<tr><td>LEGS [16]</td><td class="ctr tag-ok">✓</td><td class="ctr tag-ok">✓</td><td class="ctr tag-no">✗</td><td class="ctr tag-no">✗</td><td class="ctr tag-ok">✓</td><td class="ctr tag-no">✗</td><td class="ctr tag-no">✗</td></tr>
+<tr><td>GRAIL [37]</td><td class="ctr tag-ok">✓</td><td class="ctr tag-ok">✓</td><td class="ctr tag-no">✗</td><td class="ctr tag-ok">✓</td><td class="ctr tag-no">✗</td><td class="ctr tag-no">✗</td><td class="ctr tag-no">✗</td></tr>
+<tr><td>VLK [34]</td><td class="ctr tag-no">✗</td><td class="ctr tag-ok">✓</td><td class="ctr tag-no">✗</td><td class="ctr tag-ok">✓</td><td class="ctr tag-ok">✓</td><td class="ctr tag-no">✗</td><td class="ctr tag-no">✗</td></tr>
+<tr><td>FetchMan [29]</td><td class="ctr tag-ok">✓</td><td class="ctr tag-no">✗</td><td class="ctr tag-no">✗</td><td class="ctr tag-no">✗</td><td class="ctr tag-ok">✓</td><td class="ctr tag-no">✗</td><td class="ctr tag-no">✗</td></tr>
+<tr><td>Zero-HLM [38]</td><td class="ctr tag-no">✗</td><td class="ctr tag-no">✗</td><td class="ctr tag-ok">✓</td><td class="ctr tag-ok">✓</td><td class="ctr tag-ok">✓</td><td class="ctr tag-ok">✓</td><td class="ctr tag-ok">✓</td></tr>
+<tr><td><b>HuScale（本文）</b></td><td class="ctr tag-ok">✓</td><td class="ctr tag-ok">✓</td><td class="ctr tag-ok">✓</td><td class="ctr tag-ok">✓</td><td class="ctr tag-ok">✓</td><td class="ctr tag-ok">✓</td><td class="ctr tag-ok">✓</td></tr>
+</tbody></table></div>
+<p class="cap">表 1 · 照录原文 Table 1（<a href="https://arxiv.org/html/2611.36260v1#S2.T1">HTML 表 1 ↗</a>）。✓ 表示论文报告支持，✗ 表示未报告支持。</p>
+
+<div class="note" id="n1"><span class="lab">读者注 1 · 表 1“全勾”的边界：技能标定与泛化对象范围</span><p>表 1 将 HuScale 标为“无需人类交互示范（No human interaction demos）”，这在语义上指<b>无需采集完整的人类动捕或遥操轨迹</b>；但仍需要约 <b>7.3 分钟/技能</b> 的人工 Viser 关键帧标定（或调用闭源 GPT6 Astra 工具循环），实质是把人工劳动从“录制示范”前移为“声明式关键点编排”。此外，结合开源仓库 <code>docs/task-composition.md</code> 与 <code>THIRD_PARTY_NOTICES.md</code> 可知，T1–T6 六项主基准抓取的物体<b>全部是同一个潘婷瓶（ManiTwin-100K <code>pantene/000</code>）</b>；虽然 GPT6 Astra 批量标定了 37 资产 41 技能（图 3），但那些多样化资产仅止步于单次物理预览与 Isaac Sim 静态渲染，并未进入任何 VLA 策略训练与闭环评测。</p></div>
+
+<h2 id="s3">3 方法总览</h2>
+<p>整个方法分为三大块（图 2）：(a) 任务级数据生成——标定原子技能、任务组合与随机化、导航+在线 IK 参考合成及闭环物理验证；(b) KeypointVLA——六关键点动作头、时空解码器、前序块注入与混合目标监督；(c) 兼容 SONIC 的数据复用、重渲染视觉增强与真机采集/部署。</p>
+
+<figure class="fig" id="fig2">
+<img src="huscale/fig2.webp" alt="图 2：HuScale 完整技术框架图，含 (a) 任务级数据生成、(b) KeypointVLA 混合目标监督与 (c) 共享跟踪器真机执行" loading="lazy">
+<figcaption><b>图 2 · HuScale 架构总览。</b>(a) 三步数据管线：人或 GPT6 Astra 在 Viser 中标定原子技能并经物理预览迭代 → 组合技能与场景随机化 → A*/SONIC 导航与在线全身 IK 合成参考、经共享跟踪器闭环筛选；(b) KeypointVLA：冻结 VLM 接共用动作专家与时空注意力解码器、三路流匹配头，配合 0–14 固定前缀 / 15–29 混合过渡 / 30–44 纯真值的混合目标监督；(c) 六身体关键点（头、骨盆、双手、双足）通过世界时间缓冲接入共享全身跟踪器实现零样本真机执行。<span class="src">原图来自 arXiv 2611.36260v1 PDF 第 4 页（仅作裁切缩放，CC BY 4.0）· <a href="https://arxiv.org/html/2611.36260v1#S3.F2">HTML 图 2 ↗</a></span></figcaption>
+</figure>
+
+<h3 id="s3-1">3.1 任务级数据生成（式 1）</h3>
+<p><b>原子技能与交互标定。</b>一个<b>原子技能（atomic skill）</b> \(\sigma\) 封装了一类可复用的物体中心交互（例如拉开抽屉、按压踏板、右手抓瓶），内部定义参与实体、接近站位（approach stance）、有序交互阶段（ordered phases）和成功判定条件；每个阶段保存物体相对的身体关键点目标、时长与手部开合指令。一个完整任务写为有序组合 \(T = (\ell, [\sigma_1, \dots, \sigma_M])\)，即自然语言指令 \(\ell\) 配 \(M\) 个原子技能。在图 2(a) 第 1 步中，人类操作员或 <b>GPT6 Astra</b> 使用完全相同的 <b>Viser 标定器</b>——人通过 3D 拖拽编辑关键点与阶段，GPT6 Astra 通过工具调用执行同等操作；系统实时以“在线全身 IK + 共享跟踪器”提供物理预览，依据机器人动态与物体接触响应迭代修正标定。</p>
+<p><b>任务实例化与参考轨迹合成。</b>图 2(a) 第 2 步将兼容的原子技能拼装成不同任务并复用到随机化场景布局中：在满足物理可行性范围（支撑面、净空、房间边界与初始可见性）内随机采样机器人、物体与家具位姿，物理参数保持不变。编译器先检查技能前置条件并传播交互状态效果（如已握持物体才允许放置），随后按式 (1) 把物体相对关键点目标映射到世界坐标系：</p>
+<div class="eq"><div class="eq-cap">式 (1) · 物体相对关键点向世界坐标变换（§3.1）</div>
+\[
+{}^{W}K^{\mathrm{ref}}_{i,t} = {}^{W}T_{o,t}\,{}^{o}K^{\mathrm{ref}}_{i,t}, \qquad T, K \in SE(3).
+\]
+</div>
+<p>图 2(a) 第 3 步分两条参考生成支路共用同一条时间轴与手部指令时序：(1) <b>导航支路</b>：先用平面 A* 规划无碰路径，再交由预训练 <b>SONIC [24]</b> 运动先验转成自然全身步行参考；(2) <b>操作支路</b>：以插值后的关键点目标和当前实测机器人位姿为输入，在关节与根节点限幅约束下求解<b>在线全身逆运动学（online whole-body IK）</b>，位置采用五次多项式插值（quintic）、姿态采用四元数 SLERP，统一输出 50 Hz 参考序列。由于后续技能始终从上一阶段的“实际到达状态”重新生成，同一配方在随机场景下无需逐条人工编辑即可自动演化出多样轨迹。</p>
+<p><b>闭环物理执行与同步录制。</b>冻结的共享全身跟踪器闭环跟踪上述参考，并将实时状态回馈给参考生成器；仿真中在选定阶段边界若关键点误差超阈值会触发 IK 重规划。系统仅保留同时满足最终目标与前置持久条件的完整回合（rollout）。在每个采样时刻 \(t_n\)，将第一人称视觉 \(I_{t_n}\)、任务指令 \(\ell\) 与<b>指令目标动作块 \(A_n\)</b> 配对存储，实际达到状态与底层控制轨迹作为辅助字段一并保存。</p>
+
+<div class="note" id="n2"><span class="lab">读者注 2 · 7 技能组合真相与“冻结仿真时钟”在线重规划机制</span><p>核对开源文档 <code>docs/task-composition.md</code>（L7–14）与 <code>docs/release-guide.md</code>（L199）能看清正文省略的工程肌理：(1) 论文称“7 个原子技能组合成 T1–T6”，实际 7 技能按左右手与家具分别命名为 <code>grasp_bottle_right</code>、<code>place_box_right</code>、<code>pedal_disposal_right</code>、<code>bedside_stow_right</code>、<code>grasp_bottle_left</code>、<code>drawer_stow_left</code>、<code>place_box_left</code>，例如 T6 双物搬运展开为 4 段 SONIC + 4 段 IK；(2) 阶段边界的误差补偿并非修改物体或覆盖仿真关节状态，而是<b>冻结仿真时钟</b>，将实测绑定关键点偏差累加到 IK 目标上重算平滑衔接参考（<code>*_compensation_*.json</code>），待下一段 SONIC 开始时清零，同时 IK→SONIC 切换内置统一 <code>0.20 m</code> 退步（<code>effective_navigation_retreat_m</code>）。这也埋下了真机采集器每到阶段交界就停顿等 IK 的伏笔（见表 3）。</p></div>
+
+<h3 id="s3-2">3.2 KeypointVLA 与全身跟踪（式 2–5）</h3>
+<p><b>全身空间动作表示（式 2）。</b>每个动作块（action chunk [5, 42]）\(A_n \in \mathbb{R}^{45\times 62}\) 包含 45 个间隔 20 ms（覆盖 0.9 s）的目标步。六关键点接口（图 2(c)）覆盖<b>骨盆（pelvis）、头部（head）、左手、右手、左脚、右脚</b>，每个关键点由三维位置 \(p_k \in \mathbb{R}^3\) 与单位 xyzw 四元数 \(\rho_k \in S^3\) 组成（\(6 \times 7 = 42\) 维），再拼接 6 个腕部关节角 \(w_{n,j}\) 与 14 个手指关节角 \(f_{n,j}\)，合计 <b>62 维</b>：</p>
+<div class="eq"><div class="eq-cap">式 (2) · 62 维全身关键点+手部单步动作向量（§3.2）</div>
+\[
+a_{n,j} = \Bigl(\bigl(p^{k}_{n,j},\,\rho^{k}_{n,j}\bigr)_{k=1}^{6},\; w_{n,j},\; f_{n,j}\Bigr) \in \mathbb{R}^{62}.
+\]
+</div>
+<p>每个动作块统一表达在预测时刻固定的<b>相机 XY/yaw 局部坐标系</b>中：原点为相机在地面上的垂直投影，朝向角为相机水平视线方向（从而对绝对世界坐标与全局朝向平移/旋转不变）。</p>
+<p><b>历史条件预测与时空动作解码器。</b>KeypointVLA 每隔 <b>0.3 s</b>（15 步，即 3.33 Hz）生成一次动作块 \(\hat{A}_n \sim \pi_\theta(\cdot \mid O_n, \ell, S_n, P_n)\)，其中 \(O_n\) 为图像历史，\(S_n \in \mathbb{R}^{10\times 62}\) 为实测状态历史，\(P_n\) 为上一个动作块末尾 30 个时间对齐目标（其前 15 个有效步固定作为实时分块 RTC [2, 3] 前缀；历史关键点位姿会刚体变换到当前相机坐标系，腕/指角保持不变）。在网络结构上，三种冻结 VLM 骨干（GR00T / \(\pi_{0.5}\) / \(\psi_0\)）接入相同的 <b>GR00T 动作专家架构 [26, 27]</b>（带可学习上下文适配器与空间条件嵌入，各骨干独立训练动作头权重）；随后的<b>时空解码器</b>把每个时间步的特征展开成 6 个关键点 token，先跨关键点做空间注意力（spatial attention），再沿轨迹做时间注意力（temporal attention），最后由<b>三个流匹配头（flow-matching heads [21]）</b>分别预测位置、旋转与腕/指关节的速度场。</p>
+<p><b>前序动作块注入与混合目标监督（式 3–5）。</b>如果训练时只喂入真值（GT）前序块 \(P_n\)，策略从未见过自身漂移误差（暴露偏差 [4, 30]）；参考 Self-Forcing [14]，训练中将模型自己在前序样本上预测出的动作块注入为 \(P_n\)，迫使策略学会把偏离的轨迹拉回真值。但若直接拿纯真值 \(G_n\) 监督紧接固定前缀之后的步骤，固定前缀（偏离的 \(P_n\)）与真值 \(G_n\) 之间会出现剧烈阶跃跳变。为此，作者构造剥离梯度（detached）的<b>混合目标轨迹 \(B_n\)</b>（图 2(b)）：</p>
+<div class="eq"><div class="eq-cap">式 (3) · 位置与关节通道的混合目标轨迹（§3.2，旋转通道以同权重在 SO(3) 上球面插值）</div>
+\[
+B_{n,j} = w_j P_{n,j} + (1 - w_j) G_{n,j}.
+\]
+</div>
+<p>当 \(P_n\) 来自模型自预测时：第 0–14 步固定为前序块且不计算直接损失（仅作为后续导数的剥离边界）；第 15–29 步令权重 \(w_j\) 递减至 0，把目标从 \(P_n\) 平滑拉向 \(G_n\)；第 30–44 步直接使用纯真值 \(G_n\)（若 \(P_n\) 为 GT 前序块，则整个后缀直接用 \(G_n\)）。<b>主损失 \(\mathcal{L}_{\mathrm{primary}}\)</b> 在后缀上比对预测与 \(B_n\)，综合位置、相对位移、朝向、腕/指角与旋转流匹配误差。<b>时序损失 \(\mathcal{L}_{\mathrm{temporal}}\)</b> 约束速度与加速度等高阶导数与混合目标一致，并对位置与手腕加速度施加正则项 \(\mathcal{R}_{\mathrm{acc}}\)：</p>
+<div class="eq"><div class="eq-cap">式 (4)–(5) · 时序导数损失与自适应加权总目标（§3.2）</div>
+\[
+\mathcal{L}_{\mathrm{temporal}} = \sum_{g \in \{p, R\}} \sum_{d=1}^{2} \lambda_{g,d}\mathcal{L}_{g,d} + \lambda_{\mathrm{self}}\mathcal{R}_{\mathrm{acc}}, \qquad
+\mathcal{L} = \mathcal{L}_{\mathrm{primary}} + \alpha\mathcal{L}_{\mathrm{temporal}},
+\]
+</div>
+<p>其中 \(\alpha\) 为自适应系数，用于限制时序项在总损失中的占比。底层<b>共享全身跟踪器</b>独立于 KeypointVLA 训练并冻结，正文称采用 <b>SuperMimic 风格目标 [18]</b>；执行时跟踪器闭环追踪 6 个身体关键点目标，腕与指关节则通过同步 PD 控制执行。</p>
+
+<div class="note" id="n3"><span class="lab">读者注 3 · 论文规格与开源跟踪器 ABI 的关键漂移（45 步 / 3.33 Hz vs 60 步 / 2.5 Hz）</span><p>核查仓库 <code>models/tracker/model_14490.onnx.abi.json</code> 与 <code>models/tracker/config.yaml</code>（L1260–1266）发现一处重要版本差异：<b>论文 §3.2</b> 写明动作块为 \(A_n \in \mathbb{R}^{45\times 62}\)（45 步 × 20 ms = 0.90 s）、每 <b>0.3 s</b>（15 步，<b>3.33 Hz</b>）预测一次；而实际开源的跟踪器 ONNX 合约（<code>lowlevel_policy_abi: g1_spatial_receding_horizon_v2</code>）声明的却是 <code>vla_prediction_horizon: 60</code>（<code>vla_span_s: 1.18</code>）、<code>vla_query_interval_steps: 20</code>（<b>0.4 s，2.5 Hz</b>）、名义推理延迟 <code>0.4 s</code>（最大激活延迟 <code>0.62 s</code> / 31 步）、未来参考滑窗 <code>10</code> 步（0.00–0.18 s），ONNX 输入为 <code>actor_obs_current [1,1,99]</code>、<code>actor_obs_past [1,10,75]</code>、<code>actor_obs_future [1,10,60]</code>，输出 <code>[1, 23]</code> 身体动作（不含腕指），并明确将 <code>control_counter / reasoning_time / ref_motion_phase</code> 列为禁用观测以防相位泄漏。由于 KeypointVLA 尚未开源，任何试图直接接入 <code>model_14490.onnx</code> 的研究者都必须先注意这套 60 步 / 2.5 Hz 合约。</p></div>
+
+<div class="note" id="n4"><span class="lab">读者注 4 · “SuperMimic 风格目标”与 HumanoidVerse + AMP 配置的落差</span><p>论文 §3.2 仅用三句话介绍共享跟踪器（“采用 SuperMimic 风格目标 [18] 独立训练并冻结”），既未给出可微世界模型拟合结构与想象步长，也未报告跟踪器训练样本、耗时与跟踪误差曲线。而翻看开源的 <code>models/tracker/config.yaml</code>（L8–10、L1023–1024、L1307、L1324–1342）与 <code>THIRD_PARTY_NOTICES.md</code> 可见，已发布的推理运行时直接继承自 CMU LeCAR Lab 的 <b>HumanoidVerse</b>（物理 200 Hz / 控制降采样 4 → 50 Hz，<code>algo.config.module_dict.actor.type: Transformer</code>，<code>actor_obs: 1449</code>、<code>critic_obs: 1421</code>，且存在 <b><code>amp_obs: 4010</code></b> 对抗风格先验观测与 <code>motion_time_advance: true</code>）。在官方“Whole-body tracker training”路线图落地前，外界无法核实 <code>model_14490.onnx</code> 究竟纯由可微动力学训练，还是在 HumanoidVerse PPO+AMP 框架上叠了 SuperMimic 式微调。</p></div>
+
+<h3 id="s3-3">3.3 数据复用、视觉增强与真机扩展</h3>
+<ul>
+<li><b>兼容 SONIC 的数据复用：</b>仿照 GRAIL [37]，可选地为特定任务训练带奖励的 RL 动作适配器，把 HuScale 收集到的参考轨迹转换为原生 SONIC [24] 可执行的演示，仅保留再执行成功的样本用于 §4.5 对照评测。</li>
+<li><b>基于回放的视觉增强（Replay-based visual augmentation）：</b>将已验证的物理轨迹在不同光照、材质与背景条件下离屏重渲染 [32]，再与原始语言指令和动作标签在相同控制步对齐——论文强调这只扩充视觉覆盖、不增加演示条数（仓库目前开源了本地 MuJoCo 重渲染，高保真 Isaac Sim 视觉增强尚未开源）。</li>
+<li><b>真机数据采集：</b>在物理 Unitree G1 上复用同一套标定原子技能、在线 IK 与共享跟踪器同步记录图像与指令目标；论文特别指出一个关键细节——<b>真机采集时，机器人在阶段切换之间必须停下来等待在线 IK 求解完成</b>，而在仿真中求解期间仿真时钟直接暂停。</li>
+</ul>
+
+<div class="viz" id="w-blend">
+<div class="viz-head">
+  <p class="cap">交互图 · 混合目标监督轨迹模拟器（式 3 · 图 7）与真机零样本 Wilson 区间（表 3）</p>
+  <p class="subcap">切换视角：左图可拖动漂移幅度并对比论文 45 步 vs 开源 ABI 60 步合约；右图查看表 3 样本量 n=10 下的精确 95% Wilson 置信区间与耗时变化</p>
+</div>
+<div class="ctl">
+  <div class="seg" id="blend-mode" role="group" aria-label="视图切换">
+    <button type="button" data-v="blend" aria-pressed="true">混合目标监督（式 3）</button>
+    <button type="button" data-v="real" aria-pressed="false">真机零样本与 Wilson 区间（表 3）</button>
+  </div>
+  <div class="ctl" id="blend-ctl" style="margin:0">
+    <div class="seg" id="blend-contract" role="group" aria-label="窗口合约">
+      <button type="button" data-v="paper" aria-pressed="true">论文 45 步 / 0.3s</button>
+      <button type="button" data-v="abi" aria-pressed="false">开源 ABI 60 步 / 0.4s</button>
+    </div>
+    <label>前序漂移 <input type="range" id="bl-drift" min="0" max="14" step="0.5" value="8"><span class="v" id="bl-drift-v">8.0 cm</span></label>
+  </div>
+</div>
+<div class="viz-stage">
+  <svg id="blend-svg" viewBox="0 0 760 280" role="img" aria-label="混合目标监督与真机评测交互图"></svg>
+  <div class="viz-tip" id="blend-tip" hidden></div>
+</div>
+<p class="readout" id="blend-out"></p>
+</div>
+
+<h2 id="s4">4 实验设置与生成效率（表 2 · 图 3–4）</h2>
+<h3 id="s4-1">4.1 实验设置与评测协议</h3>
+<ul>
+<li><b>机器人与六大任务（MuJoCo [33]）：</b>在 Unitree G1 上构建 6 个逐级加难的移动操作任务——<b>T1 抓举（Pick-and-Lift）</b>、<b>T2 抓放（Pick-and-Place）</b>、<b>T3 脚踏垃圾桶投放（Pedal Disposal，足部操作）</b>、<b>T4 床头柜收纳（Bedside Cabinet，铰接柜门）</b>、<b>T5 抽屉收纳（Drawer Storage，铰接抽屉）</b>与 <b>T6 双物搬运（Two-Object Transport，四阶段长时程）</b>。数据采集与 KeypointVLA 共用同一冻结全身跟踪器。</li>
+<li><b>场景随机化与过滤：</b>叠加全局机器人–场景刚体变换与局部物体位姿扰动，在支撑面可行域内采样并随机化材质、背景和光照；仅当布局同时通过支撑、净空、房间边界与初始可见性检查后才执行采集。</li>
+<li><b>语料规模与训练：</b>六任务共收集 <b>12,000 条</b>通过物理验收的演示（每任务 2,000 条）。\(\psi_0\) [35]、\(\pi_{0.5}\) [1] 与 GR00T [26] 均冻结 VLM 权重、在全部六任务上联合训练各自的动作头权重；视觉重渲染不计入演示条数。</li>
+<li><b>留出评测协议：</b>每任务评估 <b>30 个留出场景</b>（25 个在训练随机化范围内 + 5 个超范围），每个场景测 3 个机器人起始位姿，共 <b>90 次/任务</b>。严格成功判定：放置类要求物体体积 ≥80% 落入目标容器内；关抽屉要求残余开度 ≤25%。</li>
+</ul>
+
+<h3 id="s4-2">4.2 任务扩展、GPT6 Astra 批量标定与单卡吞吐</h3>
+<p>表 2 将“前期标定耗时”与“标定后采集 50 条演示耗时”拆开对照：人工在 Viser 中标定单个原子技能平均 <b>7.3 分钟</b>；一旦标定完成，复用 7 个原子技能即可组合出数十个任务（T1–T6 为其中 6 个代表），采集 50 条演示仅需 <b>4.4 分钟</b>，比端到端直接用 GPT6 Astra 生成 50 条（324.9 分钟）提速约 <b>74×（精确 73.84×）</b>。进一步，作者让 GPT6 Astra 自动调用 Viser 工具接口做批量标定：从首个物理预览启动到保存批量报告历时 <b>1.87 小时</b>，在 <b>37 个物体资产上完成 41 个不同原子技能</b>（均至少通过 1 次物理预览，合 <b>2.74 分钟/技能</b>，约为人工标定速度的 2.67×），图 3 展示了其中四个资产在 Isaac Sim 中的渲染效果。</p>
+
+<figure class="fig" id="fig3">
+<img src="huscale/fig3.webp" alt="图 3：GPT6 Astra 批量标定示例（摩卡壶、手电筒、双臂抱箱、玩具车放置）" loading="lazy">
+<figcaption><b>图 3 · GPT6 Astra 自动标定原子技能示例。</b>在 Isaac Sim 中渲染的四个跨资产技能预览：(a) 摩卡壶抓取；(b) 手电筒抓取；(c) 双臂搬箱；(d) 玩具车放置。GPT6 Astra 共用 1.87 h 在 37 个资产上标定出 41 个通过至少一次物理预览的原子技能。<span class="src">原图来自 arXiv 2611.36260v1 PDF 第 6 页（仅作裁切缩放，CC BY 4.0）· <a href="https://arxiv.org/html/2611.36260v1#S4.F3">HTML 图 3 ↗</a></span></figcaption>
+</figure>
+
+<div class="tablewrap"><table class="t-t2"><thead><tr><th>方法 / 配置</th><th class="num">标定耗时（min）</th><th class="num">50 条演示采集耗时（min）</th><th class="num">相对 HuScale 采集倍率</th></tr></thead><tbody>
+<tr><td>LEGS [16]</td><td class="num">&lt; 15</td><td class="num">30</td><td class="num">6.8×</td></tr>
+<tr><td>SIMPLE (MP) [36]</td><td class="num">6.6</td><td class="num">125</td><td class="num">28.4×</td></tr>
+<tr><td>Zero-HLM [38]</td><td class="num">−</td><td class="num">47.6</td><td class="num">10.8×</td></tr>
+<tr><td><b>HuScale（交互标定）</b></td><td class="num"><b>7.3</b></td><td class="num"><b>4.4</b></td><td class="num"><b>1.0×</b></td></tr>
+<tr><td><b>HuScale（技能复用）</b></td><td class="num"><b>0</b></td><td class="num"><b>4.4</b></td><td class="num"><b>1.0×</b></td></tr>
+<tr><td>GPT6 Astra（端到端）</td><td class="num">/</td><td class="num">324.9</td><td class="num">73.8×</td></tr>
+</tbody></table></div>
+<p class="cap">表 2 · 照录原文 Table 2（<a href="https://arxiv.org/html/2611.36260v1#S4.T2">HTML 表 2 ↗</a>），右列“相对倍率”为独立复算。−：未公布；/：无标定步骤。</p>
+
+<figure class="fig" id="fig4">
+<img src="huscale/fig4.webp" alt="图 4：单张 GPU 数据生成吞吐量对比（轨数/小时与运动小时/小时）" loading="lazy">
+<figcaption><b>图 4 · 单卡数据生成吞吐量对比。</b>紫柱为每小时演示轨数（traj/h），青柱为每小时有效运动时长（motion h/h）。在单张 NVIDIA RTX 4090 (48 GB) 上，HuScale 达到 683 轨/h 与 8.62 运动 h/h，显著领先 LEGS（100 / 1.12）、SIMPLE (MP)（24.0 / 1.00）与 Zero-HLM（7.9 / 0.04）。<span class="src">原图来自 arXiv 2611.36260v1 PDF 第 6 页（仅作裁切缩放，CC BY 4.0）· <a href="https://arxiv.org/html/2611.36260v1#S4.F4">HTML 图 4 ↗</a></span></figcaption>
+</figure>
+
+<div class="viz" id="w-eff">
+<div class="viz-head">
+  <p class="cap">交互图 · 单卡生成吞吐与多任务标定摊销对照（表 2 &amp; 图 4）</p>
+  <p class="subcap">切换查看图 4 双指标吞吐（含反推单轨均长）或拖动任务数/演示数观察标定耗时摊销曲线</p>
+</div>
+<div class="ctl">
+  <div class="seg" id="eff-mode" role="group" aria-label="效率视图">
+    <button type="button" data-v="throughput" aria-pressed="true">单卡吞吐（图 4）</button>
+    <button type="button" data-v="amort" aria-pressed="false">标定 + 采集总耗时摊销（表 2）</button>
+  </div>
+  <div class="ctl" id="eff-amort-ctl" hidden style="margin:0">
+    <label>任务数 <input type="range" id="eff-tasks" min="1" max="10" step="1" value="1"><span class="v" id="eff-tasks-v">1 任务</span></label>
+    <label>每任务演示 <input type="range" id="eff-demos" min="50" max="500" step="50" value="50"><span class="v" id="eff-demos-v">50 条</span></label>
+  </div>
+</div>
+<div class="viz-stage">
+  <svg id="eff-svg" viewBox="0 0 760 264" role="img" aria-label="生成效率与吞吐交互图"></svg>
+  <div class="viz-tip" id="eff-tip" hidden></div>
+</div>
+<p class="readout" id="eff-out"></p>
+</div>
+
+<div class="note" id="n5"><span class="lab">读者注 5 · “RTX 4090 (48 GB)”口径、离线渲染与跨论文可比性</span><p>细读 §4.2 与仓库 <code>docs/release-guide.md</code>（L154–156、L183）可见三处必须看清的吞吐细节：(1) 论文测速用的并非标准消费级 24 GB 显存的 RTX 4090，而是非标准 <b>48 GB 显存版 RTX 4090</b>（显存翻倍可多开并发 worker）；(2) 在 <code>collect.py --ik-backend cuda</code> 中，GPU 仅通过 Warp 批量计算 IK 雅可比有限差分，MuJoCo 物理、SONIC 规划器（774 MB）与 ONNX 跟踪器实际仍在 <b>CPU 多进程</b> 上跑，因此吞吐还强依赖主机 CPU 核数（原文未报 CPU 型号）；(3) 683 轨/小时是在关闭在线 OpenGL 渲染下测得的物理轨迹采集速率（RGB 图像通过离线 <code>augment_g1_rollout_ego_rgb_from_replay</code> 后补，表 2 未计入渲染与 Isaac Sim 重渲染耗时）。此外按图 4 双指标反推单轨平均时长：HuScale 为 <b>45.4 s</b>（\(50\div 683\times 60 = 4.39\text{ min}\approx 4.4\text{ min}\)），LEGS 40.3 s，Zero-HLM 仅 18.2 s，而 SIMPLE (MP) 高达 <b>150.0 s</b>（2.5 分钟），跨论文轨数倍率会叠加任务时长与是否含实时 3DGS/渲染的口径差异。</p></div>
+
+<h2 id="s4-3">4.3 六任务 × 三套 VLM 骨干评测（图 5）</h2>
+<p>在 12,000 条生成演示（每任务 2,000 条）上，作者将相同的六关键点动作头架构分别接到三套冻结 VLM 骨干（GR00T、\(\pi_{0.5}\)、\(\psi_0\)）做六任务联合训练。图 5 显示：<b>GR00T</b> 在 6 项任务中的 5 项夺冠（T1 93.3%、T2 90.0%、T3 65.6%、T4 53.3%、T6 70.0%，六任务均值 <b>69.8%</b>）；<b>\(\pi_{0.5}\)</b> 在 <b>T5 抽屉收纳（Drawer Storage）</b>上以 <b>64.4%</b> 显著反超 GR00T（46.7%，+17.7 pp），但在 T4 床头柜上滑落至 11.1%（六任务均值 <b>55.6%</b>）；<b>\(\psi_0\)</b> 在 T2（81.1%）与 T3 脚踏垃圾桶（62.2%）表现稳健，但在 T4（12.2%）与长时程 T6（21.1%）偏弱（六任务均值 <b>47.2%</b>）。</p>
+
+<figure class="fig" id="fig5">
+<img src="huscale/fig5.webp" alt="图 5：KeypointVLA 在六个任务与三套 VLM 骨干上的成功率柱状图" loading="lazy">
+<figcaption><b>图 5 · 六任务 × 三套 VLM 骨干成功率（各 90 次评测）。</b>每任务 2,000 条合成演示联合训练，冻结 VLM 权重。GR00T 总体领先（6 项均值 69.8%），\(\pi_{0.5}\) 在 T5 抽屉收纳反超至 64.4%，证明生成语料与六关键点动作头对多类骨干均具通用性。<span class="src">原图来自 arXiv 2611.36260v1 PDF 第 7 页（仅作裁切缩放，CC BY 4.0）· <a href="https://arxiv.org/html/2611.36260v1#S4.F5">HTML 图 5 ↗</a></span></figcaption>
+</figure>
+
+<div class="note" id="n6"><span class="lab">读者注 6 · 全部百分比为 1/90 精确倍数，但缺失“25 分布内 vs 5 超范围”拆分</span><p>算术核验确认图 5 的 18 个数值<b>全部精确对应 90 次评测的整数次成功</b>（如 GR00T 为 84/81/59/48/42/63，合计 377/540 = 69.81%；\(\pi_{0.5}\) 为 75/73/35/10/58/49，合计 300/540 = 55.56%；\(\psi_0\) 为 65/73/56/11/31/19，合计 255/540 = 47.22%）。但值得注意的是：§4.1 明确将 30 个留出场景划分为 <b>25 个分布内 + 5 个超训练范围</b>，正文却从未给出二者的分开成功率，因此读者无法判断 \(\pi_{0.5}\)/\(\psi_0\) 在 T4 床头柜跌至 11.1%–12.2% 究竟是分布内铰接门接触失败，还是超范围位置泛化崩盘；同时三套骨干均冻结 VLM 且未给出微调 VLM 主干或单任务独立训练的对照，骨干间差距可能部分来自上下文适配器与预训练视觉表征的匹配度差异。</p></div>
+
+<h2 id="s4-4">4.4 前序动作块注入消融（图 6–7）</h2>
+<p>为验证前序动作块注入与混合目标监督是否真正压制了自回归暴露偏差，作者对比了两个 GR00T 历史检查点：仅用真值前序块训练的 <b>GT-only</b> vs 启用自预测注入与混合目标监督的 <b>Previous chunk injection</b>。</p>
+<ul>
+<li><b>固定录制观测自回归测试（图 6，50 条训练轨迹）：</b>固定已录制的 RGB/状态流，分别喂入 GT 前序块（虚线）或模型自身因果预测的前序块（实线）。虽然 GT-only 在喂入 GT 前序块时单步误差略低，但一旦切回因果自回归，其末端累计位置 RMSE 在 30 s 内一路漂移到约 <b>9.5 cm</b>；而启用前序块注入的模型虽然单步略高，但在自回归推演下稳定压在约 <b>3.3 cm</b> 附近，几乎不再累积漂移。</li>
+<li><b>物理闭环执行测试（图 7，50 个采集场景，各跑 90 s）：</b>在模拟真实异步部署的闭环仿真中测量手掌到瓶子表面的定位误差：<b>GT-only</b> 均值为 <b>7.64 cm†</b>（且额外有 <b>10/50 = 20% 超过 250 cm 的极端离群跑飞</b>被排除在均值之外）；启用<b>前序块注入</b>后均值降至 <b>2.75 cm</b> 且无一例超过 250 cm，已大幅逼近采集参考分布（<b>1.36 cm</b>）。</li>
+</ul>
+
+<div class="fig-row">
+<figure class="fig" id="fig6">
+<img src="huscale/fig6.webp" alt="图 6：自回归预测累积 RMSE 随时间变化曲线（30 秒，50 条训练轨迹）" loading="lazy">
+<figcaption><b>图 6 · 自回归累积预测误差。</b>实线为因果模型前序块、虚线为 GT 前序块，阴影为逐点 95% bootstrap 置信带。GT-only 因果推演持续漂移，前序块注入将误差稳住在 ~3.3 cm。<span class="src">arXiv 2611.36260v1 PDF 第 7 页（CC BY 4.0）· <a href="https://arxiv.org/html/2611.36260v1#S4.F6">HTML 图 6 ↗</a></span></figcaption>
+</figure>
+<figure class="fig" id="fig7">
+<img src="huscale/fig7.webp" alt="图 7：闭环物理执行末端定位误差小提琴分布图（GT-only vs 前序块注入 vs 采集参考）" loading="lazy">
+<figcaption><b>图 7 · 闭环物理末端误差分布（10 cm 以上为对数轴）。</b>GT-only 均值 7.64 cm† 已剔除 10 例 &gt;250 cm 跑飞；前序块注入均值降至 2.75 cm，逼近采集参考 1.36 cm。<span class="src">arXiv 2611.36260v1 PDF 第 7 页（CC BY 4.0）· <a href="https://arxiv.org/html/2611.36260v1#S4.F7">HTML 图 7 ↗</a></span></figcaption>
+</figure>
+</div>
+
+<div class="note" id="n7"><span class="lab">读者注 7 · 图 6–7 的两大隐藏细节：分布内评测与 20% 灾难性离群剔除</span><p>读图 6–7 时有两个细节容易被一眼扫过：(1) 两张图均在<b>训练/采集分布内</b>评估（图 6 是 50 条 training episodes，图 7 是 50 scenes from collection data），尚未提供留出测试场景上的同口径对比，且未给出对应任务成功率变化；(2) 图 7 脚注注明 GT-only 的 <code>7.64 cm†</code> <b>剔除了 10/50（整整 20%）大于 250 cm 的跑飞样本</b>——即便按 250 cm 下界保守折算，GT-only 的真实全体均值也至少 \(\ge (40\times 7.64 + 10\times 250)/50 = 56.1\text{ cm}\)！这说明不加前序块注入的 KeypointVLA 在长时程闭环里会以约五分之一的概率彻底发散，反向印证了该机制的刚需性；唯一遗憾是论文没有再拆一组“注入前序块但直接监督纯 GT（去掉式 3 混合目标与式 4 时序损失）”的消融，无法定量隔离三项设计各自的贡献。</p></div>
+
+<h2 id="s4-5">4.5 与 SONIC 原生执行接口对照（图 8）</h2>
+<p>为比较不同全身执行接口的策略学习难度，作者沿用 GRAIL [37] 开源的抓放奖励训练任务专用 RL 适配器，将 HuScale 收集的轨迹转为原生 <b>SONIC [24]</b> 兼容演示（受限于 GRAIL 抓放奖励接口，仅限 <b>T1、T2、T6</b> 三个任务）。每任务取 <b>200 条演示</b>，在相同的 90 次评测与对齐随机化条件下训练并对比 <b>KeypointVLA</b> 与 <b>GR00T+SONIC</b>；同时额外在“更低随机化”范围内重新生成 200 条演示训练一组窄分布 GR00T+SONIC 以验证基线本身并未配错。</p>
+<p>图 8 表明：在对齐随机化下，KeypointVLA 以 <b>78.1%</b>（T1 91.1%、T2 95.6%、T6 47.8%，211/270）大幅碾压 GR00T+SONIC 的 <b>24.8%</b>（31.1% / 31.1% / 12.2%，67/270）；即便把训练与评测随机化收窄，GR00T+SONIC 升至 <b>50.4%</b>（56.7% / 61.1% / 33.3%，136/270），依然落后于在更宽场景分布上评测的 KeypointVLA。</p>
+
+<figure class="fig" id="fig8">
+<img src="huscale/fig8.webp" alt="图 8：KeypointVLA 与 GR00T+SONIC 在 T1/T2/T6 上的 200 演示对照柱状图（含 95% Wilson 置信区间）" loading="lazy">
+<figcaption><b>图 8 · KeypointVLA vs GR00T+SONIC（200 演示/任务，95% Wilson 区间）。</b>在对齐随机化下，显式六关键点接口（均值 78.1%）远高于基于 SONIC 运动令牌的 GR00T+SONIC（24.8%），即使后者退回低随机化场景（50.4%）仍明显落后。<span class="src">原图来自 arXiv 2611.36260v1 PDF 第 7 页（仅作裁切缩放，CC BY 4.0）· <a href="https://arxiv.org/html/2611.36260v1#S4.F8">HTML 图 8 ↗</a></span></figcaption>
+</figure>
+
+<div class="viz" id="w-vla">
+<div class="viz-head">
+  <p class="cap">交互图 · 六任务三骨干 KeypointVLA（图 5）与 200-demo SONIC 对照（图 8）</p>
+  <p class="subcap">悬停柱体查看精确成功次数（k/90）与 95% Wilson 置信区间；在 SONIC 对照页青色虚线叠加图 5 的 2,000-demo 结果</p>
+</div>
+<div class="ctl">
+  <div class="seg" id="vla-mode" role="group" aria-label="策略评测视图">
+    <button type="button" data-v="six" aria-pressed="true">六任务 × 三骨干（图 5 · 2k demo）</button>
+    <button type="button" data-v="sonic" aria-pressed="false">vs GR00T+SONIC（图 8 · 200 demo）</button>
+  </div>
+</div>
+<div class="viz-stage">
+  <svg id="vla-svg" viewBox="0 0 760 295" role="img" aria-label="KeypointVLA 六任务与 SONIC 对照交互图"></svg>
+  <div class="viz-tip" id="vla-tip" hidden></div>
+</div>
+<p class="readout" id="vla-out"></p>
+</div>
+
+<div class="note" id="n8"><span class="lab">读者注 8 · 200-demo vs 2,000-demo 的反差与 SONIC 适配折损</span><p>把图 8（200 演示/任务，仅 T1/T2/T6）与图 5（2,000 演示/任务，T1–T6 联合）并排对照会冒出一个颇耐人寻味的数据点：在长时程双物搬运 <b>T6</b> 上，10× 数据量将 KeypointVLA 从 <b>47.8%</b> 推高到 <b>70.0%（+22.2 pp）</b>，缩放红利立竿见影；但在 <b>T2 抓放</b>上，200 演示三任务模型的 <b>95.6%（86/90，Wilson 89.1%–98.3%）</b>反而高于 2,000 演示六任务模型的 <b>90.0%（81/90，Wilson 82.1%–94.7%）</b>（尽管二者置信区间小幅重叠，仍提示六任务混训对简单抓放可能存在一定多任务容量稀释）。另外，GR00T+SONIC 需经 GRAIL RL 适配器二次重演转换，原文未报告适配器转换本身的成功率与轨迹保真度，也未测含脚踏/铰接的 T3–T5，因此 24.8% 的弱势既可能源于 SONIC 运动令牌对大范围空间随机化的表达瓶颈，也可能夹杂适配器再执行的分布损失。</p></div>
+
+<h2 id="s4-6">4.6 真机采集与零样本部署（表 3 · 图 9）</h2>
+<p>物理实验平台为 <b>Unitree G1</b>，作者为其更换定制头部以搭载 <b>ZED 2i 双目相机</b>获取更宽视场，仅将左右目 RGB 图像（<b>不使用深度图</b>）输入策略。评测覆盖三项真机多阶段移动操作任务：<b>R1 绿盒放置（Green-Box Placement）</b>、<b>R2 床头柜收纳（Bedside Cabinet）</b>与 <b>R3 脚踏垃圾桶投放（Pedal Disposal）</b>。零样本策略为 GR00T-KeypointVLA，仅使用每任务 <b>2,000 条纯仿真合成演示 + 材质/光照视觉增强</b>训练，<b>零真机演示、零真机微调</b>。</p>
+
+<div class="tablewrap"><table class="t-t3"><thead>
+<tr><th rowspan="2">真机任务</th><th colspan="2" class="ctr">真机自动采集器（Collection）</th><th colspan="2" class="ctr">零样本 KeypointVLA 部署</th><th rowspan="2" class="num">耗时变化</th></tr>
+<tr><th class="num">成功率（95% Wilson CI）</th><th class="num">均耗时</th><th class="num">成功率（95% Wilson CI）</th><th class="num">均耗时</th></tr>
+</thead><tbody>
+<tr><td>R1：绿盒放置（Box）</td><td class="num">9/10（59.6%–98.2%）</td><td class="num">58 s</td><td class="num"><b>8/10</b>（49.0%–94.3%）</td><td class="num"><b>39 s</b></td><td class="num">−32.8%</td></tr>
+<tr><td>R2：床头柜收纳（Cabinet）</td><td class="num">7/10（39.7%–89.2%）</td><td class="num">109 s</td><td class="num"><b>7/10</b>（39.7%–89.2%）</td><td class="num"><b>58 s</b></td><td class="num">−46.8%</td></tr>
+<tr><td>R3：脚踏垃圾桶（Bin）</td><td class="num">5/10（23.7%–76.3%）</td><td class="num">71 s</td><td class="num"><b>4/10</b>（16.8%–68.7%）</td><td class="num"><b>47 s</b></td><td class="num">−33.8%</td></tr>
+<tr><td><b>三任务合计（派生）</b></td><td class="num"><b>21/30 = 70.0%</b>（52.1%–83.3%）</td><td class="num">79.3 s</td><td class="num"><b>19/30 = 63.3%</b>（45.5%–78.1%）</td><td class="num"><b>48.0 s</b></td><td class="num">−39.5%</td></tr>
+</tbody></table></div>
+<p class="cap">表 3 · 原文 Table 3（<a href="https://arxiv.org/html/2611.36260v1#S4.T3">HTML 表 3 ↗</a>）真机数据，括号内 95% Wilson 置信区间、合计行与耗时变化率为独立复算。</p>
+
+<figure class="fig" id="fig9">
+<img src="huscale/fig9.webp" alt="图 9：真机 Unitree G1 物理采集（R3 脚踏垃圾桶、R2 床头柜）与零样本闭环部署（R1 绿盒放置）" loading="lazy">
+<figcaption><b>图 9 · 真机物理采集与零样本 KeypointVLA 部署帧序列。</b>(a) R3 脚踏垃圾桶物理采集（接近 → 抓取 → 搬运 → 踩踏板 → 释放 → 收脚）；(b) R2 床头柜物理采集（接近 → 抓取 → 搬运 → 开抽屉/门 → 放置 → 关闭）；(c) R1 绿盒放置零样本闭环执行（接近 → 抓取 → 举起 → 搬运 → 对位 → 释放）。<span class="src">原图来自 arXiv 2611.36260v1 PDF 第 8 页（仅作裁切缩放，CC BY 4.0）· <a href="https://arxiv.org/html/2611.36260v1#S4.F9">HTML 图 9 ↗</a></span></figcaption>
+</figure>
+
+<p><b>失效分析（§4.6）。</b>论文诚实列出了两类真机核心失效模式：(1) 长时程推演中仅靠双目 RGB 造成的视觉距离估计误差累积；(2) 在持续下蹲（床头柜）或单腿支撑（踩脚踏桶）工况下，关节执行器过热引起底层跟踪震荡并破坏身体平衡。</p>
+
+<div class="note" id="n9"><span class="lab">读者注 9 · 真机小样本宽区间与“零样本为何快 33%–47%”</span><p>对表 3 的两项统计观察：(1) 单任务 \(n=10\) 在统计学上区间极宽（例如 R3 零样本 4/10 的 95% Wilson 区间为 <code>16.8%–68.7%</code>，跨度超过 50 个百分点），即使合并三任务 \(n=30\)，零样本 <code>63.3%</code> 与真机采集器 <code>70.0%</code> 的置信区间仍高度重合，尚不足以断言“零样本已逼近真机上限”，只能确认系统打通了含铰接与足踏的零样本物理闭环；(2) 零样本耗时比采集器大幅缩短 32.8%–46.8%（床头柜从 109 s 降至 58 s），按 §3.3 的披露，核心原因是<b>真机采集器在每个阶段交界都要停下来等待在线 IK 求解器算出下一段参考</b>，而 KeypointVLA 以连续异步分块直接驱动共享跟踪器，消除了阶段间等待。</p></div>
+
+<h2 id="code">开源仓库核对（<code>GuanyuCai-SJTU/Huscale</code> · commit <code>08b3c35</code>）</h2>
+<p>核查截至 2026-12-08 的官方仓库提交 <code>08b3c35</code>（许可 <b>CC BY-NC 4.0</b>），对照 <code>README.md</code> 路线图、<code>docs/release-guide.md</code>、<code>docs/task-composition.md</code>、<code>models/tracker/model_14490.onnx.abi.json</code> 与 <code>models/tracker/config.yaml</code>，整理论文声明与实际开源代码的逐项对应如下（严格不摘抄仓库源码）：</p>
+
+<div class="tablewrap"><table class="t-code"><thead><tr><th>模块 / 声明</th><th>开源状态（<code>08b3c35</code>）</th><th>关键文件 / 配置核对与差异</th></tr></thead><tbody>
+<tr><td>Viser 双语原子技能标定</td><td class="tag-ok">已开源 ✓</td><td><code>calibrate.py</code>、<code>docs/custom-skills.md</code>；默认 CPU 运行（端口 10088），无需 GPU/SONIC 即可编辑 7 技能草稿与绑定</td></tr>
+<tr><td>6 任务配方与 SONIC/IK 组合</td><td class="tag-ok">已开源 ✓</td><td><code>compose.py</code>、<code>tasks/index.json</code>、<code>docs/task-composition.md</code>；支持前置条件检查、独立 <code>navigate</code> 航段与 0.20 m 退步参数</td></tr>
+<tr><td>底层全身跟踪器推理权重</td><td class="tag-ok">已开源 ✓</td><td><code>models/tracker/model_14490.onnx</code>（5.59 MB，SHA-256 校验）+ <code>abi.json</code> + <code>config.yaml</code>；<b>ABI 为 60 步 / 0.4 s / 2.5 Hz</b>（与论文 45 步 / 3.33 Hz 有差异，见注 3）</td></tr>
+<tr><td>SONIC 导航规划器</td><td>单独下载</td><td>774 MB <code>planner_sonic.onnx</code> 托管于 HF <code>nvidia/GEAR-SONIC</code>（NVIDIA Open Model License），仅生成步行参考、非底层控制器</td></tr>
+<tr><td>MuJoCo 采集与 CUDA-IK 加速</td><td class="tag-ok">已开源 ✓</td><td><code>collect.py</code>、<code>scripts/g1_interactive_ik_solver.py</code>；CUDA 通过 Warp 批量化 IK 雅可比有限差分，MuJoCo/SONIC/Tracker 仍在 CPU；CPU 与 CUDA 接触轨迹不保证逐比特一致</td></tr>
+<tr><td>本地 MuJoCo 渲染导出</td><td class="tag-ok">已开源 ✓</td><td><code>scripts/render_g1_replay.py</code>、<code>scripts/augment_g1_rollout_ego_rgb_from_replay.py</code>；默认 320×320 RGB 离线回写 NPZ</td></tr>
+<tr><td>跟踪器训练代码</td><td class="tag-no">未开源 [ ]</td><td><code>README.md</code> L33 未勾选；现有 <code>config.yaml</code> 显示为 HumanoidVerse Transformer + <code>amp_obs: 4010</code>（见注 4）</td></tr>
+<tr><td>GPT6 Astra 批量标定管线</td><td class="tag-no">未开源 [ ]</td><td><code>README.md</code> L34 未勾选；37 资产 41 技能的批量脚本与提示词未公开</td></tr>
+<tr><td>Isaac Sim 视觉增强管线</td><td class="tag-no">未开源 [ ]</td><td><code>README.md</code> L35 未勾选；论文零样本真机依赖的材质/光照重渲染管线未公开</td></tr>
+<tr><td>12,000 条生成演示数据集</td><td class="tag-no">未开源 [ ]</td><td><code>README.md</code> L36 未勾选；仓库仅附 6 任务的 MJCF/metadata/种子输入模板，不含预录制演示</td></tr>
+<tr><td><b>KeypointVLA 模型与训练代码</b></td><td class="tag-no"><b>未开源 [ ]</b></td><td><code>README.md</code> L37 未勾选；时空解码器、三路流匹配头、前序块注入与式 (3)–(5) 损失目前均无法源码核验</td></tr>
+<tr><td>Unitree G1 真机部署栈</td><td class="tag-no">未开源 [ ]</td><td><code>README.md</code> L38 未勾选；ZED 2i 双目采集、实时 RTC 缓冲与硬件控制脚本未公开</td></tr>
+</tbody></table></div>
+
+<div class="note" id="n10"><span class="lab">读者注 10 · 当前开源版（6/12）的实际定位</span><p>对照上表可以一句话概括当前仓库 <code>08b3c35</code> 的实际定位：<b>它完整开源了 HuScale 的“前半段数据生产引擎”（Viser 标定 → 任务组合 → SONIC/IK 合成 → ONNX 跟踪器物理收集 → 本地 MuJoCo RGB 导出），但论文“后半段策略与真机闭环”（KeypointVLA、混合目标训练、Isaac Sim 视觉增强、12K 数据集、跟踪器训练与真机栈）尚未放出</b>。另外，项目本体采用非商用许可 <code>CC BY-NC 4.0</code>，商业落地前需同时评估 HuScale、ManiTwin-100K（CC BY-NC 4.0）与 GEAR-SONIC（NVIDIA Open Model License）的三重许可约束。</p></div>
+
+<h2 id="s5">5 结论与 LLM 使用声明</h2>
+<p>第 5 节总结称，HuScale 通过人或 GPT6 Astra 标定可复用物体相对原子技能、组合成任务并由共享全身跟踪器闭环执行，免除了逐条轨迹编辑与人类动作示范依赖；KeypointVLA 以显式六关键点空间动作头配合前序块注入与混合目标监督，在六任务三骨干仿真基准及 Unitree G1 零样本真机上验证了数据效用与策略迁移性。未来工作计划将管线拓展至更复杂的灵巧手内操作（dexterous in-hand manipulation）。</p>
+<p><b>LLM Usage Statement（论文第 9 页原文披露）。</b>作者在正文后单列 LLM 使用声明，明确说明：(1) <b>GPT6 Astra</b> 用于 §4.2 原子技能自动标定（借助物理预览反馈提出并微调交互目标）；(2) <b>OpenAI Codex</b> 辅助了手稿起草与润色、文献检索与参考文献核对、研究及评测代码实现与调试、实验日志分析以及图表准备；作者声明对研究设计、验证、解读与全部提交内容承担最终责任。</p>
+
+<div class="note" id="n11"><span class="lab">读者注 11 · 可确认的与待验证的总表</span><p><b>可确认：</b>(1) 任务级解耦设计（物体相对关键点技能 + A*/SONIC 导航 + 在线全身 IK + 共享跟踪器闭环验真）在工程上干净利落，开源前半段管线文档、校验与 smoke test 扎实；(2) 图 4–8 与表 2–3 全部数字算术自洽（图 5 全部 18 项精确为 1/90 倍数，50÷683×60 = 4.39 min ≈ 4.4 min，324.9÷4.4 = 73.84× ≈ 74×）；(3) 图 7（消除 20% 跑飞极值、误差 7.64† → 2.75 cm）与图 8（200 演示下 78.1% vs SONIC 24.8%–50.4%）强有力地支撑了“显式物理空间关键点 + 前序块混合监督”比隐式运动令牌更易被 VLA 稳定学会的核心洞察；(4) LLM 使用声明透明规范，值得肯定。<b>待验证：</b>(1) 路线图剩余 6 项——尤其是 <b>KeypointVLA 训练代码、式 (3)–(5) 消融拆分、跟踪器训练代码与 12K 数据集</b>——何时公开及能否按 <code>abi.json</code>（60 步 / 2.5 Hz）与论文（45 步 / 3.33 Hz）一致复现；(2) 图 5 缺失的“25 分布内 vs 5 超范围”拆分以及 T2 在 200 演示高于 2,000 演示的原因；(3) 脱离单一潘婷瓶、把 GPT6 Astra 标定的 37 资产 41 技能真正投入多物体多类别 VLA 策略训练后的表现；(4) 真机在更大样本量（远超 \(n=10\)）、未见房间光照及长时程热衰减下的稳定性。</p></div>
+
+<h2 id="notes">读者注汇总</h2>
+<ol class="notes">
+<li><a href="#n1">表 1“全勾”的边界</a>：7.3 min/技能的 Viser 标定前移了人工成本；T1–T6 抓取对象均为单一潘婷瓶，37 资产 41 技能未入策略训练。</li>
+<li><a href="#n2">7 技能组合与冻结时钟在线 IK 补偿</a>：核对仓库确认 7 个带左右手后缀技能；仿真冻结时钟累积目标偏移，IK→SONIC 统一退步 0.20 m。</li>
+<li><a href="#n3">论文 vs 开源跟踪器 ABI 规格漂移</a>：论文 §3.2 为 45 步 / 0.3 s / 3.33 Hz，已发布 <code>model_14490.onnx.abi.json</code> 为 60 步 / 0.4 s / 2.5 Hz 且禁相位观测。</li>
+<li><a href="#n4">SuperMimic 声明 vs HumanoidVerse+AMP 配置</a>：<code>config.yaml</code> 存在 <code>amp_obs: 4010</code> 与 Transformer actor，跟踪器训练代码尚未开源。</li>
+<li><a href="#n5">RTX 4090 (48 GB) 口径与离线渲染</a>：非标 48 GB 显存卡、CUDA 仅加速 Warp IK 雅可比、采集中关 RGB 渲染，单轨均长 45.4 s。</li>
+<li><a href="#n6">图 5 精确 1/90 倍数与缺失 25:5 拆分</a>：六任务均值 GR00T 69.8% / \(\pi_{0.5}\) 55.6% / \(\psi_0\) 47.2%，未单独报告 5 个超范围场景成功率。</li>
+<li><a href="#n7">图 6–7 分布内评测与 20% 跑飞剔除</a>：GT-only 7.64 cm† 排除了 10/50 &gt;250 cm 跑飞（计入 ≥56 cm）；缺“仅注入不用混合目标”消融。</li>
+<li><a href="#n8">200 vs 2,000 演示反差与 SONIC 范围</a>：T6 受益 +22.2 pp（47.8%→70.0%），T2 反降 5.6 pp（95.6%→90.0%）；GRAIL 仅测 T1/T2/T6。</li>
+<li><a href="#n9">真机小样本宽区间与提速成因</a>：\(n=10\) 下 R3 4/10 的 Wilson CI 宽达 16.8%–68.7%；零样本快 33%–47% 源于省去阶段间 IK 等待。</li>
+<li><a href="#n10">开源完成度 6/12 与非商用许可</a>：前端数据引擎完备，KeypointVLA/增强/数据集/真机栈均未开源，仓库为 CC BY-NC 4.0。</li>
+<li><a href="#n11">可确认与待验证总表</a>：汇总算术/代码核验结果及开源后续待检验的四大核心问题。</li>
+</ol>
+
+<h2 id="links">链接表</h2>
+<p>外部链接于 2026-12-09 核验 HTTP 200 可达。</p>
+<div class="tablewrap"><table class="t-links"><thead><tr><th>名称</th><th>说明</th><th>主页 / 仓库</th><th>论文</th></tr></thead><tbody>
+<tr><td>HuScale</td><td>本文：任务级人形移动操作数据生成与 KeypointVLA</td><td><a href="https://guanyucai-sjtu.github.io/huscale-project-page/">项目主页</a> · <a href="https://github.com/GuanyuCai-SJTU/Huscale">GitHub（CC BY-NC 4.0）</a></td><td><a href="https://arxiv.org/abs/2611.36260">arXiv 2611.36260</a></td></tr>
+<tr><td>GEAR-SONIC</td><td>NVIDIA 运动导航先验（<code>planner_sonic.onnx</code>，NVIDIA Open Model License）</td><td><a href="https://huggingface.co/nvidia/GEAR-SONIC">Hugging Face</a> · <a href="sonic.html">站内精读</a></td><td>Science Robotics 2026</td></tr>
+<tr><td>HumanoidVerse</td><td>CMU LeCAR Lab 人形仿真与跟踪运行时（MIT，HuScale 跟踪器底座）</td><td><a href="https://github.com/LeCAR-Lab/HumanoidVerse">GitHub</a></td><td>–</td></tr>
+<tr><td>SuperMimic</td><td>单可微世界模型人形全身控制（HuScale §3.2 声称借鉴的跟踪器目标）</td><td><a href="supermimic.html">站内精读</a></td><td><a href="https://arxiv.org/abs/2610.28480">arXiv 2610.28480</a></td></tr>
+<tr><td>ManiTwin-100K</td><td>潘婷瓶网格与抓取标注来源（CC BY-NC 4.0）</td><td><a href="https://huggingface.co/datasets/ManiTwin/ManiTwin-100K">Hugging Face</a></td><td>–</td></tr>
+<tr><td>\(\psi_0\) / Zero-HLM / Self-Forcing</td><td>评测骨干 \(\psi_0\)、表 1–2 对比基线 Zero-HLM、前序块注入灵感来源</td><td>–</td><td><a href="https://arxiv.org/abs/2603.12263">2603.12263</a> · <a href="https://arxiv.org/abs/2610.35075">2610.35075</a> · <a href="https://arxiv.org/abs/2506.08009">2506.08009</a></td></tr>
+<tr><td>站内相关精读页</td><td>GR00T、GPT6 Astra 具身评测、RoboUniverse-10K、BennuFork、SageVLA-A2</td><td><a href="gr00t.html">GR00T</a> · <a href="gpt6-astra-embodied.html">GPT6 Astra</a> · <a href="robouniverse-10k.html">RoboUniverse-10K</a> · <a href="bennufork.html">BennuFork</a> · <a href="sagevla-a2.html">SageVLA-A2</a></td><td>–</td></tr>
+</tbody></table></div>
+
+<footer><p>本页为 arXiv 2611.36260v1 的中文精读与开源代码核对记录，非作者官方材料。原文：Guanyu Cai、Zheng Cao、Quanbao Lin 等（上海交通大学、浙江大学），《HuScale: Scalable Task-Level Data Generation for Humanoid Loco-Manipulation with KeypointVLA》，arXiv:2611.36260v1，2026-11-26，论文许可 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。文内图 1–9 全部取自原文 PDF 裁切（仅作裁切缩放，沿用 CC BY 4.0）；式 (1)–(5) 与表 1–3 数据照录原文；仓库 <code>08b3c35</code>（<a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>）仅作元数据与配置核对，未复制源码。</p></footer>
+</div>
+<a class="totop" href="#toc">返回顶部</a>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] },
+  svg: { fontCache: 'global', mtextInheritFont: true },
+  options: { enableMenu: false }
+};
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<script src="../assets/site.js" defer></script>
+<script src="huscale/widgets.js" defer></script>
+</body>
+</html>

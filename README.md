@@ -8,6 +8,8 @@
 
 | 论文 | 精读页 | 主题 | 读者注 |
 |---|---|---|---|
+| HuScale: Scalable Task-Level Data Generation for Humanoid Loco-Manipulation with KeypointVLA（[arXiv 2611.36260](https://arxiv.org/abs/2611.36260)，2026-11，CC BY 4.0） | [huscale 精读](https://haoxiangntu.github.io/paper-reading-lab/papers/huscale.html) | 任务级人形移动操作数据生成（Viser 原子技能 + A*/SONIC + 在线全身 IK + 共享跟踪器，单卡 RTX 4090 48 GB 达 683 轨/h）与 KeypointVLA（6 关键点 + 前序块注入 + 混合目标监督，Unitree G1 零样本 19/30）。CC BY 4.0 裁切全部 9 张原图，附三组交互图与仓库 08b3c35（CC BY-NC 4.0，不抄代码）核查。 | 11 条 |
+| Crashtral: A Foundation Model for Full-Vehicle Crash Simulation（[arXiv 2612.04257](https://arxiv.org/abs/2612.04257)，2026-12，CC BY 4.0） | [crashtral 精读](https://haoxiangntu.github.io/paper-reading-lab/papers/crashtral.html) | Mistral AI 全车显式有限元碰撞基础模型：Armadillo 测地线分块多尺度 Transformer + 连接件交叉注意力 + LIIF 应力应变解码，55,049 场 / 1.5 PB / 1,203 万核时语料，1.48B 规模通才反超单车专才，LoRA+50% 回放微调省 6.8–27× 仿真。CC BY 4.0 裁切 24 张原图，附式 (1)–(14)、附录 A–J 全表与三组交互图；开放权重计划 2027-01 登 HF。 | 12 条 |
 | SageVLA-A2: Zero-Shot Instruction Following with Unified Autoregressive Reasoning（[arXiv 2612.06090](https://arxiv.org/abs/2612.06090)，2026-12，CC BY-NC-SA 4.0） | [sagevla-a2 精读](https://haoxiangntu.github.io/paper-reading-lab/papers/sagevla-a2.html) | Qwen3.5-4B + 825M 流匹配 MoT（无知识隔离、Muon），单词表统一 32 帧视觉历史、Memory/Scene/Subtask 文本推理、冻结 16K IBQ 未来图（FDM+IDM 1:1）与 FAST 动作；18k 小时机器人 + 3M QA 预训练后真机零样本 80.7%，RoboDojo 26.52 / 32.31（Memory 58.67 #1）。按 CC BY-NC-SA 4.0 同许可裁切全部 14 张原图，附三组交互图与仓库 f52d225 核查。 | 12 条 |
 | BennuFork: Scaling Agent Forks at Development Time for LLM-Free Robot Policies（[arXiv 2612.07080](https://arxiv.org/abs/2612.07080)，2026-12，CC BY 4.0） | [bennufork 精读](https://haoxiangntu.github.io/paper-reading-lab/papers/bennufork.html) | Sprout-and-Graft：开发期分叉编码代理会话，预登记配对交错门槛（Δ ≥ 3 且无布局 ≤ −2）决定嫁接；离线编译型 RUA 推理 0 次 LLM 调用，seed-2 自测 86.4 / 81.0%。CC BY 4.0 裁切全部 17 张原图，附门槛模拟、深度飞轮与榜单/泛化三组交互图、附录 D 全表及仓库 3b8125e 核查。 | 14 条 |
 | RoboUniverse-10K: Toward the Scaling Era of Agentic Robotics via Real-to-Sim Environments（[arXiv 2611.31002](https://arxiv.org/abs/2611.31002)，2026-11，CC BY 4.0） | [robouniverse-10k 精读](https://haoxiangntu.github.io/paper-reading-lab/papers/robouniverse-10k.html) | 万级自动 Real-to-Sim Isaac Sim 沙盒（10,307 训练 + 500 Verified 零样本评测），Harbor 隔离架构，11 模型评测与 RoboUniverse-35B-A3B SFT（0.8%→21.2%）。CC BY 4.0 裁切全部 13 张原图，附交互主评测/数据构成图；代码（Apache-2.0）、数据集与权重均已公开。 | 12 条 |
@@ -99,6 +101,19 @@
 | 六个操作策略对照（2026-11-25） | [six-policies](https://haoxiangntu.github.io/paper-reading-lab/papers/six-policies.html) | 改动谱系 + 任选两个对比、六张结构图（训练 / 推理切换）、FabricBench 点图 | FabricBench 评测的 ACT、DP、π0.5、GR00T N1、LingBot-VA、Fast-WAM 按 8 个部件逐格对照；外观泛化按“有没有机器人预训练”分两组，构型泛化六个都差。表和交互共用页内 `#six-data`。 |
 | VLA 设计空间（2026-11-24） | [vla-design-space](https://haoxiangntu.github.io/paper-reading-lab/papers/vla-design-space.html) | 部件图（按改动 / 按模型 / 按部件高亮）、6 种接法示意图 | VLA 拆成 8 个部件；15 类常见改动各改哪块；22 个模型总对照表（读表驱动交互）；从 Wall-OSS-0.5 §6 展开；非本站精读的模型只按摘要整理 |
 | 强化学习算法谱系（2026-11-24） | [rl-families](https://haoxiangntu.github.io/paper-reading-lab/papers/rl-families.html) | 页内四个小图：谱系图、PPO 裁剪、Q 高估、三种梯度 | REINFORCE→A2C→TRPO→PPO 和 DQN→DDPG→TD3→SAC→PQL→FastTD3→FastSAC 是同一类可互换的算法；分界在数据复用、策略更新方式、价值学法；PQL、FastTD3 对照原文核对 |
+
+## HuScale 读后要点
+
+- 任务级缩放范式：把人形移动操作数据扩展的基本单位从“单条演示轨迹”抬升为“可组合任务”。先由人类操作员（均 7.3 min/技能）或 GPT6 Astra（1.87 h 批量标定 37 资产 41 技能，2.74 min/技能）在 Viser 中标定物体相对原子技能，再经任务编排器实例化到随机场景，通过 A* + 预训练 SONIC 步行先验与 50 Hz 在线全身 IK 合成参考，由冻结的共享全身跟踪器在 MuJoCo 中闭环执行并验真，单张 RTX 4090 (48 GB) 达 683 轨/h（8.62 运动 h/h，50 条 4.4 min，比端到端 GPT6 Astra 快 73.8×）。
+- KeypointVLA 与混合目标监督：冻结 VLM（GR00T / π0.5 / ψ0）后接共用 GR00T 动作专家 + 6-token 时空注意力解码器 + 三路流匹配头，预测 62 维相机 XY/yaw 坐标系下的 6 身体关键点 SE(3) + 6 腕 + 14 指轨迹。受 Self-Forcing 启发，训练期注入模型自身前序动作块并以“前 15 步固定 RTC 前缀 + 中 15 步线性/SO(3) 混合拉回 + 后 15 步纯真值 + 一/二阶导数损失”监督，把闭环物理误差从 GT-only 7.64 cm†（另含 10/50 = 20% >250 cm 跑飞！）压到 2.75 cm（0 跑飞）。
+- 评测与核对发现：12,000 条仿真语料（6×2,000）上 GR00T 六任务均分 69.8%（377/540，全部 18 格均为 1/90 精确倍数）、π0.5 55.6%（T5 抽屉 64.4% 反超）、ψ0 47.2%，但未拆出“25 分布内 vs 5 超范围”场景得分；200 演示预算下 KeypointVLA（78.1%）在 T1/T2/T6 大幅领先转换后的 GR00T+SONIC（24.8%–50.4%），且 T2 在 200 演示（95.6%）反高于 2,000 演示六任务联合（90.0%）；真机 Unitree G1 零样本 19/30 = 63.3%（R1 8/10、R2 7/10、R3 4/10），n=10 下 Wilson 区间极宽，且因省去阶段间等在线 IK 求解而比真机采集器快 33%–47%。
+- 仓库核查（`GuanyuCai-SJTU/Huscale` 提交 `08b3c35`，CC BY-NC 4.0，严格不抄代码）：已完整开源前半段数据引擎（Viser 标定、6 任务配方、ONNX 跟踪器推理、MuJoCo + Warp CUDA-IK 采集与本地 320×320 RGB 导出），但路线图后 6 项（KeypointVLA、12K 数据集、Isaac Sim 视觉增强、跟踪器训练、GPT6 Astra 管线与真机栈）尚未开源；且核出两处关键规格差异——开源 `model_14490.onnx.abi.json` 合约为 **60 步 / 0.4 s / 2.5 Hz**（论文 §3.2 写 45 步 / 0.3 s / 3.33 Hz），`config.yaml` 显露 HumanoidVerse + `amp_obs: 4010`（论文仅提 SuperMimic 风格目标）；T1–T6 抓取物体全为单一潘婷瓶，48 GB 4090 为非标显存规格。
+
+## Crashtral 读后要点
+
+- 架构与物理归纳偏置：Armadillo 放弃散点而以有限元单元为基本输入，沿零件测地线递归二分切成连续块（≤128 单元/块），百万单元压缩至约 10k token；6 类连接件（焊点/螺栓/结构胶/铰链/弹簧/刚体）通过交叉注意力耦合；解码器按 FE 物理层级拆成零件刚体运动 + 分块平滑刚体修正 + 30 系数二次弯曲 + 0.1× 节点残差，并以 LIIF 四邻块局域解码输出应力与等效塑性应变。
+- 55K 语料核算与缩放律：10 款 CCSA/NHTSA 车型衍生 55,049 场 56.3 km/h 全宽刚性壁碰撞（1.5 PB / 2.7T 节点帧 / 1,203 万 CPU 核时，均 219 核时/场）；仅 303 场（0.55%）11.56M 节点细网格吃掉 230 万核时（总算力 19.1%，单场 7,600 核时 = 粗网 35.7×）。单车 Muennighoff 缩放拟合显示位移由唯一场数主导（R*=1.4, β=0.96），而塑性应变与应力持续受益于多轮遍历与模型容量（R*=11.3 / 15.2）；8 车联合训练从 S（29M 全输专才）→ M（358M 位移追平）→ L（1.48B 全面反超 8 个单车专才：位移 +2.7%、应变 +4.8%、应力 +0.5%），Elo 随预训练车型数单调升至 1504（269,179 局）。
+- 工业可行性与边界核对：4 张 H200 5 分钟推完 4,000 万节点 40 帧；LoRA r=64 + 50% 回放在 12M 细网格（≥18×）与未见车型（6.8–27×）大幅省仿真且旧车遗忘仅 +0.8%–1.3%（去回放暴涨至 41.24 mm = 4.85×，全参微调 +30.7%）；128 场测试 OLC MAE 0.56 g（R²=0.96），侵入 MAE 2.1–5.2 mm。独立核对指出：零样本误差仍高达 67.5–106.2 mm 尚不可直用，定位是高效微调底座；100 场微调后塑性应变相对 L2 仍为 0.41–0.67；仅覆盖单一正面工况与燃油老车型，缩放拟合对 43/109 位移点做单调包络替换并剔除 SUV 1 应变；Mistral 博客确认开放权重将于 2027 年 1 月登 Hugging Face，目前尚未公开。
 
 ## SageVLA-A2 读后要点
 
@@ -495,6 +510,8 @@ papers/gan.html            概念专题：GAN（交互脚本在 papers/gan/widge
 papers/diffusion-flow.html 概念专题：扩散与流匹配（动画在 papers/diffusion-flow/widgets.js，解析最优去噪器，没有网络；U-Net 三维图在 papers/diffusion-flow/unet3d.js，用 three.js r128）
 papers/six-policies.html   六个操作策略对照（概念专题；交互在 papers/six-policies/widgets.js，数据在页内 #six-data）
 papers/fabricbench.html    FabricBench 精读（原图 1–6 和 widgets.js 在 papers/fabricbench/；没有 3D 动画）
+papers/huscale.html        HuScale 精读（论文 CC BY 4.0，原图 1–9 与混合监督/吞吐摊销/6 任务 SONIC 三组交互图在 papers/huscale/；仓库 08b3c35 CC BY-NC 4.0 只引键名与行号；没有 3D 动画）
+papers/crashtral.html      Crashtral 精读（CC BY 4.0，24 张裁切原图与 55K 语料/缩放律/微调遗忘三组交互图在 papers/crashtral/；没有 3D 动画）
 papers/sagevla-a2.html     SageVLA-A2 精读（CC BY-NC-SA 4.0 同许可，原图 1–14 与语料/零样本延迟/三大仿真交互图在 papers/sagevla-a2/；没有 3D 动画）
 papers/bennufork.html  BennuFork 精读（CC BY 4.0，原图 1–17、门槛模拟器与榜单交互图在 papers/bennufork/；没有 3D 动画）
 papers/robouniverse-10k.html RoboUniverse-10K 精读（CC BY 4.0，原图 1–13 与交互评测/数据构成图在 papers/robouniverse-10k/；没有 3D 动画）
