@@ -20,6 +20,14 @@
 <h2 id="list">逐节精读</h2>
 <div class="papers">
 <article class="paper">
+<p class="t"><a href="papers/dat.html">DAT（Divide and Truncate）：方向感知半空间划分与截断，给多物理耦合实时仿真加上严格防穿透与防反转护栏</a></p>
+<p class="en">Divide and Truncate: A Penetration and Inversion Free Framework for Coupled Multi-physics Systems</p>
+<div class="meta"><span>arXiv 2604.15513v1 · SIGGRAPH 2026</span><span>NVIDIA · ZeroMatter · AUC</span><span>2026-12-10 读</span></div>
+<p class="d">把传统信任域防穿透（Wu 2020 / OGC 2025）重构为 Isotropic-DAT（球形界，密接触下引发人工阻尼与死锁），并提出方向感知的 Planar-DAT：对每对近邻凸图元（顶点-三角形、边-边），按已知试探位移 ΔX 的法向逼近分量在最近点连线上放置自适应分割平面，仅截断朝向彼此的法向运动，远离与切向滑移完全放行；四面体防反转退化为完全相同的顶点-对面半空间，刚体 Rodrigues 曲线轨迹由「均匀采样+二分+区间算术」两阶段算法保安全，动画体作无穷刚度渐进截断。GPU 按碰撞对并行 + atomic_min 比按顶点遍历快 ~20×，固定每 5 迭代 DCD 换取整步单张 CUDA Graph 捕获。RTX PRO 6000 Blackwell 上 200 层布料（4M 顶点、7.84M 三角形、&gt;20M 接触对）仅 12.6 ms/步（8 FPS），900 万随机位移基准相对 Isotropic-DAT 均值多保留 2.22× / 2.34×（尾部 157.6× / 178.2×）、相对 Global CCD 265× / 289×，单步仅贵 +8.3%–+15.4%。独立核查与 NVIDIA Newton（5546c53，Apache-2.0）源码对照：式 (7)–(8) 不等号写反且式 (8) 量词错印；式 (11)–(12) 分子与锚点颠倒（图 3 与 Newton place_dat_division_plane 三方实证）；算法 2 第 9–11 行漏乘 t_v 且误用世界坐标 ||x_v||；§5.1 称 r_c≈0.2 mm 而表 1 全 10 行实为 1.0–5.0 mm；图 16(b) 22 ms 后 Isotropic-DAT 略微反超；Newton 实测关 CUDA Graph 时 DAT 额外开销从 +2.9% 暴涨至 +38.2%。</p>
+<div class="tags"><span class="pill">多物理仿真 · 防穿透 · VBD</span><span class="pill">CC BY 4.0 · 放原图 · Newton 核查</span><span class="pill rn">12 条读者注</span></div>
+<div class="links"><a class="go" href="papers/dat.html">读精读 →</a><a href="papers/dat.html#w-plane">平面 vs 球形模拟器</a><a href="papers/dat.html#w-pipe">Newton 管线与 CUDA Graph</a><a href="papers/dat.html#w-bench">表 2 / 图 5 / 表 1</a><a href="https://github.com/newton-physics/newton">Newton 源码</a></div>
+</article>
+<article class="paper">
 <p class="t"><a href="papers/poke-aurora.html">Poke-Aurora：从接触事件预测与调制残差耦合出发的世界-动作模型，及 Robocurve RoboDojo-RC Tier 1 120 试深度核查</a></p>
 <p class="en">Poke-Aurora: From Physical Experience to Zero-Shot Manipulation</p>
 <div class="meta"><span>官方技术博客（无 arXiv 论文）</span><span>PokeBot（破壳机器人）</span><span>2026-12-09 读</span></div>

@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DAT（Divide and Truncate）论文精读 · Paper Reading Lab</title>
+<meta name="description" content="arXiv 2604.15513v1 / SIGGRAPH 2026 Divide and Truncate (DAT) 中文逐节精读：方向感知半空间划分与截断（Planar-DAT），统一刚体、软体、薄壳、杆件与动画物体的防穿透与防反转约束；含 16 张 CC BY 4.0 原图、三组交互图、式 (1)–(44)、算法 1–3、表 1–2、NVIDIA Newton (5546c53) 生产源码核查及 12 条独立读者注。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+.t-sm{min-width:480px}.t-t1{min-width:860px}.t-t2{min-width:540px}.t-cmp{min-width:680px}.t-newton{min-width:680px}.t-links{min-width:620px}
+.t-t1 td,.t-t1 th{font-size:12px;padding:5px 7px}
+.arch-detail{margin-top:10px;padding:10px 13px;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:3px;background:var(--bg2);font-size:12.5px;line-height:1.68;color:var(--fg)}
+.arch-detail[hidden]{display:none}
+td.num,th.num{text-align:right;font-family:var(--font-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.grp td{background:var(--bg2);font-weight:700;color:var(--fg);font-size:12px;letter-spacing:.02em}
+tr.hl td{background:rgba(15,118,110,0.08);font-weight:600}
+.authors{font-size:14.5px;color:var(--fg);margin:0 0 8px;line-height:1.7}
+.eq{margin:14px 0;padding:10px 14px;border-left:2px solid var(--line-strong);background:var(--bg2);overflow-x:auto}
+.eq .eq-cap{font-family:var(--font-mono);font-size:11.5px;color:var(--muted);margin:0 0 4px}
+.algo{margin:14px 0;padding:12px 15px;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:3px;background:var(--bg2);font-size:13px;line-height:1.65}
+.algo .algo-h{font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--accent);margin:0 0 6px}
+.algo ol{margin:4px 0 0;padding-left:22px}
+.algo li{margin:2px 0}
+details.tbl{margin:12px 0}
+details.tbl summary{cursor:pointer;font-size:14px;color:var(--accent);font-weight:500}
+details.tbl > *:not(summary){margin-top:8px}
+.fig-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}
+@media (max-width:720px){.fig-grid{grid-template-columns:1fr}}
+.fig-grid figure.pfig{margin:0;max-width:100%}
+.eq mjx-container{max-width:100%;overflow-x:auto;overflow-y:hidden}
+
+.viz-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 14px;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+.viz .cap{margin:0}
+.viz .subcap{font-family:var(--font-mono);font-size:11.5px;color:var(--muted);margin:0}
+.viz-stage{position:relative;margin:8px 0 4px}
+.viz svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.viz-grid{stroke:var(--line);stroke-width:1;opacity:.85}
+.viz-tick{fill:var(--muted);font:11.5px var(--font-mono)}
+.viz-lab{fill:var(--fg);font:12px var(--font-body);font-weight:600}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:13px;color:var(--muted);margin:8px 0}
+.ctl[hidden],.ctl [hidden]{display:none}
+.ctl label{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.ctl input[type=range]{width:128px;accent-color:var(--accent)}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line-strong);border-radius:3px;overflow:hidden}
+.seg button{background:none;border:0;border-right:1px solid var(--line);color:var(--muted);font:inherit;font-size:12.5px;padding:3px 11px;cursor:pointer;transition:background .15s ease,color .15s ease}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--bg2);color:var(--fg);font-weight:600}
+.readout{font-family:var(--font-mono);font-size:12px;color:var(--muted);margin:8px 0 0;max-width:none;line-height:1.65}
+.viz-tip{position:absolute;z-index:20;pointer-events:none;background:var(--surface);border:1px solid var(--line-strong);border-radius:3px;padding:8px 11px;min-width:210px;max-width:350px;box-shadow:var(--shadow);font-size:12px;line-height:1.55;color:var(--fg)}
+.viz-tip .tip-title{font-weight:600;display:flex;align-items:center;gap:6px;margin-bottom:2px}
+.viz-tip .tip-title i{display:inline-block;width:9px;height:9px;border-radius:1.5px;flex:none}
+.viz-tip .tip-val{font-family:var(--font-mono);font-size:12px}
+.viz-tip .tip-sub{font-size:11px;color:var(--muted);margin-top:1px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><a class="brand" href="../index.html">Paper Reading Lab</a>
+<nav><a href="../index.html#list">论文列表</a><a href="b-ipc.html">B-IPC</a><a href="fabricbench.html">FabricBench</a><a href="pf-flip.html">PF-FLIP</a><a href="https://github.com/haoxiangNtu/paper-reading-lab">GitHub</a></nav></header>
+
+<p class="eyebrow">arXiv 2604.15513v1 · cs.GR · 2026-04-16 · SIGGRAPH 2026 · CC BY 4.0 · 论文精读</p>
+<h1>DAT（Divide and Truncate）：方向感知半空间划分与截断，给多物理耦合实时仿真加上严格防穿透与防反转护栏</h1>
+<p class="orig">Divide and Truncate: A Penetration and Inversion Free Framework for Coupled Multi-physics Systems</p>
+<p class="authors">Anka H. Chen（NVIDIA，Kirkland）、Jerry Hsu（ZeroMatter，Mountain View）、Youssef Ayman（The American University in Cairo）、Miles Macklin（NVIDIA，Auckland）。</p>
+<div class="meta">
+<a href="https://arxiv.org/abs/2604.15513">arXiv 摘要</a>
+<a href="https://arxiv.org/pdf/2604.15513">PDF v1（14 页）</a>
+<a href="https://github.com/newton-physics/newton">NVIDIA Newton 开源实现</a>
+<a href="https://github.com/newton-physics/newton/blob/5546c53/newton/_src/solvers/vbd/rigid_vbd_kernels.py">Newton DAT 核心核（5546c53）</a>
+</div>
+
+<div class="callout">
+<p><b>许可与原图说明。</b>论文在 arXiv 登记为 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>，PDF 全文 14 页无任何与之矛盾的出版商版权声明。本页按 CC BY 4.0 从原 PDF 裁切全部 16 张插图（图 1–16，240 dpi 仅作裁切缩放）至 <code>papers/dat/</code>，每张图注保留原作者署名、许可与原文页码链接；另以 <code>papers/dat/widgets.js</code> 自绘三组可交互图示。</p>
+<p><b>官方生产代码对照。</b>本文算法已由作者团队直接合入 Linux Foundation / NVIDIA 主导的 GPU 物理引擎 <a href="https://github.com/newton-physics/newton"><code>newton-physics/newton</code></a>（Apache-2.0，文档 CC-BY-4.0）。本页核读了 commit <code>5546c53</code>（2026-12-10）的 VBD 求解器与 DAT 内核（<code>solver_vbd.py</code>、<code>particle_vbd_kernels.py</code>、<code>rigid_vbd_kernels.py</code>、<code>interval_arithmetic.py</code> 与 <code>example_vbd_dat_rigid_soft.py</code>），逐行核对论文公式、伪代码错印与工程边界。</p>
+</div>
+
+<nav class="toc" id="toc" aria-label="目录">
+<a href="#tldr">摘要与速览</a>
+<a href="#rel">站内仿真对照</a>
+<a href="#s1">1 引言与动机</a>
+<a href="#s2">2 相关工作：两条路线</a>
+<a href="#s3">3 方法：从各向同性到 Planar-DAT</a>
+<a href="#w-plane">交互 · 平面 vs 球形截断</a>
+<a href="#s3-4">3.4–3.7 DAP / 防反转 / 刚体 / 动画</a>
+<a href="#s4">4 GPU 并行算法与仿真管线</a>
+<a href="#w-pipe">交互 · Newton 管线与 CUDA Graph</a>
+<a href="#s5">5 实验、表 1–2 与图 5–16</a>
+<a href="#w-bench">交互 · 表 2 / 图 5 / 表 1</a>
+<a href="#s6">6 讨论与局限性</a>
+<a href="#app">附录 A–B 证明与 Dykstra</a>
+<a href="#newton">Newton 生产代码核查</a>
+<a href="#notes" class="rn">读者注汇总（12）</a>
+<a href="#links">链接表</a>
+</nav>
+
+<h2 id="tldr">摘要与速览</h2>
+<p>现有严格防穿透仿真长期困在两条路线的两难中：以 <b>IPC</b>（Incremental Potential Contact）为代表的<b>线搜索 + 连续碰撞检测（CCD）</b>每步都要跑昂贵的全局 CCD，且全网任意一处最早碰撞（TOI）就会把整套系统的步长锁死；以 <b>Wu 等（2020）</b>与 <b>OGC（Chen 等，2025）</b>为代表的<b>离散碰撞检测（DCD）+ 球形信任域</b>无需每步 CCD，但因为不看位移方向，哪怕两个面正在彼此远离或切向滑移，也会把位移强行截断到最近距离的一半以内，在密接触下引发严重人工阻尼与死锁。</p>
+<p><b>Divide and Truncate（DAT）</b>把所有信任域防穿透方法抽象为统一两步——先将环境空间划分为互不相交的专属安全区，再截断每个图元的位移使其不越界——并提出核心算法 <b>Planar-DAT</b>：</p>
+<ul>
+<li><b>方向感知的自适应半空间划分（§3.3）：</b>对每对未相交的凸图元（顶点-三角形、边-边），利用已知试探位移 \(\Delta X\)，在最近点连线上按两侧法向逼近分量 \(\delta_v, \delta_t\) 放置分割平面，使两侧各占一个开半空间。<b>只有朝向彼此的法向运动会被截断，远离与切向滑移完全不受限</b>。</li>
+<li><b>零额外机制统一四类难啃约束（§3.5–3.7）：</b>(1) <b>四面体防反转</b>退化为完全相同的「顶点-对面三角形」半空间约束；(2) <b>刚体旋转曲面轨迹</b>通过两阶段算法（均匀采样 + 二分，配可选区间算术验证）保严格防穿透；(3) <b>动画物体</b>视作无穷刚度目标位移分迭代渐进截断；(4) <b>材料与求解器无关</b>，可作为后处理直接套在 GPU VBD 等任意迭代求解器上。</li>
+<li><b>工业级吞吐与关键数字（§4–5，表 1–2）：</b>按碰撞对并行 + <code>atomic_min</code> 比按顶点遍历快约 <b>20×</b>；固定每 5 次迭代做一次 DCD，使整步可被<b>单张 CUDA Graph</b> 捕获。在 NVIDIA RTX PRO 6000 Blackwell 上，200 层布料（<b>400 万顶点、784 万三角形、&gt;2,000 万并发接触对</b>）均步时仅 <b>12.6 ms</b>（有效 8 FPS）；900 万随机位移基准上相对 Isotropic-DAT 均值多保留 <b>2.22× / 2.34×</b>（尾部最高 <b>157.6× / 178.2×</b>），相对全局 CCD 均值多保留 <b>265× / 289×</b>，而单步额外耗时仅比 Isotropic-DAT 高 <b>+8.3%–+15.4%</b>（均值 +11.75%）。</li>
+<li><b>本页独立核查出的 6 项硬发现：</b>(1) 原文<b>式 (7)–(8)</b> 把半空间不等号全写反且式 (8) 量词写错；(2) 原文<b>式 (11)–(12)</b> 的 \(\lambda\) 分子与锚点颠倒（对照图 3 与 Newton <code>place_dat_division_plane</code> L7828–7840 三方证实）；(3) <b>算法 2 第 9–11 行</b>漏乘 \(t_v\) 且把位移模长错印成世界坐标 \(\|\mathbf{x}_v\|\)；(4) <b>§5.1</b> 称多数实验 \(r_c \approx 0.2\text{ mm}\)，但<b>表 1</b> 全 10 行实为 <b>1.0–5.0 mm</b>（差 5×–25×）；(5) <b>图 16(b)</b> 在 ~22 ms 后 Isotropic-DAT 略微反超 Planar-DAT；(6) 核读 Newton <code>5546c53</code> 证实关闭 CUDA Graph 时 DAT 额外开销从 <b>+2.9%</b> 暴增至 <b>+38.2%</b>，且生产代码对缓冲溢出、区间算术默认关闭与软体 fail-open / 刚软 fail-closed 有明确取舍。</li>
+</ul>
+
+<figure class="pfig">
+<img src="dat/fig1.webp" alt="图 1：Planar-DAT 多物理代表场景总览（200 层布料、13 万纱线编织布扭转、膛线铅弹高速射击）">
+<figcaption><b>图 1（首页总览）。</b>左上：200 层布料（4M 顶点、7.84M 三角形）落向圆柱，持续产生超 2,000 万对碰撞；右上：13 万段 Cosserat 纱线编织的两块布相互打结扭转；底部：铅弹以超 370 m/s（正文 §5.2.1 记 369 m/s，见<a href="#n4">注 4</a>）穿过带螺旋膛线的刚体枪管（左透视、右剖面）。原图作者：Anka H. Chen 等（arXiv:2604.15513v1），CC BY 4.0，只做了裁切（原 PDF 右上纱线尖端延伸至作者栏旁，此处自作者栏下方平齐裁切）。<a href="https://arxiv.org/pdf/2604.15513#page=1">看原图 ↗</a></figcaption>
+</figure>
+
+<h2 id="rel">站内相关仿真页面对照</h2>
+<div class="tablewrap"><table class="t-cmp">
+<thead><tr><th>站内页面</th><th>物理对象与求解器</th><th>防穿透 / 接触路线</th><th>与 DAT（arXiv:2604.15513）的核心异同</th></tr></thead>
+<tbody>
+<tr class="hl"><td><b>DAT（本页）</b></td><td>布料 / 软体 / 杆件 / 刚体 / 动画耦合 · GPU VBD + OGC</td><td><b>方向感知平面信任域（Planar-DAT）</b> + 固定频次 DCD</td><td>把信任域从各向同性球升级为半空间；单场景 4M 顶点可交互级运行，已合入 NVIDIA Newton。</td></tr>
+<tr><td><a href="b-ipc.html">B-IPC</a></td><td>千环境批量柔体/刚体 RL · GPU 牛顿 + IPC</td><td><b>线搜索 + 全局 CCD</b> + 障碍势 + 异步动态重填（Refill）</td><td>B-IPC 坚守 IPC 线搜索精度并解决多环境长尾锁步；DAT 走 DCD 信任域避开昂贵每步 CCD（图 16 对比 ~16× 差距，见<a href="#n11">注 11</a>）。</td></tr>
+<tr><td><a href="fabricbench.html">FabricBench</a> / <a href="rgbench.html">RGBench</a></td><td>布料操作基准与柔体仿真器评测</td><td>多种商用/开源布料引擎横向对比</td><td>布料自接触与叠层拉扯正是 Isotropic-DAT 死锁重灾区（本文图 6、10、12–14 直接直击该痛点）。</td></tr>
+<tr><td><a href="pf-flip.html">PF-FLIP</a></td><td>高分辨率自由表面海浪流体 · MSBG 多重网格</td><td>相场界面追踪 + FLIP 粒子/网格混合</td><td>同为 SIGGRAPH / TOG 级 GPU 大规模物理仿真，但解决的是流体界面保持与窄带计算而非固体接触。</td></tr>
+<tr><td><a href="crashtral.html">Crashtral</a></td><td>全车金属塑变碰撞 · 工业 FEM 数据驱动神经代理</td><td>离线 FEM 生成 5.5 万场碰撞语料，神经网络推理</td><td>工业碰撞传统靠显式 FEM 罚函数+微小步长；DAT 展示在隐式块下降中用几何截断做严格不穿模。</td></tr>
+<tr><td><a href="daxbench.html">DaXBench</a></td><td>可微柔体操作（MPM / 粒子布料）· JAX GPU</td><td>基于粒子/网格的可微接触</td><td>DAT 与 Newton VBD 目前显式关闭 Warp 反向传播（<code>enable_backward=False</code>），面向高保真前向仿真而非端到端可微梯度。</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="s1">1 引言与动机</h2>
+<p>在机器人操作（Du 等，2024；Zhu 等，2024）、虚拟服装设计（Liu 等，2024）与几何处理（Fang 等，2021）中，维持严格的<b>无自交/无穿透（penetration-free）</b>是保证物理合理性与下游任务可用的底线。然而在异构多物理耦合系统（刚体 + 四面体软体 + 薄壳布料 + 细杆 + 动画驱动物体）里同时兼顾严格保证与高效率依然极其棘手。</p>
+<p>论文把现有防穿透范式归纳为两大阵营，并点出两者共同的根源缺陷——<b>都在防备与当前运动无关的最坏情况</b>：</p>
+<ul>
+<li><b>线搜索 + CCD 阵营（如 IPC）：</b>将连续碰撞检测嵌入牛顿线搜索，每次迭代都求全网首次碰撞时刻（TOI）并按统一标量 \(t \in [0, 1]\) 缩放整张网格。这带来三大痛点：(1) 每迭代必跑 CCD，计算极重；(2) 全网任何一角发生微小早期碰撞就会把其余所有安全区域一并锁死（TOI locking）；(3) 每种新物理模型（刚体旋转、共维薄壳、杆件）都要定制专门 CCD 与调参，耦合极难。</li>
+<li><b>信任域 + DCD 阵营（如保守推进 CA、Wu 等 2020、OGC 2025）：</b>用离散碰撞检测构造逐顶点移动半径 \(r_v &lt; 0.5\,d_{\min,v}\)，把顶点关在球形安全区内，避免每步 CCD。但球形界<b>完全忽略位移方向</b>——就算两个面正被接触斥力推开或沿切线滑过，只要距离很近，位移就会被截成接近零，直接引发<b>人工阻尼（artificial damping）</b>与<b>密接触死锁（deadlock）</b>。</li>
+</ul>
+<p>本文的洞察极其直接：在执行防穿透截断之前，优化器给出的试探位移 \(\Delta X\) <b>已经是已知的</b>，且绝大多数顶点受斥力作用正沿切向或远离方向移动，本就不该被截断。论文贡献三条：(1) 将既有信任域方法统一重述为 <b>Isotropic-DAT</b>；(2) 提出方向感知的 <b>Planar-DAT</b>；(3) 证明同一套截断机制天然跨材料、跨求解器，通吃布料、软体、杆件、刚体与动画物体。</p>
+
+<h2 id="s2">2 相关工作：两条路线</h2>
+<p><b>§2.1 线搜索类方法：</b>以 IPC（Li 等，2020）为起点，后续衍生出共维薄壳与应变限制（C-IPC，Li 等，2021）、中轴降维弹性体（Medial IPC，Lan 等，2021）、刚体旋转线性细分（Ferguson 等，2021）、仿射刚体动力学（ABD，Lan 等，2022a）、GPU 穿透安全投影动力学（Lan 等，2022b）以及离散无关接触势（GCP，Huang 等，2025）。其中最接近的 GPU 提速工作是 <b>Local CCD</b>（Lan 等，2023），它在坐标下降中只对上次全局 CCD 的局部碰撞对做过滤以缓解 TOI 锁死，但论文指出 Local CCD 自身无法防止局部修改位移后新出现的碰撞对，因此仍须保留全局 CCD 兜底。</p>
+<p><b>§2.2 信任域类方法：</b>信任域把约束直接编入步长安全区（线搜索只是沿下降方向的一维线段特例）。早期刚体动力学中的<b>保守推进（Conservative Advancement）</b>（Zhang 等，2006；Tang 等，2009）通过极值速度查询求运动上界；布料仿真中 Wu 等（2020b）提出逐顶点位移约束防止自交，Wang 等（2023）与 OGC（Chen 等，2025）将其集成进「步进-投影」GPU 框架。这些工作全部采用各向同性球界，本文正是要把这层球形护栏换成方向感知的半空间护栏。</p>
+
+<h2 id="s3">3 方法：从 Isotropic-DAT 到 Planar-DAT</h2>
+<p>设三角网格为 \(M = \{\mathcal{V}, \mathcal{E}, \mathcal{T}\}\)（顶点、边、三角形统称「面 / primitive」），当前无交状态为 \(X \in \mathbb{R}^{3\times N}\)，外部优化器给出试探位移 \(\Delta X \in \mathbb{R}^{3\times N}\)。目标是在保证 \(X + \Delta X_{\text{trunc}}\) 全程无穿透的前提下，尽可能保留 \(\Delta X\) 的方向与幅值（若用单个全局标量 \(t \in [0, 1]\) 缩放整网，即退化回 IPC 的 CCD 线搜索）。</p>
+
+<h3>3.1 “笼中困兽”：统一的 Divide and Truncate 范式</h3>
+<p>核心思想极简：为每个图元 \(a \in M\) 划分互不相交的<b>专属安全区（exclusive region）</b>，只要每个图元在形变中不「逃出」自己的笼子，就不可能彼此相交。两步流程由此得名 <b>Divide and Truncate（DAT）</b>：(i) 将环境空间切分为互斥区域并分配给各图元；(ii) 截断试探形变 \(\Delta X\) 使所有图元留在各自区域内。对三角网格而言，只需保证全部<b>顶点-三角形（VT）对</b>与<b>边-边（EE）对</b>互不穿透即可。</p>
+
+<h3>3.2 Isotropic Division（各向同性划分）</h3>
+<p>若不看 \(\Delta X\) 的方向，最直接的做法是把每个图元限制在到最近非邻接图元距离的一半以内。记顶点 \(v\) 到最近非邻接三角形的距离为 \(d_{\min,v}\)，三角形 \(t\) 到最近非成员顶点的距离为 \(d_{\min,t}\)，边 \(e\) 同理，则各向同性专属区定义为球与偏移管：</p>
+
+<div class="eq"><div class="eq-cap">式 (1)–(4) · Isotropic-DAT 专属区与逐顶点截断条件（原文 p. 3）</div>
+$$\mathcal{S}_v = \{\mathbf{x} \in \mathbb{R}^3 \mid \|\mathbf{x} - \mathbf{x}(v)\| &lt; r_v\}, \quad r_v &lt; 0.5\,d_{\min,v} \tag{1}$$
+$$\mathcal{S}_t = \{\mathbf{x} \in \mathbb{R}^3 \mid \operatorname{dis}(\mathbf{x}, t) &lt; r_t\}, \quad r_t &lt; 0.5\,d_{\min,t} \tag{2}$$
+$$\mathcal{S}_e = \{\mathbf{x} \in \mathbb{R}^3 \mid \operatorname{dis}(\mathbf{x}, e) &lt; r_e\} \tag{3}$$
+$$\|t_v \Delta \mathbf{x}_v\| \le \min\!\Big(r_v,\; \min_{t \in \mathcal{T}_v} r_t,\; \min_{e \in \mathcal{E}_v} r_e\Big), \quad t_v \in [0,1] \tag{4}$$
+</div>
+<p>其中 \(\mathcal{T}_v, \mathcal{E}_v\) 为与顶点 \(v\) 关联的一环三角形与边。这正是 Wu 等（2020a）与 OGC（Chen 等，2025）所用的防穿透方案，论文将其统一命名为 <b>Isotropic-DAT</b>。如图 2(b) 所示，即便顶点与三角形正朝相反方向远离，球形界仍把四枚顶点的位移全部砍成极短一截，造成严重阻尼与死锁。</p>
+
+<figure class="pfig narrow">
+<img src="dat/fig2.webp" alt="图 2：Planar Truncation vs Isotropic Truncation 几何对比">
+<figcaption><b>图 2。</b>顶点 \(v\) 与三角形 \(t=(a,b,c)\) 距离极近但正彼此远离。(a) Planar Truncation 用一条分隔平面放行全部远离位移，零截断；(b) Isotropic Truncation 把每个顶点锁在小虚线圆内，引发严重人工阻尼。原图作者：Anka H. Chen 等（arXiv:2604.15513v1），CC BY 4.0，只做了裁切。<a href="https://arxiv.org/pdf/2604.15513#page=3">看原图 ↗</a></figcaption>
+</figure>
+
+<h3>3.3 Planar Division（方向感知平面划分，核心方法）</h3>
+<p>对任意无交的顶点-三角形对 \((v, t)\)，记 \(t\) 上距 \(v\) 最近的点为 \(\mathbf{c}_{v,t}\)，单位法向由 \(t\) 指向 \(v\)：\(\mathbf{n}_{v,t} = \operatorname{normalize}(\mathbf{x}_v - \mathbf{c}_{v,t})\)。对任意插值比例 \(\lambda_{v,t} \in (0, 1)\)，过连线上点 \(\mathbf{p}_{v,t}\) 且以 \(\mathbf{n}_{v,t}\) 为法向的平面把全空间 \(\mathbb{R}^3\) 一分为二，形成一对互补开半空间（空间利用率从有限小球飙升至整个 \(\mathbb{R}^3\)）：</p>
+
+<div class="eq"><div class="eq-cap">式 (5)–(8) · 单对半空间专属区与全对交集（原文 p. 4；注意式 (7)–(8) 存在符号错印，见注 1）</div>
+$$\mathcal{S}_v^{v,t} = \{\mathbf{x} \in \mathbb{R}^3 \mid (\mathbf{x} - \mathbf{p}_{v,t}) \cdot \mathbf{n}_{v,t} &gt; 0\} \tag{5}$$
+$$\mathcal{S}_t^{v,t} = \{\mathbf{x} \in \mathbb{R}^3 \mid (\mathbf{x} - \mathbf{p}_{v,t}) \cdot \mathbf{n}_{v,t} &lt; 0\} \tag{6}$$
+$$\mathcal{S}_v = \bigcap_{t \in \mathcal{T}} \mathcal{S}_v^{v,t} = \{\mathbf{x} \in \mathbb{R}^3 \mid (\mathbf{x} - \mathbf{p}_{v,t}) \cdot \mathbf{n}_{v,t} \color{#dc2626}{&lt; 0},\; \forall t \in \mathcal{T}\} \quad\text{（原文错印，应为 }&gt; 0\text{）} \tag{7}$$
+$$\mathcal{S}_t = \bigcap_{v \in \mathcal{V}} \mathcal{S}_t^{v,t} = \{\mathbf{x} \in \mathbb{R}^3 \mid (\mathbf{x} - \mathbf{p}_{v,t}) \cdot \mathbf{n}_{v,t} \color{#dc2626}{&gt; 0,\; \forall t \in \mathcal{T}}\} \quad\text{（原文错印，应为 }&lt; 0,\;\forall v \in \mathcal{V}\text{）} \tag{8}$$
+</div>
+
+<div class="note" id="n1"><span class="lab">读者注 1 · 式 (7)–(8) 不等号整体写反且式 (8) 量词错印</span>
+核对原文 PDF 第 4 页左栏：法向 \(\mathbf{n}_{v,t} = \operatorname{normalize}(\mathbf{x}_v - \mathbf{c}_{v,t})\) 指向顶点 \(v\)，故式 (5)–(6) 正确给出顶点侧 \((\mathbf{x}-\mathbf{p}_{v,t})\cdot \mathbf{n}_{v,t} &gt; 0\)、三角形侧 \(&lt; 0\)。但在紧接着取交集的式 (7)–(8) 中，两式的不等号全部写反成了 \(&lt; 0\) 与 \(&gt; 0\)，且式 (8) 集合花括号内把遍历顶点误印为 \(\forall t \in \mathcal{T}\)（应为 \(\forall v \in \mathcal{V}\)）。对照 NVIDIA Newton <code>rigid_vbd_kernels.py</code> L7845–7876 <code>planar_truncation_t</code> 可确认：正法向侧 \(\ge \epsilon &gt; 0\) 归顶点、反法向侧归三角形。
+</div>
+
+<p><b>自适应平面放置：</b>与其机械取中点 \(\lambda = 0.5\)，Planar-DAT 根据两侧朝向对方的最大法向逼近位移 \(\delta_v, \delta_t\) 动态分配间隙：</p>
+
+<div class="eq"><div class="eq-cap">式 (9)–(12) · 法向逼近分量与自适应分割比例（原文 p. 4；注意式 (11)–(12) 与平面锚点存在分子颠倒，见注 2）</div>
+$$\delta_v = \max(-\Delta \mathbf{x}_v \cdot \mathbf{n}_{v,t},\; 0), \qquad \delta_t = \max(\Delta \mathbf{x}_a \cdot \mathbf{n}_{v,t},\; \Delta \mathbf{x}_b \cdot \mathbf{n}_{v,t},\; \Delta \mathbf{x}_c \cdot \mathbf{n}_{v,t},\; 0) \tag{9–10}$$
+$$\text{原文记 } \mathbf{p}_{v,t} = \mathbf{x}_v - \lambda_{v,t}(\mathbf{x}_v - \mathbf{c}_{v,t}), \quad \lambda_{v,t} = \begin{cases} 0.5 &amp; \text{if } \delta_v = \delta_t = 0 \\ \dfrac{\delta_t}{\delta_t + \delta_v} &amp; \text{otherwise} \end{cases} \tag{11}$$
+$$\text{边-边记 } \mathbf{p}_{e,e'} = \mathbf{c}_{e,e'} + \lambda_{e,e'}(\mathbf{c}_{e',e} - \mathbf{c}_{e,e'}), \quad \lambda_{e,e'} = \begin{cases} 0.5 &amp; \text{if } \delta_e = \delta_{e'} = 0 \\ \dfrac{\delta_{e'}}{\delta_e + \delta_{e'}} &amp; \text{otherwise} \end{cases} \tag{12}$$
+</div>
+
+<div class="note" id="n2"><span class="lab">读者注 2 · 式 (11)–(12) 分子与锚点颠倒（图 3 + Newton 源码三方铁证）</span>
+把原文第 4 页正文的平面点公式 \(\mathbf{p}_{v,t} = \mathbf{x}_v - \lambda_{v,t}(\mathbf{x}_v - \mathbf{c}_{v,t})\) 与式 (11) 代数联立会立即出悖论：此时顶点 \(v\) 分到的间隙占比是 \(\lambda_{v,t}\)，三角形 \(t\) 分到 \(1-\lambda_{v,t}\)。假设三角形不动或远离（\(\delta_t = 0\)）、顶点向三角形移动（\(\delta_v &gt; 0\)），式 (11) 算出 \(\lambda_{v,t} = 0 \implies \mathbf{p}_{v,t} = \mathbf{x}_v\)，竟然把平面贴到了<b>正在移动的顶点脸上</b>（给 \(v\) 留 0 空间、给静止的 \(t\) 留 100% 空间）！边-边式 (12) 以 \(\mathbf{c}_{e,e'}\) 为起点加 \(\lambda_{e,e'}(\mathbf{c}_{e',e}-\mathbf{c}_{e,e'})\) 却放 \(\delta_{e'}\) 在分子，犯了完全相同的颠倒错误。<br>
+<b>三方交叉印证正确公式：</b>(1) 原文同一页的<b>图 3(c)(d)</b> 清楚画出了正确行为——当 \(v\) 远离、\(t\) 逼近时（图 3c），虚线平面贴近 \(v\) 把空间全让给 \(t\)；当 \(t\) 远离、\(v\) 逼近时（图 3d），虚线平面贴近 \(t\) 把空间全让给 \(v\)；(2) NVIDIA Newton 生产代码 <code>rigid_vbd_kernels.py</code> L7828–7840（<code>place_dat_division_plane</code>）正是以三角形侧支撑点为锚点：<code>lmbd = negative_approach / (positive_approach + negative_approach)</code>（经 <code>clamp(lmbd, max(0.05, eps/gap), 1 - max(0.05, eps/gap))</code> 限幅），再算 <code>plane_point = negative_support + lmbd * gap * n</code>，即 \(\mathbf{p}_{v,t} = \mathbf{c}_{v,t} + \frac{\delta_t}{\delta_v + \delta_t}(\mathbf{x}_v - \mathbf{c}_{v,t}) = \mathbf{x}_v - \frac{\delta_v}{\delta_v + \delta_t}(\mathbf{x}_v - \mathbf{c}_{v,t})\)！可见作者写论文时把锚点从 \(\mathbf{c}_{v,t}\) 换成了 \(\mathbf{x}_v\)，却忘了同步把式 (11) 分子从 \(\delta_t\) 换成 \(\delta_v\)。下方交互图 <code>#w-plane</code> 支持一键切换对比两种公式。
+</div>
+
+<figure class="pfig narrow">
+<img src="dat/fig3.webp" alt="图 3：顶点-三角形对的自适应平面划分四种情形">
+<figcaption><b>图 3。</b>顶点-三角形对的自适应平面划分。(a) 几何与法向 \(\mathbf{n}_{v,t}\)；(b) 对向逼近时虚线分割面按法向位移占比落于两者之间；(c) 顶点远离时分割面推向 \(v\)，为逼近的三角形留出最大空间；(d) 三角形远离时分割面推向三角形，为 \(v\) 留出全部间隙。原图作者：Anka H. Chen 等（arXiv:2604.15513v1），CC BY 4.0，只做了裁切。<a href="https://arxiv.org/pdf/2604.15513#page=4">看原图 ↗</a></figcaption>
+</figure>
+
+<p><b>定理 3.1（面级到顶点级的等价性）与逐顶点截断：</b>因为半空间交集是凸集，而三角形与边都是其顶点的凸包，所以所有面留在专属区内<b>当且仅当</b>每个顶点满足自身及所有邻接面引入的半空间约束（证明见附录 A.1）：</p>
+
+<div class="eq"><div class="eq-cap">式 (13)–(16) · 定理 3.1 顶点等价条件与保守松弛截断（原文 p. 4）</div>
+$$\Delta\mathbf{x}_v + \mathbf{x}_v \in \mathcal{S}_v, \qquad \Delta\mathbf{x}_v + \mathbf{x}_v \in \mathcal{S}_t\;(\forall t \in \mathcal{T}_v), \qquad \Delta\mathbf{x}_v + \mathbf{x}_v \in \mathcal{S}_e\;(\forall e \in \mathcal{E}_v) \tag{13–15}$$
+$$t_v = \begin{cases} 1 &amp; \text{if } t_i &lt; 0 \text{ or } t_i \ge 1/\gamma_r \\ \gamma_r\,t_i &amp; \text{otherwise} \end{cases}, \qquad \gamma_r \in (0, 1) \tag{16}$$
+</div>
+<p>其中 \(t_i\) 是射线 \((\mathbf{x}_v, \Delta\mathbf{x}_v)\) 与某分割平面 \((\mathbf{n}, \mathbf{p})\) 的求交参数（\(\mathbf{p}_i = \mathbf{x}_v + t_i\Delta\mathbf{x}_v\)），保守松弛系数 \(\gamma_r \in (0, 1)\)（论文未明写实验取值，Newton 生产默认 <code>0.85</code>）确保截断后的顶点严格停在分割平面安全一侧，避免数值触碰零间隙。对每个顶点取其涉及全部平面的最小 \(t_v\)，即构成 <b>Planar-DAT</b>。</p>
+
+<section class="viz" id="w-plane">
+<div class="viz-head">
+<p class="cap">交互图 1 · Planar-DAT vs Isotropic-DAT 2D 几何模拟器</p>
+<p class="subcap">拖动角度与间隙，对比方向感知半空间与球形信任域的截断差异，或一键复现式 (11) 错印效应</p>
+</div>
+<div class="ctl">
+<span>典型场景：</span>
+<div class="seg" id="w-plane-seg" role="group" aria-label="典型场景预设">
+<button type="button" data-v="sep" aria-pressed="true">远离 (图 2/3c)</button>
+<button type="button" data-v="tan" aria-pressed="false">切向滑动</button>
+<button type="button" data-v="app" aria-pressed="false">对向逼近 (图 3b)</button>
+<button type="button" data-v="dense" aria-pressed="false">密接触死锁 (图 12)</button>
+</div>
+</div>
+<div class="ctl">
+<span>公式口径：</span>
+<div class="seg" id="w-plane-fseg" role="group" aria-label="平面放置公式切换">
+<button type="button" data-v="newton" aria-pressed="true">Newton / 图 3（修正）</button>
+<button type="button" data-v="paper11" aria-pressed="false">原文式 (11)（错印）</button>
+</div>
+</div>
+<div class="ctl">
+<label>位移角 θ（0°远离 / 90°切向 / 180°直撞）<input type="range" id="w-plane-ang" min="0" max="180" step="1" value="15"><code id="w-plane-ang-v">15°</code></label>
+<label>初始间隙 d<input type="range" id="w-plane-gap" min="12" max="95" step="1" value="34"><code id="w-plane-gap-v">34 px</code></label>
+</div>
+<div class="viz-stage">
+<svg id="w-plane-svg" viewBox="0 0 820 326" role="img" aria-label="Planar-DAT 与 Isotropic-DAT 二维几何截断对比交互图"></svg>
+</div>
+<p class="readout" id="w-plane-out"></p>
+</section>
+
+<h2 id="s3-4">3.4–3.7 DAP 投影、防反转、刚体旋转与动画自由度</h2>
+
+<h3>3.4 Divide and Project（DAP：能量度量多面体投影）</h3>
+<p>逐顶点标量截断虽极快，但未必在能量意义下最优。既然所有半空间约束的交集 \(\mathcal{S}\) 是一个凸多面体，也可以按能量海森矩阵 \(\mathbf{H}\) 度量做正交投影（<b>DAP</b>）：</p>
+<div class="eq"><div class="eq-cap">式 (17) · DAP 能量度量投影（原文 p. 4，完整 Dykstra 推导见附录 B 式 21–44）</div>
+$$\arg\min_{\Delta X'} \|\Delta X' - \Delta X\|_{\mathbf{H}}^2 \quad \text{s.t.} \quad \Delta X' \in \mathcal{S} \tag{17}$$
+</div>
+<p>论文采用 Dykstra 对偶坐标上升法（Boyle &amp; Dykstra, 1986）迭代投影。实测结论极具参考价值（§5.1 / 图 16）：<b>全局 DAP 连 1 次迭代都算不完</b>（百万碰撞对配全局线性求解）；即便退而采用<b>逐顶点 DAP</b>（以 VBD 的 3×3 顶点海森块作度量独立投影），其单迭代收敛曲线也与 Planar-DAT 几乎重合，但墙钟时间慢了约 <b>50×</b>，完全无法满足实时需求。</p>
+
+<h3>3.5 四面体防反转（Inversion Constraints）</h3>
+<p>体积四面体单元发生反转（体积变负），几何上等价于某个顶点越过了由其余三个顶点张成的对面三角形平面。因此，只要把每个四面体的 4 组「顶点-对面三角形」直接视作普通 VT 接触对，用完全相同的 Planar-DAT 流程生成分割平面与截断系数，就能在<b>零额外分支逻辑</b>下同时获得严格防穿透与防反转保证（图 4）。</p>
+
+<figure class="pfig narrow">
+<img src="dat/fig4.webp" alt="图 4：四面体防反转半空间约束示意">
+<figcaption><b>图 4。</b>四面体防反转约束：灰色平面为顶点与对面三角形的自适应分割面，每个顶点必须留在初始构型所在的一侧，橙色箭头为截断后的安全位移。原图作者：Anka H. Chen 等（arXiv:2604.15513v1），CC BY 4.0，只做了裁切。<a href="https://arxiv.org/pdf/2604.15513#page=5">看原图 ↗</a></figcaption>
+</figure>
+
+<h3>3.6 刚体旋转自由度与曲线轨迹（算法 1）</h3>
+<p>软体顶点在步内沿直线运动，但刚体顶点随旋转向量线性插值（Rodrigues 公式，沿用 Ferguson 等 2021）走出的是非线性曲线弧，若强行当直线截断会漏掉弧线中途扫过平面的碰撞：</p>
+
+<div class="eq"><div class="eq-cap">式 (18)–(20) · 刚体 Rodrigues 曲线轨迹、有向距离采样与刚体统一截断比（原文 p. 5）</div>
+$$\phi_i(t) = \mathcal{R}(\boldsymbol{\theta}_i + t\Delta\boldsymbol{\theta})\,\hat{\mathbf{x}}_i + \mathbf{x}_i + t\Delta\mathbf{x}_i \tag{18}$$
+$$s(t_k) = \mathbf{n}^\top\big(\phi_i(t_k) - \mathbf{p}\big) \tag{19}$$
+$$t_b = \min_{v \in b}\;\min_{(\mathbf{n},\mathbf{p}) \in \mathcal{P}_v} t^*_{v,\mathbf{n},\mathbf{p}}, \qquad \Delta\boldsymbol{\theta}_b \leftarrow t_b\Delta\boldsymbol{\theta}_b,\quad \Delta\mathbf{x}_b \leftarrow t_b\Delta\mathbf{x}_b \tag{20}$$
+</div>
+<p><b>定理 3.2（刚体面跨平面等价性，证明见附录 A.2）：</b>初始完全位于某半空间内的刚体三角形或边，在刚体运动中与平面相交<b>当且仅当</b>至少一个顶点越过该平面（因刚体运动保持重心坐标不变）。因此仍只需检验刚体碰撞图元的顶点曲线轨迹！论文给出两阶段求根算法（<b>算法 1</b>）：</p>
+
+<div class="algo">
+<div class="algo-h">算法 1 · 刚体曲线轨迹安全截断比（Truncation Ratio for Curved Trajectory，原文 p. 6）</div>
+<ol>
+<li><b>Stage 1（均匀采样 + 二分找首次变号）：</b>在 \(t \in [0, 1]\) 上均匀采样 \(K\) 个点（§5.1 在 \(\Delta t = 1/600\text{ s}\) 下取 \(K = 8\)，Newton <code>DAT_TRAJECTORY_SAMPLES = 8</code>、<code>DAT_BISECTION_ITERATIONS = 16</code>），计算有向距离 \(s(t_k)\)；若在 \([t_{\text{prev}}, t_k]\) 检测到 \(s_0 \cdot s_k &lt; 0\)，在该子区间内二分 \(n_{\text{bisect}}\) 次得到安全上界 \(t^* \leftarrow t_{\text{lo}}\) 并跳出。</li>
+<li><b>Stage 2（区间算术整弧段验证）：</b>由于 Stage 1 只查了采样点，弧线仍可能在 \([0, t^*]\) 中间鼓出平面；利用区间算术（Ferguson 等，2021）计算整段弧 \(\phi_i([0, t^*])\) 的保守包围盒，若包围盒与平面相交，则在 \([0, t^*]\) 上再次二分直到整段弧包围盒完全留在安全侧。小步长下轨迹近乎直线，绝大多数情况仅需末尾验证一次不进二分。</li>
+<li><b>松弛与远距兜底：</b>返回 \(\gamma_r t^*\)；对查询半径 \(r_q\) 之外的未知图元，用同法将刚体所有顶点轨迹限制在半径 \(0.5\gamma_r r_q\) 的安全球内（退化为各向同性界）。</li>
+</ol>
+</div>
+
+<h3>3.7 动画自由度（Animated DoFs）</h3>
+<p>外部预录动画（如齿轮粉碎机中高速对转的刚体齿轮，图 8）如果一步强行瞬移到位，必然把夹缝中的软体切穿。DAT 把动画目标位移视作<b>由无穷刚度虚拟力驱动的优化器更新</b>，在多次迭代中渐进施加，每步均经过完全相同的 Planar-DAT 截断与安全校验；若单时间步内未能在迭代上限前追上目标位姿，则下一时间步从当前已安全到达的构型继续追赶，从而无痛实现动画体与仿真体的严格防穿透耦合。</p>
+
+<h2 id="s4">4 GPU 并行算法与仿真管线</h2>
+<p>遍历全图元对复杂度为 \(O(N^2)\)，工程上仅用 BVH 等空间加速结构查询半径 \(r_q\) 内的近邻图元对（若优化器本身含接触势，该近邻表可直接复用）；对超出 \(r_q\) 的远距图元，通过将每个顶点的总位移模长截断至 \(0.5\gamma_r r_q\) 退化为 Isotropic-DAT 兜底。</p>
+<p><b>按碰撞对并行的 GPU 提速（算法 2）：</b>论文没有按顶点遍历邻接碰撞对，而是<b>为每个 VT / EE 碰撞对分配并行线程</b>：线程算出该对的分割平面与 4 个涉及顶点的截断比 \((t_a^*, t_b^*, t_c^*, t_d^*)\)，用 <code>atomic_min</code> 更新全局顶点截断数组 \(t_v\)（初值为 1）。实测该方案比「按顶点循环」快约 <b>20×</b>，比「每顶点开一个 Thread Block 做块内局部归约」仍快 <b>2×</b>——作者归因于 <code>atomic_min</code> 很快把 \(t_v\) 压低，后续绝大多数线程发现 \(t^* \ge t_v\) 后根本不触发全局内存写操作。</p>
+
+<div class="algo">
+<div class="algo-h">算法 2 · Planar-DAT GPU 并行主过程（原文 p. 7；注意第 9–11 行存在两处伪代码错印，见注 3）</div>
+<ol>
+<li>初始化全部顶点 \(t_v \leftarrow 1\)。</li>
+<li><code>parallel for</code> 每个碰撞对 \((f_1, f_2) \in \mathcal{F}_c \cup \mathcal{E}_c\)：按式 (11)/(12) 建分割平面 \((\mathbf{n}, \mathbf{p})\)，算四个涉及顶点 \(a,b,c,d\) 的截断比，并执行 <code>atomic_min</code> 更新 \(t_a, t_b, t_c, t_d\)。</li>
+<li><code>parallel for</code> 每个顶点 \(v \in \mathcal{V}\)：应用截断 \(\Delta\mathbf{x}_v \leftarrow t_v \Delta\mathbf{x}_v\)（<b>原文第 9 行错印为 \(\Delta\mathbf{x}_v \leftarrow \gamma_r \Delta\mathbf{x}_v\)</b>）；若 \(\|\Delta\mathbf{x}_v\| &gt; 0.5\gamma_r r_q\) 则缩放回 \(0.5\gamma_r r_q\)（<b>原文第 10–11 行错印为世界坐标 \(\|\mathbf{x}_v\|\)</b>）。</li>
+<li><code>parallel for</code> 每个刚体 \(b \in \mathcal{B}\)：归约 \(t_b \leftarrow \min_{v \in b} t_v\)，再与轨迹半径约束 \(0.5\gamma_r r_q\) 取最小，按式 (20) 统一缩放 \(\Delta\boldsymbol{\theta}_b, \Delta\mathbf{x}_b\)。</li>
+</ol>
+</div>
+
+<div class="note" id="n3"><span class="lab">读者注 3 · 算法 2 第 9–11 行两处明显伪代码错印（Newton 源码对照）</span>
+逐字核对原文第 7 页左栏算法 2：<br>
+(1) <b>第 9 行写 <code>Δx_v ← γ_r Δx_v</code></b>——既完全丢掉了第 1–7 行辛苦用 <code>atomic_min</code> 算出的顶点截断系数 \(t_v\)，又把式 (16) 与算法 1 第 33 行已经乘过的 \(\gamma_r\) 重复乘了一遍；<br>
+(2) <b>第 10–11 行写 <code>if ||x_v|| &gt; 0.5 γ_r r_q then Δx_v ← (0.5 γ_r r_q / ||x_v||) Δx_v</code></b>——把位移模长 \(\|\Delta\mathbf{x}_v\|\) 错印成世界坐标原点距离 \(\|\mathbf{x}_v\|\)（按字面写，任何离世界原点超过几毫米的物体都会被锁死）。<br>
+核查 NVIDIA Newton 生产核 <code>particle_vbd_kernels.py</code> L1994–2014（<code>apply_truncation_ts</code>）：先 <code>particle_displacement = displacement_in[i] * truncation_ts[i]</code>，再按 <code>wp.length(particle_displacement) &gt; max_displacement</code> 限幅，完全正确，证实算法 2 仅为论文排版疏漏。
+</div>
+
+<h3>4.1 嵌入仿真管线与固定频次 DCD（算法 3）</h3>
+<p>为避免每次迭代都重跑昂贵的 BVH 碰撞检测，算法 3 采用<b>参考状态 + 累积位移</b>机制：迭代过程中不直接覆写碰撞参考位姿 \(X\)，而是把每次求解器迭代的增量不断累加进 \(\Delta X\)，每次迭代后对 \(\Delta X\) 施加基于参考态 \(X\) 的 DAT 截断；只有到重检节点（论文固定<b>每 5 次迭代</b>重检一次）时，才提交 \(X \leftarrow X + \Delta X\)、清零 \(\Delta X \leftarrow 0\) 并重跑 VT / EE 碰撞检测。论文刻意弃用 OGC 的「按超界顶点数动态触发重检」，因为动态分支需 CPU 介入、会打断 GPU 执行图——固定频次换来的是<b>整步全部计算捕获进单张 CUDA Graph</b>。另注意：由于 GPU VBD 是分色 Gauss-Seidel 更新，DAT 必须<b>在每一个颜色组更新后立刻调用</b>，否则下一颜色会读到已经穿模的中间位置。</p>
+
+<section class="viz" id="w-pipe">
+<div class="viz-head">
+<p class="cap">交互图 2 · 算法 2/3 &amp; NVIDIA Newton (5546c53) 管线拆解与 CUDA Graph 开销</p>
+<p class="subcap" id="w-pipe-sub"></p>
+</div>
+<div class="ctl">
+<span>视图切换：</span>
+<div class="seg" id="w-pipe-seg" role="group" aria-label="管线视图切换">
+<button type="button" data-v="pipe" aria-pressed="true">算法 3 + Newton VBD-DAT 管线</button>
+<button type="button" data-v="cuda" aria-pressed="false">CUDA Graph 实测开销 &amp; 并行加速</button>
+</div>
+</div>
+<div class="viz-stage">
+<svg id="w-pipe-svg" viewBox="0 0 820 228" role="img" aria-label="DAT 与 Newton 生产管线及 CUDA Graph 性能对比图"></svg>
+</div>
+<div class="arch-detail" id="w-pipe-detail"></div>
+<p class="readout" id="w-pipe-out"></p>
+</section>
+
+<h2 id="s5">5 实验设置、表 1–2 与图 5–16 逐项拆解</h2>
+
+<h3>5.1 实现配置与耗时拆解（图 5）</h3>
+<p>全部性能数据采自单张 <b>NVIDIA RTX PRO 6000 Blackwell GPU</b>，求解器为 GPU VBD（Vertex Block Descent）配 OGC 接触势模型，整步以单张 CUDA Graph 执行，每 5 次迭代跑一次 DCD，刚体曲线轨迹采样数 \(K = 8\)（\(\Delta t = 1/600\text{ s}\)），查询半径固定为 \(r_q = 1.5\,r_c\)。</p>
+
+<figure class="pfig narrow">
+<img src="dat/fig5.webp" alt="图 5：Cloth Twist 单步计算耗时拆解饼图">
+<figcaption><b>图 5。</b>Cloth Twist 场景单时间步耗时拆解：离散碰撞检测占 <b>63.5%</b>（绝对瓶颈），力与海森累积占 <b>13.8%</b>，Planar Truncation 仅占 <b>12.8%</b>，其余占 <b>9.9%</b>。原图作者：Anka H. Chen 等（arXiv:2604.15513v1），CC BY 4.0，只做了裁切。<a href="https://arxiv.org/pdf/2604.15513#page=8">看原图 ↗</a></figcaption>
+</figure>
+
+<div class="note" id="n4"><span class="lab">读者注 4 · §5.1 称“多数实验 r_c ≈ 0.2 mm”，但表 1 全 10 行实为 1.0–5.0 mm（差 5×–25×）</span>
+原文第 7 页右栏 §5.1 写到：“In most experiments, we use a contact radius \(r_c\) of approximately 0.2mm and set the query radius to \(r_q = 1.5 r_c\).”但对照第 9 页<b>表 1</b> 全部 10 个实验的 \(r_c\text{ (mm)}\) 一列，依次为 <code>2.5, 1, 5, 3, 1.5, 2, 2, 2, 2, 2</code> mm——<b>最小 1.0 mm、中位数 2.0 mm、最大 5.0 mm</b>，没有任何一个实验用 0.2 mm（极可能是将 2 mm 误打成 0.2 mm）。此外，首页图 1 图注称铅弹穿出枪管速度“more than 370 m/s”，而第 8 页 §5.2.1 正文精确记为“369 m/s”，存在 1 m/s 以上的表述小出入。
+</div>
+
+<h3>5.2 压力测试、多物理耦合与 OGC 对比（表 1、图 6–15）</h3>
+<p>表 1 汇总了论文全部 10 个仿真场景的网格规模、拉梅系数 \(\lambda, \mu\)、接触刚度 \(k_c\)、摩擦系数 \(\mu_f\)、接触半径 \(r_c\)、步长、迭代数、步时（均/最大 ms）与有效 FPS（按 60 fps 渲染目标计算：\(\text{FPS} = 1000 / (\lfloor (1/60)/\Delta t \rfloor \times \text{avg ms})\)）：</p>
+
+<div class="tablewrap"><table class="t-t1">
+<thead>
+<tr>
+<th>实验场景</th>
+<th class="num">顶点数</th>
+<th class="num">四面体 / 三角形</th>
+<th class="num">\(\lambda\)</th>
+<th class="num">\(\mu\)</th>
+<th class="num">\(k_c\)</th>
+<th class="num">\(\mu_f\)</th>
+<th class="num">\(r_c\) (mm)</th>
+<th class="num">\(\Delta t\) (s)</th>
+<th class="num">Iter</th>
+<th class="num">Isotr-DAT<br>(avg/max ms)</th>
+<th class="num">Planar-DAT<br>(avg/max ms)</th>
+<th class="num">Eff.<br>FPS</th>
+<th class="num">Planar vs Iso<br>均步时增量</th>
+</tr>
+</thead>
+<tbody>
+<tr class="hl"><td>200 Layers of Cloth（图 6）</td><td class="num">4M</td><td class="num">7.84M △</td><td class="num">1e4</td><td class="num">1e4</td><td class="num">5e4</td><td class="num">0.1</td><td class="num">2.5</td><td class="num">1/600</td><td class="num">10</td><td class="num">NA</td><td class="num">12.6 / 18.1</td><td class="num">8</td><td class="num">—（Iso 锁死）</td></tr>
+<tr><td>Bullet（图 7）</td><td class="num">9.7K</td><td class="num">46.6K tet</td><td class="num">2e10</td><td class="num">5e9</td><td class="num">2e10</td><td class="num">0.01</td><td class="num">1</td><td class="num">1.7e-5</td><td class="num">20</td><td class="num">NA</td><td class="num">1.0 / 1.4</td><td class="num">1.0</td><td class="num">—</td></tr>
+<tr><td>Gear Crusher（图 8）</td><td class="num">15K</td><td class="num">60K tet</td><td class="num">1e6</td><td class="num">1e5</td><td class="num">1e6</td><td class="num">0.2</td><td class="num">5</td><td class="num">1/600</td><td class="num">10</td><td class="num">NA</td><td class="num">1.1 / 1.6</td><td class="num">91</td><td class="num">—</td></tr>
+<tr><td>Multi-Physics（图 9）</td><td class="num">10.8K</td><td class="num">14.3K / 12.8K</td><td class="num">5e4/5e5</td><td class="num">5e4/5e5</td><td class="num">1e5</td><td class="num">0.1</td><td class="num">3</td><td class="num">1/600</td><td class="num">10</td><td class="num">NA</td><td class="num">1.8 / 2.5</td><td class="num">56</td><td class="num">—</td></tr>
+<tr><td>Yarn Twist Release（图 11）</td><td class="num">130K</td><td class="num">130K 边</td><td class="num">0.1</td><td class="num">NA</td><td class="num">2e-4</td><td class="num">0.1</td><td class="num">1.5</td><td class="num">1/2520</td><td class="num">4</td><td class="num">0.39 / 0.97</td><td class="num">0.45 / 0.90</td><td class="num">53</td><td class="num">+15.4%</td></tr>
+<tr><td>Treadmill（图 12）</td><td class="num">4.8K</td><td class="num">9.3K △</td><td class="num">1e5</td><td class="num">1e5</td><td class="num">2e5</td><td class="num">0.1</td><td class="num">2</td><td class="num">1/600</td><td class="num">10</td><td class="num">0.5 / 0.8</td><td class="num">0.55 / 0.9</td><td class="num">182</td><td class="num">+10.0%</td></tr>
+<tr><td>Unroll Cloth（图 13）</td><td class="num">3K</td><td class="num">5.7K △</td><td class="num">1e5</td><td class="num">1e5</td><td class="num">1e5</td><td class="num">0.1</td><td class="num">2</td><td class="num">1/600</td><td class="num">10</td><td class="num">0.4 / 0.6</td><td class="num">0.45 / 0.65</td><td class="num">222</td><td class="num">+12.5%</td></tr>
+<tr><td>Gift Box Drop（图 15）</td><td class="num">1.5K</td><td class="num">72 / 2.4K</td><td class="num">1e5/1e5</td><td class="num">1e5/1e5</td><td class="num">1e5</td><td class="num">1.0</td><td class="num">2</td><td class="num">1/600</td><td class="num">10</td><td class="num">0.35 / 0.5</td><td class="num">0.4 / 0.55</td><td class="num">250</td><td class="num">+14.3%</td></tr>
+<tr><td>Cloth Twist Release（图 10）</td><td class="num">10K</td><td class="num">19.6K △</td><td class="num">1e5</td><td class="num">1e5</td><td class="num">1e5</td><td class="num">0.2</td><td class="num">2</td><td class="num">1/600</td><td class="num">10</td><td class="num">1.0 / 1.6</td><td class="num">1.1 / 1.6</td><td class="num">91</td><td class="num">+10.0%</td></tr>
+<tr><td>Oscillating Cloth（图 14）</td><td class="num">7.5K</td><td class="num">14.5K △</td><td class="num">1e5</td><td class="num">1e5</td><td class="num">1e5</td><td class="num">0.1</td><td class="num">2</td><td class="num">1/300</td><td class="num">10</td><td class="num">0.6 / 1.0</td><td class="num">0.65 / 1.1</td><td class="num">308</td><td class="num">+8.3%</td></tr>
+</tbody>
+</table></div>
+
+<div class="note" id="n5"><span class="lab">读者注 5 · 表 1 全部 10 行 Eff. FPS 独立复算全中，及单步增量 +11.75%</span>
+按表 1 标题公式 \(\text{FPS} = 1000 / (\lfloor(1/60)/\Delta t\rfloor \times \text{avg ms})\) 逐行复算：200 层布料（10 子步 × 12.6 ms = 126 ms → 7.94 ≈ <b>8</b>）、铅弹（980 子步 × 1.0 ms = 980 ms → 1.02 ≈ <b>1.0</b>）、齿轮粉碎机（10×1.1 → 90.91 ≈ <b>91</b>）、多物理（10×1.8 → 55.56 ≈ <b>56</b>）、纱线（42×0.45 = 18.9 ms → 52.91 ≈ <b>53</b>）、传送带（10×0.55 → 181.82 ≈ <b>182</b>）、斜坡展布（10×0.45 → 222.22 ≈ <b>222</b>）、礼盒跌落（10×0.4 → <b>250</b>）、拧布（10×1.1 → 90.91 ≈ <b>91</b>）、振动叠布（5×0.65 = 3.25 ms → 307.69 ≈ <b>308</b>），<b>10/10 全部精确吻合</b>。在 6 个有 Isotropic-DAT 对照的场景中，Planar-DAT 均步时仅增 <b>+8.3%–+15.4%</b>（平均 <b>+11.75%</b>），且在纱线场景中 Planar-DAT 的峰值步时甚至比 Isotropic-DAT 更低（0.90 vs 0.97 ms，-7.2%）。
+</div>
+
+<p><b>三项极限压力测试与多物理耦合（§5.2.1–5.2.2）：</b></p>
+<ul>
+<li><b>200 层布料（图 6）：</b>4M 顶点、7.84M 三角形、持续 &gt;2,000 万并发接触对。OGC（Isotropic-DAT）经大量调参仍因死锁与阻尼失败；Planar-DAT 相比 OGC 原论文在<b>场景大 4 倍</b>的前提下反而用<b>2 倍大步长、一半迭代数</b>稳跑 12.6 ms/步。</li>
+<li><b>高速膛线铅弹（图 7）：</b>9 mm 铅弹（9.7K 顶点、46.6K 四面体，\(\lambda = 2\times 10^{10}, \mu = 5\times 10^9\)）受底部 \(2\times 10^9\) 推力穿过螺旋膛线刚体枪管，塑变贴合膛线并在 1.8 ms 内加速到 <b>369 m/s</b>，全程无穿模，1.0 ms/步。</li>
+<li><b>对转齿轮粉碎机（图 8）：</b>15K 顶点 / 60K 四面体软体 Armadillo 卷入两根高速对转动画齿轮狭缝，在剧烈挤压与剪切下全程无穿透且无四面体反转（1.1 ms/步，91 FPS）。</li>
+<li><b>多物理耦合（图 9）：</b>软体兔子、可变形方块与刚体齿轮同时落到悬空布料上，同步处理布-软、软-软、软-刚、布-刚四类接触，1.8 ms/步（56 FPS）。</li>
+</ul>
+
+<figure class="pfig">
+<img src="dat/fig6.webp" alt="图 6：200 层布料落向圆柱并滑落地面">
+<figcaption><b>图 6。</b>200 层布料（4M 顶点、7.84M 三角形、&gt;20M 接触对，\(\Delta t=1/600\text{ s}\)，均步时 12.6 ms）。原图作者：Anka H. Chen 等（arXiv:2604.15513v1），CC BY 4.0，只做了裁切。<a href="https://arxiv.org/pdf/2604.15513#page=9">看原图 ↗</a></figcaption>
+</figure>
+
+<figure class="pfig">
+<img src="dat/fig7.webp" alt="图 7：铅弹高速穿过螺旋膛线枪管剖面与 von Mises 应变插图">
+<figcaption><b>图 7。</b>铅弹穿过螺旋膛线刚体枪管剖面，右上插图为 von Mises 应变云图（蓝低红高，\(\Delta t=1.7\times 10^{-5}\text{ s}\)，均步时 1.0 ms）。原图作者：Anka H. Chen 等（arXiv:2604.15513v1），CC BY 4.0，只做了裁切。<a href="https://arxiv.org/pdf/2604.15513#page=9">看原图 ↗</a></figcaption>
+</figure>
+
+<figure class="pfig">
+<img src="dat/fig8.webp" alt="图 8：Armadillo 软体穿过对转齿轮粉碎机">
+<figcaption><b>图 8。</b>齿轮粉碎机：15K 顶点 / 60K 四面体软体 Armadillo 穿过对转动画齿轮，全程防穿透且防反转（\(\Delta t=1/600\text{ s}\)，均步时 1.1 ms）。原图作者：Anka H. Chen 等（arXiv:2604.15513v1），CC BY 4.0，只做了裁切。<a href="https://arxiv.org/pdf/2604.15513#page=9">看原图 ↗</a></figcaption>
+</figure>
+
+<figure class="pfig">
+<img src="dat/fig9.webp" alt="图 9：软体兔子、可变形方块与刚体齿轮落在布料上的多物理耦合">
+<figcaption><b>图 9。</b>多物理耦合场景（\(\Delta t=1/600\text{ s}\)，均步时 1.8 ms，56 Eff. FPS）。原图作者：Anka H. Chen 等（arXiv:2604.15513v1），CC BY 4.0，只做了裁切。<a href="https://arxiv.org/pdf/2604.15513#page=10">看原图 ↗</a></figcaption>
+</figure>
+
+<p><b>与 OGC（Isotropic-DAT）的 6 组定性对照（§5.2.3，图 10–15）：</b>这一组实验直观暴露了各向同性球界在密接触下的「死锁」与「阻尼」灾难——</p>
+<ul>
+<li><b>图 10（拧布释放）：</b>拧转 6 整圈后 \(t=10\text{ s}\) 释放；Isotropic-DAT 几乎黏成一根绳解不开，Planar-DAT 迅速弹性展开。</li>
+<li><b>图 11（130K Cosserat 纱线编织布解结）：</b>仅启用边-边碰撞（Hsu 等 2025 杆件模型）；Isotropic-DAT 在极密纱线交错处产生不稳定锁死伪影，Planar-DAT 顺滑解结且阻尼极低。</li>
+<li><b>图 12（双滚筒卷布传送带）：</b>等线速度旋转双滚筒展平卷布；Isotropic-DAT 锁死在左筒一直到 \(t=17.5\) 都展不开，Planar-DAT 丝滑切向滑移完成展卷。</li>
+<li><b>图 13（斜面滚筒自由展布）&amp; 图 14（三层叠布正弦振动）：</b>Isotropic-DAT 明显拖慢重力展卷并大幅衰减叠层波传播振幅，Planar-DAT 保留自然下落与波动响应。</li>
+<li><b>图 15（绑带礼盒自由落体）：</b>四块软体叠放并缠绕两条垂直布带自由下落，附收敛参考解；Isotropic-DAT 因密贴合布带与软体间的球界截断，<b>竟然把礼盒“定格”在半空缓慢飘落</b>（\(t=5\) 仍悬在上方），Planar-DAT 则与收敛参考解几乎重合！</li>
+</ul>
+
+<figure class="pfig">
+<img src="dat/fig11.webp" alt="图 11：130K 纱线编织布解结对比 Planar-DAT vs Isotropic-DAT">
+<figcaption><b>图 11。</b>130K 段 Cosserat 纱线编织布解结对比（仅边-边碰撞，\(\Delta t=1/2520\text{ s}\)，均步时 Planar 0.45 ms vs Iso 0.39 ms）。原图作者：Anka H. Chen 等（arXiv:2604.15513v1），CC BY 4.0，只做了裁切。<a href="https://arxiv.org/pdf/2604.15513#page=11">看原图 ↗</a></figcaption>
+</figure>
+
+<figure class="pfig">
+<img src="dat/fig12.webp" alt="图 12：双滚筒卷布传送带 Isotropic-DAT 死锁 vs Planar-DAT 顺滑展开">
+<figcaption><b>图 12。</b>双滚筒卷布展开：上行 Isotropic-DAT 发生密接触死锁，下行 Planar-DAT 顺利展平（\(\Delta t=1/600\text{ s}\)，均步时 Planar 0.55 ms vs Iso 0.5 ms）。原图作者：Anka H. Chen 等（arXiv:2604.15513v1），CC BY 4.0，只做了裁切。<a href="https://arxiv.org/pdf/2604.15513#page=11">看原图 ↗</a></figcaption>
+</figure>
+
+<div class="fig-grid">
+<figure class="pfig">
+<img src="dat/fig10.webp" alt="图 10：拧布 6 圈释放对比">
+<figcaption><b>图 10。</b>拧布 6 圈释放（1.1 vs 1.0 ms）。原图作者：Anka H. Chen 等，CC BY 4.0，只做了裁切。<a href="https://arxiv.org/pdf/2604.15513#page=10">看原图 ↗</a></figcaption>
+</figure>
+<figure class="pfig">
+<img src="dat/fig15.webp" alt="图 15：绑带礼盒自由落体对比（Isotropic-DAT 几乎滞空 vs Planar-DAT 贴合参考解）">
+<figcaption><b>图 15。</b>绑带礼盒跌落（0.4 vs 0.35 ms，附收敛参考解）。原图作者：Anka H. Chen 等，CC BY 4.0，只做了裁切。<a href="https://arxiv.org/pdf/2604.15513#page=12">看原图 ↗</a></figcaption>
+</figure>
+</div>
+
+<div class="fig-grid">
+<figure class="pfig">
+<img src="dat/fig13.webp" alt="图 13：重力斜面展布对比">
+<figcaption><b>图 13。</b>斜面重力展布（0.45 vs 0.4 ms）。原图作者：Anka H. Chen 等，CC BY 4.0，只做了裁切。<a href="https://arxiv.org/pdf/2604.15513#page=11">看原图 ↗</a></figcaption>
+</figure>
+<figure class="pfig">
+<img src="dat/fig14.webp" alt="图 14：三层叠布正弦振荡对比">
+<figcaption><b>图 14。</b>三层叠布正弦振荡（0.65 vs 0.6 ms）。原图作者：Anka H. Chen 等，CC BY 4.0，只做了裁切。<a href="https://arxiv.org/pdf/2604.15513#page=11">看原图 ↗</a></figcaption>
+</figure>
+</div>
+
+<h3>5.3 定量评测：900 万位移保留倍率（表 2）与收敛曲线（图 16）</h3>
+<p>为隔离求解器影响，作者构造了纯几何可控基准：生成 10 个随机网格，每个含 <b>3,000 个互不相连的三角形</b>（即 9,000 顶点/网格），每个网格施加 100 次随机形变（合计 \(10 \times 3000 \times 3 \times 100 = 9{,}000{,}000\) 个顶点位移），分纯逐顶点平动（Linear）与逐三角形随机刚体旋转+平动（Rot.+Lin.）两套，幅值缩放至网格尺度的 1%，查询半径 \(r_q\) 设为形变尺度的 2 倍，测量 Planar-DAT 相对 Isotropic-DAT 与 Global CCD 的逐顶点位移保留倍率：</p>
+
+<div class="tablewrap"><table class="t-t2">
+<thead>
+<tr><th>统计量（9,000,000 位移）</th><th class="num">vs Isotropic-DAT<br>Linear</th><th class="num">vs Isotropic-DAT<br>Rot.+Lin.</th><th class="num">vs Global CCD<br>Linear</th><th class="num">vs Global CCD<br>Rot.+Lin.</th></tr>
+</thead>
+<tbody>
+<tr class="hl"><td>均值 Mean</td><td class="num">2.22×</td><td class="num">2.34×</td><td class="num">265×</td><td class="num">289×</td></tr>
+<tr><td>中位数 Median（50th）</td><td class="num">1.42×</td><td class="num">1.65×</td><td class="num">265×</td><td class="num">282×</td></tr>
+<tr><td>75th 分位</td><td class="num">2.28×</td><td class="num">2.58×</td><td class="num">360×</td><td class="num">392×</td></tr>
+<tr><td>90th 分位</td><td class="num">4.03×</td><td class="num">4.72×</td><td class="num">411×</td><td class="num">448×</td></tr>
+<tr><td>95th 分位</td><td class="num">6.04×</td><td class="num">7.18×</td><td class="num">460×</td><td class="num">492×</td></tr>
+<tr><td>99th 分位</td><td class="num">14.1×</td><td class="num">17.4×</td><td class="num">460×</td><td class="num">512×</td></tr>
+<tr class="hl"><td>最大值 Max</td><td class="num">157.6×</td><td class="num">178.2×</td><td class="num">460×</td><td class="num">512×</td></tr>
+</tbody>
+</table></div>
+
+<div class="note" id="n6"><span class="lab">读者注 6 · 表 2 尾部 460× / 512× 饱和平台成因与基准口径提醒</span>
+细看表 2 右两列会发现一个耐人寻味的数字现象：vs Global CCD 的 Linear 列在 <b>95th / 99th / Max 全部定格在 460×</b>，Rot.+Lin. 列在 <b>99th / Max 全部定格在 512×</b>！原因在数学上非常干净：对单次随机形变，Global CCD 把整张网格 9,000 个顶点统一乘以全网最早一对碰撞的单一标量 \(t_{\text{CCD}}\)，而 Planar-DAT 对所有正在远离或切向运动的顶点都给 \(t_v = 1.0\)（零截断）。于是只要在最严苛那次形变中零截断顶点占全集 \(\ge 5\%\)，顶部 5% 尾部的比值就全部饱和在 \(1 / t_{\text{CCD}}\)（460× 对应 \(t_{\text{CCD}} \approx 0.00217\)，512× 对应 \(t_{\text{CCD}} \approx 0.00195\)）。同时需注意：该基准使用互不相连的独立三角形与随机无序位移，没有物理弹力/接触斥力的协同对齐，属于纯几何截断极限测试，不能直接按倍数外推为真实物理求解器的端到端收敛提速。
+</div>
+
+<p><b>求解器收敛速度对比（图 16）：</b>在拧布释放瞬间（\(t=10\text{ s}\)）跑 500 次 VBD 迭代（每 20 次迭代做一次 DCD），记录逐顶点平均力残差随迭代次数与墙钟时间的变化：</p>
+
+<figure class="pfig narrow">
+<img src="dat/fig16.webp" alt="图 16：Cloth Twist 释放瞬间四种防穿透方案的迭代与墙钟收敛对比">
+<figcaption><b>图 16。</b>拧布释放（\(t=10\text{ s}\)）500 次 VBD 迭代力残差收敛对比（每 20 迭代重检）。(a) 按迭代次数：Planar-DAT 与 DAP 几乎重合且前期显著快于 Isotropic-DAT，CCD 极快卡死在平台；(b) 按墙钟时间（0–50 ms）：CCD 慢约 16×（~16 ms/迭代），DAP 慢约 50×，Planar-DAT 在实时窗口（&lt;20 ms）收敛最快。原图作者：Anka H. Chen 等（arXiv:2604.15513v1），CC BY 4.0，只做了裁切。<a href="https://arxiv.org/pdf/2604.15513#page=12">看原图 ↗</a></figcaption>
+</figure>
+
+<div class="note" id="n7"><span class="lab">读者注 7 · 图 16(b) 墙钟曲线的“22 ms 交叉点”与锯齿尖峰</span>
+放大细读图 16(b) 可以看出两个论文文字未明说但非常诚实的现象：<br>
+(1) <b>22 ms 后的轻微反超：</b>在实时关键区间（0–15 ms，相当于 10–150 次迭代），Planar-DAT（绿线）断层领先（2 ms 时残差已压到 ~2.2×10³，Isotropic-DAT 蓝线仍在 ~5.8×10³）。但大约 200 次迭代后两条单迭代曲线重合（图 16a），由于 Isotropic-DAT 单迭代快约 10%，在墙钟时间超过 <b>~22 ms</b> 后，蓝线实际上略微穿到绿线下方（49 ms 时蓝线 ~6.4×10² vs 绿线 ~7.5×10²）。这印证了 Planar-DAT 的主战场是<b>小迭代数实时预算</b>（如表 1 的 4–10 次迭代），而非极高精度的 500 迭代离线求解。<br>
+(2) <b>周期性小锯齿尖峰：</b>绿线与蓝线上每隔 20 次迭代（图 16b 中约每 2.2 ms）都会出现一个微小的力残差上跳，正对应本实验每 20 次迭代刷新一次 DCD 碰撞对时新激活的接触力。
+</div>
+
+<section class="viz" id="w-bench">
+<div class="viz-head">
+<p class="cap">交互图 3 · 表 2（900 万位移）· 图 5/图 16（耗时拆解）· 表 1（10 场景吞吐）</p>
+<p class="subcap" id="w-bench-sub"></p>
+</div>
+<div class="ctl">
+<span>指标视图：</span>
+<div class="seg" id="w-bench-seg" role="group" aria-label="基准数据视图切换">
+<button type="button" data-v="t2" aria-pressed="true">表 2 · 900 万位移倍率</button>
+<button type="button" data-v="fig5" aria-pressed="false">图 5/16 · 耗时与代价</button>
+<button type="button" data-v="t1" aria-pressed="false">表 1 · 10 场景 FPS</button>
+</div>
+</div>
+<div class="viz-stage">
+<svg id="w-bench-svg" viewBox="0 0 820 356" role="img" aria-label="DAT 定量评测交互图表"></svg>
+<div class="viz-tip" id="w-bench-tip" hidden></div>
+</div>
+<p class="readout" id="w-bench-out"></p>
+</section>
+
+<h2 id="s6">6 讨论与局限性</h2>
+<p>论文第 6 节非常坦率地列出了四条当前局限：</p>
+<ol>
+<li><b>查询半径 \(r_q\) 外退化回各向同性阻尼：</b>为避开 \(O(N^2)\) 全对检测，所有超过 \(r_q\) 的图元被迫退回 \(0.5\gamma_r r_q\) 的球形上界；在大位移高速场景下，这仍可能重新引入阻尼（需要加大 \(r_q\) 或减小步长）。</li>
+<li><b>未收敛时硬截断不保动量与能量：</b>DAT 仅提供几何上的无穿透保证；一旦迭代求解器在完全收敛前被截断（实时仿真 4–10 次迭代的常态），硬截断会直接削掉部分动量与机械能，对高精度工程力学仿真构成影响。</li>
+<li><b>刚体快速旋转的区间算术开销与调参：</b>虽然常规小步长很少进入 Stage 2，但在极高角速度场景下采样数 \(K\) 与区间二分会带来额外开销并需调参。</li>
+<li><b>继承 OGC 接触势在非凸边界的能量不连续：</b>DAT 只负责防穿透截断，底层接触力仍沿用 OGC（Chen 等，2025），因此 OGC 接触能量在非凸表面边界处不连续的固有缺陷并未被解决。</li>
+</ol>
+
+<div class="note" id="n8"><span class="lab">读者注 8 · 几何安全 ≠ 物理守恒：为什么工业精密仿真仍偏爱 IPC</span>
+把第 6 节第 2 条与第 4 条放在一起看，就能明白 DAT 的精准定位：它牺牲了一定的能量/动量精确守恒与接触势光滑性（在低迭代实时预算下），换取了比线搜索 CCD 快一个数量级以上的 GPU 吞吐与多物理免定制耦合。对机器人视觉策略训练、数字人服装与交互式多物理渲染，这是极佳的工程折中；但对需要精确碰撞冲量、静摩擦微滑移或弹性恢复系数守恒的精密力学分析，仍需充足迭代或 IPC 类严格势能求解。
+</div>
+
+<h2 id="app">附录 A–B：定理证明与 Dykstra 能量投影推导</h2>
+<p><b>附录 A.1（定理 1：顶点级等价性）：</b>每个图元的专属区是若干半空间的交集，因此是凸集；三角形与边本身是其顶点的凸包。必要性显然（所有面留在专属区内则其顶点必然在内）；充分性由凸性直接给出——只要所有顶点位于凸专属区内，面上任意重心坐标凸组合点也必然位于同一凸专属区内。</p>
+<p><b>附录 A.2（定理 2：刚体面跨平面等价性）：</b>刚体运动保持面上任意点的重心坐标权重不变，因此该点到固定平面的有向距离始终是其顶点有向距离的同一凸组合。若全部顶点在整段轨迹上保持在正半空间内，其任意凸组合也严格保持正值，故刚体面穿越平面当且仅当至少一个顶点穿越平面。</p>
+<p><b>附录 B（Divide and Project 的 Dykstra 完整推导，式 21–44）：</b>给定 SPD 能量海森矩阵 \(\mathbf{H}\) 定义的范数 \(\|\mathbf{x}\|_{\mathbf{H}}^2 = \mathbf{x}^\top \mathbf{H} \mathbf{x}\) 与 \(m\) 个半空间约束 \(\mathbf{a}_i^\top \mathbf{x} \le b_i\)（式 21–22），令残差向量 \(\mathbf{r} = \mathbf{x} - \mathbf{x}_0\)，对偶化得到以对偶变量 \(\boldsymbol{\lambda} \ge 0\) 表示的二次规划（式 23–28）：</p>
+
+<div class="eq"><div class="eq-cap">式 (28), (33), (38), (43)–(44) · SPD 度量 Dykstra 坐标上升核心闭式更新（原文 p. 13–14）</div>
+$$\min_{\boldsymbol{\lambda} \ge 0}\; \frac{1}{2}\Big\|\sum_{i=1}^{m}\lambda_i \mathbf{a}_i\Big\|_{\mathbf{H}^{-1}}^2 + \sum_{i=1}^{m}\lambda_i (b_i - \mathbf{a}_i^\top \mathbf{x}_0) \tag{28}$$
+$$\text{单约束闭式步长：}\quad \delta\lambda_j = \max\!\left(-\lambda_j,\;\frac{\mathbf{a}_j^\top \mathbf{x} - b_j}{\mathbf{a}_j^\top \mathbf{H}^{-1}\mathbf{a}_j}\right) \tag{38}$$
+$$\text{主变量更新：}\quad \mathbf{x} \leftarrow \mathbf{x} - \delta\lambda_j\,\mathbf{H}^{-1}\mathbf{a}_j, \qquad \text{残差增量回退：}\quad \mathbf{p}_j \leftarrow \lambda_j\,\mathbf{H}^{-1}\mathbf{a}_j \tag{43–44}$$
+</div>
+<p>其中式 (39)–(44) 通过引入每约束增量向量 \(\mathbf{p}_j\) 证明：从原点初始化 \(\mathbf{p}_j^{(0)} = 0\)，在循环投影每个半空间 \(C_j\) 时先加回上次的增量 \(\mathbf{x} + \mathbf{p}_j\) 再做 \(\mathbf{H}\)-度量半空间投影并记录新增量，即精确等价于在 \(\mathbf{H}\)-内积希尔伯特空间中求解对偶块坐标上升（Dykstra 算法）。但正因每个约束须顺序扫描且乘以 \(\mathbf{H}^{-1}\)，即使拆成逐顶点 3×3 投影仍比 Planar-DAT 慢 ~50×。</p>
+
+<h2 id="newton">NVIDIA Newton（<code>5546c53</code>）生产源码深度核查</h2>
+<p>本文算法已直接合入开源 GPU 物理引擎 <a href="https://github.com/newton-physics/newton"><code>newton-physics/newton</code></a>（Apache-2.0，<code>docs/</code> 为 CC-BY-4.0）。我们核读了 commit <code>5546c53</code>（2026-12-10）的 <code>newton/_src/solvers/vbd/</code> 全部 DAT 实现文件，整理出论文与工业落地代码之间的 7 处关键细节：</p>
+
+<div class="tablewrap"><table class="t-newton">
+<thead><tr><th>维度</th><th>论文表述（arXiv:2604.15513v1）</th><th>Newton <code>5546c53</code> 生产源码核实</th></tr></thead>
+<tbody>
+<tr><td><b>松弛因子 \(\gamma_r\)</b></td><td>仅写 \(\gamma_r \in (0, 1)\)，未披露具体实验值</td><td><code>solver_vbd.py</code> L466 默认 <code>dat_conservative_bound_relaxation = 0.85</code></td></tr>
+<tr><td><b>平面放置与浮点防穿透带</b></td><td>式 (11)–(12) 存在分子颠倒且无浮点死区（<a href="#n2">注 2</a>）</td><td><code>rigid_vbd_kernels.py</code> L7809–7841 正确锚定负侧，加 <code>clamp(..., max(0.05, eps/gap), ...)</code> 与 <code>separation_eps = max(1e-6, 4·FLT_EPS·scale)</code> 双侧安全带，并用 6/9 候选轴多轴认证分离法向（L7549–7720）</td></tr>
+<tr><td><b>参考态已零间隙相交时的策略</b></td><td>假设参考态严格无交，未讨论数值退化回退</td><td><b>软体自接触 fail-open</b>（<code>particle_vbd_kernels.py</code> L1912–1917 放行交由斥力推开防永久冻死）；<b>刚软 BVH fail-closed</b>（<code>rigid_vbd_kernels.py</code> L8178–8199 <code>atomic_min(..., 0.0)</code> 锁死在参考态）</td></tr>
+<tr><td><b>软体并行调度粒度</b></td><td>算法 2 写每碰撞对一线程</td><td><code>particle_vbd_kernels.py</code> L70 &amp; L1868：<code>NUM_THREADS_PER_COLLISION_PRIMITIVE = 4</code>，按图元固定开 4 线程跨步扫缓冲；默认缓冲上限顶点 32 / 边 64，<b>溢出静默丢弃</b></td></tr>
+<tr><td><b>刚体 DAT 与区间算术 Stage 2</b></td><td>§3.6 / 算法 1 默认含 Stage 1 + Stage 2 区间验证</td><td><code>solver_vbd.py</code> L505–506：<code>rigid_soft_enable_dat = False</code>，<code>rigid_soft_dat_use_interval_arithmetic = False</code>（标为实验特性）；<code>interval_arithmetic.py</code> L18–19 注明采用 4-ULP 暂定三角垫片，<b>暂非机器级形式化区间实现</b></td></tr>
+<tr><td><b>四面体防反转 &amp; 刚-刚 DAT</b></td><td>§3.5 统一支持四面体防反转，§3.6 讨论刚体间平面</td><td>核查 <code>solver_vbd.py</code> 与内核：<code>5546c53</code> 已落地<b>软体自接触 DAT</b> 与<b>刚软耦合 DAT</b>，尚未单独接入四面体单元防反转 DAT 与刚体-刚体 DAT</td></tr>
+<tr><td><b>CUDA Graph 开销实测</b></td><td>§4.1 强调固定每 5 步重检以捕获单张 CUDA Graph，但未给出关图对照数字</td><td><code>example_vbd_dat_rigid_soft.py</code> L25–33（RTX 6000 Ada）：开 CUDA Graph 时 DAT 仅增 <b>+2.9%</b>（23.8 → 24.5 ms）；关 CUDA Graph 时暴增 <b>+38.2%</b>（35.9 → 49.6 ms）</td></tr>
+</tbody>
+</table></div>
+
+<div class="note" id="n9"><span class="lab">读者注 9 · Newton 生产落地的四条“严格防穿透”工程前提</span>
+读完 <code>docs/solvers/vbd.rst</code> L275–280 与 <code>rigid_vbd_kernels.py</code> 源码，可以总结出在 Newton 里真正跑出严格防穿透必须同时满足的 4 条前提：(1) 必须显式打开 <code>rigid_soft_enable_dat=True</code>（默认关闭）；(2) 接触缓冲（默认每顶点 32、每边 64）绝不能溢出，否则静默丢弃的候选对不会生成分割平面；(3) 快速旋转刚体若不打开实验性的 <code>rigid_soft_dat_use_interval_arithmetic=True</code>，Stage 1 仅靠 8 点均匀采样存在偶次穿过的理论漏检风险；(4) 初始构型须严格无交，若软体自接触在参考态已退化为零间隙，Newton 会刻意放行（fail-open）而非锁死。
+</div>
+
+<div class="note" id="n10"><span class="lab">读者注 10 · 关闭 CUDA Graph 时开销暴涨 13 倍（+2.9% vs +38.2%）的启示</span>
+<code>newton/examples/multiphysics/example_vbd_dat_rigid_soft.py</code> L25–33 在 RTX 6000 Ada 上给出了论文正文没有的数字：同样启用刚软 DAT，在 CUDA Graph 捕获下整步仅多花 <b>0.7 ms（23.8 → 24.5 ms，+2.9%）</b>，与论文单步 ~10% 量级完全一致；但一旦关闭 CUDA Graph，开销立刻暴涨到 <b>+13.7 ms（35.9 → 49.6 ms，+38.2%）</b>！根源在于 VBD 分色求解要求每色后都插入一次极轻量的 DAT kernel，不进 CUDA Graph 时 Python 侧逐核发射延迟会彻底淹没计算时间。这也是论文放弃 OGC 动态重检、宁可用固定每 5 步重检换整步 CUDA Graph 捕获的根本工程动机。
+</div>
+
+<div class="note" id="n11"><span class="lab">读者注 11 · 横向对比站内 B-IPC：2026 年防穿透 GPU 仿真的两条分野</span>
+对照本站已精读的 <a href="b-ipc.html">B-IPC（arXiv:2611.39802）</a>，恰好能看清 2026 年 GPU 防穿透仿真的两大流派：<b>B-IPC</b> 面向强化学习数千环境并行训练，保留完整 IPC 障碍函数与牛顿+CCD 线搜索，用跨环境异步重填（Refill）解决长尾锁步；<b>DAT + VBD + OGC</b> 面向单场景数百万图元实时交互与多物理耦合（如 200 层 4M 顶点布料），放弃每步 CCD，用方向感知 DCD 半空间截断换取 10×–16× 单迭代速度优势并落入单张 CUDA Graph。二者并非替代关系，而是精度/守恒度与实时单场景规模之间的两条帕累托前沿。
+</div>
+
+<h2 id="notes">读者注汇总（12）</h2>
+<ol>
+<li><a href="#n1">注 1</a>：式 (7)–(8) 半空间不等号整体颠倒，且式 (8) 量词误印为 \(\forall t \in \mathcal{T}\)。</li>
+<li><a href="#n2">注 2</a>：式 (11)–(12) 分子与平面锚点颠倒，由图 3(c)(d) 与 Newton <code>place_dat_division_plane</code> L7828–7840 三方证实。</li>
+<li><a href="#n3">注 3</a>：算法 2 第 9 行漏乘 \(t_v\) 且重复乘 \(\gamma_r\)，第 10–11 行误用世界坐标模长 \(\|\mathbf{x}_v\|\) 替代位移模长 \(\|\Delta\mathbf{x}_v\|\)。</li>
+<li><a href="#n4">注 4</a>：§5.1 称多数实验 \(r_c \approx 0.2\text{ mm}\)，与表 1 全 10 行 1.0–5.0 mm 差 5×–25×；另图 1 铅弹速度“&gt;370 m/s” vs §5.2.1 “369 m/s”。</li>
+<li><a href="#n5">注 5</a>：表 1 全 10 行 Eff. FPS 独立复算全中；6 组有对照场景中 Planar-DAT 均步时增量仅 +8.3%–+15.4%（均值 +11.75%）。</li>
+<li><a href="#n6">注 6</a>：表 2 900 万位移构造（10×3000×3×100），解释 vs Global CCD 尾部在 460× / 512× 触顶平台的数学机理及无连通随机三角形的口径边界。</li>
+<li><a href="#n7">注 7</a>：图 16(b) 墙钟收敛在 ~22 ms 后出现 Isotropic-DAT 轻微反超的交叉点，及每 20 迭代 DCD 重检引起的锯齿尖峰。</li>
+<li><a href="#n8">注 8</a>：§6 局限深读——低迭代硬截断不保动量/能量、查询半径外退回阻尼与继承 OGC 非凸边界能量不连续。</li>
+<li><a href="#n9">注 9</a>：Newton <code>5546c53</code> 生产落地的 4 条防穿透现实边界（默认 \(\gamma_r=0.85\)、32/64 缓冲静默溢出、实验性区间算术默认关闭、未含四面体反转 DAT）。</li>
+<li><a href="#n10">注 10</a>：Newton RTX 6000 Ada 实测显示，关闭 CUDA Graph 时 DAT 额外开销从 +2.9% 暴涨至 +38.2%。</li>
+<li><a href="#n11">注 11</a>：与站内 <a href="b-ipc.html">B-IPC</a> 横向对比——线搜索 CCD 批量流派 vs 信任域 DCD 实时单场景流派。</li>
+<li><a href="#n12">注 12</a>：下方核查事实总表（可确认 vs 待验证边界）。</li>
+</ol>
+
+<div class="note" id="n12"><span class="lab">读者注 12 · 可确认 vs 待验证事实总表</span>
+<b>一级来源完全核实：</b>(1) arXiv 2604.15513v1 全文 14 页、CC BY 4.0 无冲突版权、式 (1)–(44)、算法 1–3、表 1–2 与图 1–16；(2) 表 1 全部 10 行 Eff. FPS 算术与 6 组增量开销；(3) NVIDIA Newton <code>5546c53</code>（Apache-2.0）全部 VBD-DAT 源码文件、默认参数、多轴认证分离逻辑、CUDA Graph 实测数据与区间算术状态。<br>
+<b>暂无法独立验证 / 论文未披露项：</b>(1) 论文全部 10 个演示场景的独立资产与重现脚本未随论文打包发布（Newton <code>5546c53</code> 目前包含刚软耦合示例 <code>example_vbd_dat_rigid_soft.py</code> 与布料自接触例程，未含 200 层 4M 顶点布料与膛线铅弹完整资产）；(2) 论文未披露实验具体采用的 \(\gamma_r\) 数值与 RTX PRO 6000 Blackwell 显存峰值占用；(3) 200 层布料与纱线场景仅在作者自报单卡实测，本机无 Blackwell GPU 未独立复跑计时。
+</div>
+
+<h2 id="links">参考链接表</h2>
+<div class="tablewrap"><table class="t-links">
+<thead><tr><th>资源</th><th>链接</th><th>说明与许可</th></tr></thead>
+<tbody>
+<tr><td>论文 arXiv 摘要页</td><td><a href="https://arxiv.org/abs/2604.15513">arxiv.org/abs/2604.15513</a></td><td>arXiv:2604.15513v1（2026-04-16，CC BY 4.0）</td></tr>
+<tr><td>论文 PDF 全文</td><td><a href="https://arxiv.org/pdf/2604.15513">arxiv.org/pdf/2604.15513</a></td><td>14 页含附录 A–B，无矛盾版权页脚</td></tr>
+<tr><td>NVIDIA Newton 仓库</td><td><a href="https://github.com/newton-physics/newton">github.com/newton-physics/newton</a></td><td>Apache-2.0（核读 commit <code>5546c53</code>）</td></tr>
+<tr><td>Newton 刚软 DAT 核心核</td><td><a href="https://github.com/newton-physics/newton/blob/5546c53/newton/_src/solvers/vbd/rigid_vbd_kernels.py">rigid_vbd_kernels.py</a></td><td>L7395–8373：平面放置、多轴认证、曲线截断与刚体限幅</td></tr>
+<tr><td>Newton 软体自接触 DAT</td><td><a href="https://github.com/newton-physics/newton/blob/5546c53/newton/_src/solvers/vbd/particle_vbd_kernels.py">particle_vbd_kernels.py</a></td><td>L1767–2014：按碰撞对并行 + <code>atomic_min</code> 与限幅</td></tr>
+<tr><td>Newton 区间算术模块</td><td><a href="https://github.com/newton-physics/newton/blob/5546c53/newton/_src/solvers/vbd/interval_arithmetic.py">interval_arithmetic.py</a></td><td>实验性刚体曲线 Stage 2 区间验证（默认关闭）</td></tr>
+<tr><td>Newton 刚软 DAT 示例</td><td><a href="https://github.com/newton-physics/newton/blob/5546c53/newton/examples/multiphysics/example_vbd_dat_rigid_soft.py">example_vbd_dat_rigid_soft.py</a></td><td>L25–33 含 RTX 6000 Ada 有无 CUDA Graph 实测耗时</td></tr>
+<tr><td>前序工作 OGC（2025）</td><td><a href="https://graphics.cs.utah.edu/research/projects/ogc/">graphics.cs.utah.edu/.../ogc/</a></td><td>Offset Geometric Contact（ACM TOG 2025, DOI: 10.1145/3731205，本文底层接触模型与 Isotropic-DAT 基线）</td></tr>
+</tbody>
+</table></div>
+
+<footer>
+<p>本精读是我通读 arXiv:2604.15513v1 与 NVIDIA Newton（<code>5546c53</code>）源码后的独立整理，不是论文作者的官方内容。原文作者：Anka H. Chen、Jerry Hsu、Youssef Ayman、Miles Macklin，论文许可：<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>；Newton 代码许可：Apache-2.0。</p>
+</footer>
+</div>
+
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(','\\)']], displayMath: [['$$','$$']] },
+  options: { skipHtmlTags: ['script','noscript','style','textarea','pre','code'] }
+};
+</script>
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-chtml.js"></script>
+<script src="../assets/site.js"></script>
+<script src="dat/widgets.js"></script>
+</body>
+</html>

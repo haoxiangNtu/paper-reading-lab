@@ -8,6 +8,7 @@
 
 | 论文 | 精读页 | 主题 | 读者注 |
 |---|---|---|---|
+| Divide and Truncate: A Penetration and Inversion Free Framework for Coupled Multi-physics Systems（[arXiv 2604.15513](https://arxiv.org/abs/2604.15513)，SIGGRAPH 2026，CC BY 4.0；附 [NVIDIA Newton](https://github.com/newton-physics/newton) `5546c53` Apache-2.0 生产内核核查） | [dat 精读](https://haoxiangntu.github.io/paper-reading-lab/papers/dat.html) | 方向感知半空间划分与截断（Planar-DAT），统一布料/软体/杆件/刚体/动画防穿透与四面体防反转；200 层 4M 顶点布料 12.6 ms/步，900 万位移相对 Isotropic-DAT 均值保留 2.22×/2.34×（尾部 178×）、相对 Global CCD 265×/289×。CC BY 4.0 裁切全部 16 张原图，附三组交互图；核出式 (7)–(8)/(11)–(12) 与算法 2 多处错印、r_c 0.2 vs 1–5 mm 冲突、图 16(b) 22 ms 交叉点及 Newton 关 CUDA Graph 开销暴涨 +38.2%。 | 12 条 |
 | Poke-Aurora: From Physical Experience to Zero-Shot Manipulation（[官方博客](https://pokebot.com/aurora)，2026-12，无 arXiv，© 保留；附 [Robocurve 120 试原报](https://runs.robocurve.org/pokebot-aurora-dual-1110-2026-11-26/index.html)与 RoboAPI v0.5.0 文档） | [poke-aurora 精读](https://haoxiangntu.github.io/paper-reading-lab/papers/poke-aurora.html) | 破壳机器人闭源 WAM：CEA 接触事件预测 + MRC 调制残差耦合 + 剔除 60% 开源数据清洗；纠偏其登顶的是 Robocurve 真机 Tier 1（60.6% 排 6/18、全通 28.3% 排 5/18）而非港大主榜。核出与 Dream-1（p=0.885）统计分不开、17% IK 无解跳过、18 试 65°C 过热、YAM 原生绑定、缩放 3/8 暂定值及全自绘三组交互图。 | 12 条 |
 | Spirit v1.8: Improve the Curve Before Scaling the Data（[官方研究博客](https://www.spirit-ai.com/en/research/spirit-v1-8)，2026-12，无 arXiv，© 保留；代码 MIT + 权重 Apache-2.0） | [spirit-v18 精读](https://haoxiangntu.github.io/paper-reading-lab/papers/spirit-v18.html) | 缩放指数 0.0278→0.0347（+24.8%），Moz1 零样本 40.4%（n=970）/ 少样本 62.2%，Franka 66.2%；博客 © 保留不嵌图，三组交互图全自绘。通读 MIT 仓 `7eeaa12` 与双 Apache-2.0 HF 权重，还原博客未写的 5.322B（Qwen3-VL-4B + 后 18 层 Headwise-Gated MoT）流匹配架构、填充维每步重噪与 Moz1/Franka 差异（镜像假右臂）。 | 11 条 |
 | Nemotron-Cascade 2: Post-Training LLMs with Cascade RL and Multi-Domain On-Policy Distillation（[arXiv 2603.19220](https://arxiv.org/abs/2603.19220)，v2 2026-03，arXiv CC BY 4.0 / PDF 含 © NVIDIA） | [nemotron-cascade-2 精读](https://haoxiangntu.github.io/paper-reading-lab/papers/nemotron-cascade-2.html) | 31.58B（3.58B 激活）52 层混合 Mamba-2 + ReLU² MoE + GQA，554B token SFT + 8 阶段级联 RL + 三内部教师 MOPD，获 IMO/IOI/ICPC 金牌。裁切全部 5 张原图并标明许可冲突，附三组交互图与 HF 配置核查；核出式 (1) 漏项、正文与表 8/9 四处冲突、SWE 50.8%→50.2% 倒挂及 IMO P2 LLM 判分。 | 12 条 |
@@ -104,6 +105,13 @@
 | 六个操作策略对照（2026-11-25） | [six-policies](https://haoxiangntu.github.io/paper-reading-lab/papers/six-policies.html) | 改动谱系 + 任选两个对比、六张结构图（训练 / 推理切换）、FabricBench 点图 | FabricBench 评测的 ACT、DP、π0.5、GR00T N1、LingBot-VA、Fast-WAM 按 8 个部件逐格对照；外观泛化按“有没有机器人预训练”分两组，构型泛化六个都差。表和交互共用页内 `#six-data`。 |
 | VLA 设计空间（2026-11-24） | [vla-design-space](https://haoxiangntu.github.io/paper-reading-lab/papers/vla-design-space.html) | 部件图（按改动 / 按模型 / 按部件高亮）、6 种接法示意图 | VLA 拆成 8 个部件；15 类常见改动各改哪块；22 个模型总对照表（读表驱动交互）；从 Wall-OSS-0.5 §6 展开；非本站精读的模型只按摘要整理 |
 | 强化学习算法谱系（2026-11-24） | [rl-families](https://haoxiangntu.github.io/paper-reading-lab/papers/rl-families.html) | 页内四个小图：谱系图、PPO 裁剪、Q 高估、三种梯度 | REINFORCE→A2C→TRPO→PPO 和 DQN→DDPG→TD3→SAC→PQL→FastTD3→FastSAC 是同一类可互换的算法；分界在数据复用、策略更新方式、价值学法；PQL、FastTD3 对照原文核对 |
+
+## DAT（Divide and Truncate）读后要点
+
+- 核心思想与统一抽象：将既有离散碰撞信任域（Wu 等 2020、OGC 2025）重构为 **Isotropic-DAT**（球形安全区 `r_v < 0.5 d_min`，不看位移方向导致密接触阻尼与死锁），并提出方向感知的 **Planar-DAT**：利用已知试探位移 ΔX 在近邻凸图元最近点连线上放置自适应分割平面，两侧各占开半空间，仅截断法向逼近、完全放行远离与切向滑移；四面体防反转复用于同一顶点-对面半空间，刚体 Rodrigues 曲线弧由两阶段采样+二分+区间算术校验，动画体按无穷刚度分迭代渐进截断。
+- GPU 工程与定量性能：按碰撞对并行 + `atomic_min` 更新顶点截断比，比按顶点遍历快 ~20×、比每顶点开 Block 归约快 2×；固定每 5 次迭代做一次 DCD（弃用 CPU 动态计数）以将整步捕获进单张 CUDA Graph。RTX PRO 6000 Blackwell 上 200 层布料（4M 顶点、7.84M 三角形、>20M 并发接触对）均步时仅 12.6 ms（8 Eff. FPS），10 场景中 6 个达 >60 FPS（最高 308 FPS）；表 1 全部 10 行有效 FPS 复算全中，6 组有对照场景单步仅比 Isotropic-DAT 贵 +8.3%–+15.4%（均值 +11.75%）；表 2 900 万位移上相对 Isotropic-DAT 均值保留 2.22× / 2.34×（尾部 157.6× / 178.2×），相对 Global CCD 265× / 289×（95%/99%/Max 触顶在 460× / 512× = 1/t_CCD）。
+- 论文错印与公式核算：核出三处硬错印——式 (7)–(8) 半空间不等号整体颠倒且式 (8) 量词误印为 `∀t ∈ T`；式 (11)–(12) 分子与锚点颠倒（图 3c/d 与 Newton `place_dat_division_plane` L7828–7840 三方实证）；算法 2 第 9–11 行漏乘 `t_v` 且误用世界坐标 `||x_v||` 替代位移模长 `||Δx_v||`。另核出 §5.1 称多数实验 `r_c ≈ 0.2 mm` 与表 1 全 10 行 `1.0–5.0 mm` 差 5×–25×，图 16(b) 墙钟收敛在 ~22 ms 后 Isotropic-DAT 略微反超。
+- NVIDIA Newton（`5546c53`，Apache-2.0）生产代码核查：默认松弛 `dat_conservative_bound_relaxation = 0.85`，额加 `[5%, 95%]` 限幅、`separation_eps = max(1e-6, 4·FLT_EPS·scale)` 死区带与 6/9 轴认证分离；软体自接触无严格分离面时 fail-open 放行而刚软 BVH fail-closed 锁零；软体固定接触缓冲（32/64）溢出静默丢弃；`rigid_soft_enable_dat` 与实验性 `rigid_soft_dat_use_interval_arithmetic` 均默认关闭（尚未接入四面体反转 DAT）；`example_vbd_dat_rigid_soft.py` RTX 6000 Ada 实测显示关闭 CUDA Graph 时 DAT 额外开销从 **+2.9%**（23.8→24.5 ms）暴涨至 **+38.2%**（35.9→49.6 ms）。
 
 ## Poke-Aurora 读后要点
 
@@ -533,6 +541,7 @@ papers/gan.html            概念专题：GAN（交互脚本在 papers/gan/widge
 papers/diffusion-flow.html 概念专题：扩散与流匹配（动画在 papers/diffusion-flow/widgets.js，解析最优去噪器，没有网络；U-Net 三维图在 papers/diffusion-flow/unet3d.js，用 three.js r128）
 papers/six-policies.html   六个操作策略对照（概念专题；交互在 papers/six-policies/widgets.js，数据在页内 #six-data）
 papers/fabricbench.html    FabricBench 精读（原图 1–6 和 widgets.js 在 papers/fabricbench/；没有 3D 动画）
+papers/dat.html              DAT（Divide and Truncate）精读（arXiv 2604.15513v1，CC BY 4.0，裁切全部 16 张原图与三组交互图在 papers/dat/；附 NVIDIA Newton 5546c53 生产源码核查；没有 3D 动画）
 papers/huscale.html        HuScale 精读（论文 CC BY 4.0，原图 1–9 与混合监督/吞吐摊销/6 任务 SONIC 三组交互图在 papers/huscale/；仓库 08b3c35 CC BY-NC 4.0 只引键名与行号；没有 3D 动画）
 papers/crashtral.html      Crashtral 精读（CC BY 4.0，24 张裁切原图与 2D Armadillo 架构/55K 语料/缩放律/微调遗忘交互图在 papers/crashtral/；8 幕 3D 架构动画在 interactives/crashtral/）
 papers/sagevla-a2.html     SageVLA-A2 精读（CC BY-NC-SA 4.0 同许可，原图 1–14 与语料/零样本延迟/三大仿真交互图在 papers/sagevla-a2/；没有 3D 动画）
