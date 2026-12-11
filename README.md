@@ -8,6 +8,7 @@
 
 | 论文 | 精读页 | 主题 | 读者注 |
 |---|---|---|---|
+| PhysSkin: Real-Time and Generalizable Physics-Based Animation via Self-Supervised Neural Skinning（[arXiv 2603.23194](https://arxiv.org/abs/2603.23194)，v2 2026-05，CVPR 2026 Highlight，CC BY 4.0；附 [zju3dv/PhysSkin](https://github.com/zju3dv/PhysSkin) `243fb6a` 核查） | [physskin 精读](https://haoxiangntu.github.io/paper-reading-lab/papers/physskin.html) | 冻结 Michelangelo + 交叉注意力自编码器与 PISSL（弹性势能 + 在线 ℓ₂ 正交 + ConFIG），无标注前馈泛化至 Mesh/点云/NeRF/3DGS，10K→127K 顶点单步 12.26–13.74 ms（快 FEM 6.5×–230.8×）。CC BY 4.0 裁切全部 12 张原图与三组交互图；核出三大指标同源 Gram 盲区与全文零物理精度误差、源码 18.996M 参数（无 ONI/无 L_smooth/多一级点-形状交叉注意/隐藏第 17 刚体通道）及仓库无求解器与顶层 LICENSE。 | 12 条 |
 | Divide and Truncate: A Penetration and Inversion Free Framework for Coupled Multi-physics Systems（[arXiv 2604.15513](https://arxiv.org/abs/2604.15513)，SIGGRAPH 2026，CC BY 4.0；附 [NVIDIA Newton](https://github.com/newton-physics/newton) `5546c53` Apache-2.0 生产内核核查） | [dat 精读](https://haoxiangntu.github.io/paper-reading-lab/papers/dat.html) | 方向感知半空间划分与截断（Planar-DAT），统一布料/软体/杆件/刚体/动画防穿透与四面体防反转；200 层 4M 顶点布料 12.6 ms/步，900 万位移相对 Isotropic-DAT 均值保留 2.22×/2.34×（尾部 178×）、相对 Global CCD 265×/289×。CC BY 4.0 裁切全部 16 张原图，附三组交互图；核出式 (7)–(8)/(11)–(12) 与算法 2 多处错印、r_c 0.2 vs 1–5 mm 冲突、图 16(b) 22 ms 交叉点及 Newton 关 CUDA Graph 开销暴涨 +38.2%。 | 12 条 |
 | Poke-Aurora: From Physical Experience to Zero-Shot Manipulation（[官方博客](https://pokebot.com/aurora)，2026-12，无 arXiv，© 保留；附 [Robocurve 120 试原报](https://runs.robocurve.org/pokebot-aurora-dual-1110-2026-11-26/index.html)与 RoboAPI v0.5.0 文档） | [poke-aurora 精读](https://haoxiangntu.github.io/paper-reading-lab/papers/poke-aurora.html) | 破壳机器人闭源 WAM：CEA 接触事件预测 + MRC 调制残差耦合 + 剔除 60% 开源数据清洗；纠偏其登顶的是 Robocurve 真机 Tier 1（60.6% 排 6/18、全通 28.3% 排 5/18）而非港大主榜。核出与 Dream-1（p=0.885）统计分不开、17% IK 无解跳过、18 试 65°C 过热、YAM 原生绑定、缩放 3/8 暂定值及全自绘三组交互图。 | 12 条 |
 | Spirit v1.8: Improve the Curve Before Scaling the Data（[官方研究博客](https://www.spirit-ai.com/en/research/spirit-v1-8)，2026-12，无 arXiv，© 保留；代码 MIT + 权重 Apache-2.0） | [spirit-v18 精读](https://haoxiangntu.github.io/paper-reading-lab/papers/spirit-v18.html) | 缩放指数 0.0278→0.0347（+24.8%），Moz1 零样本 40.4%（n=970）/ 少样本 62.2%，Franka 66.2%；博客 © 保留不嵌图，三组交互图全自绘。通读 MIT 仓 `7eeaa12` 与双 Apache-2.0 HF 权重，还原博客未写的 5.322B（Qwen3-VL-4B + 后 18 层 Headwise-Gated MoT）流匹配架构、填充维每步重噪与 Moz1/Franka 差异（镜像假右臂）。 | 11 条 |
@@ -105,6 +106,12 @@
 | 六个操作策略对照（2026-11-25） | [six-policies](https://haoxiangntu.github.io/paper-reading-lab/papers/six-policies.html) | 改动谱系 + 任选两个对比、六张结构图（训练 / 推理切换）、FabricBench 点图 | FabricBench 评测的 ACT、DP、π0.5、GR00T N1、LingBot-VA、Fast-WAM 按 8 个部件逐格对照；外观泛化按“有没有机器人预训练”分两组，构型泛化六个都差。表和交互共用页内 `#six-data`。 |
 | VLA 设计空间（2026-11-24） | [vla-design-space](https://haoxiangntu.github.io/paper-reading-lab/papers/vla-design-space.html) | 部件图（按改动 / 按模型 / 按部件高亮）、6 种接法示意图 | VLA 拆成 8 个部件；15 类常见改动各改哪块；22 个模型总对照表（读表驱动交互）；从 Wall-OSS-0.5 §6 展开；非本站精读的模型只按摘要整理 |
 | 强化学习算法谱系（2026-11-24） | [rl-families](https://haoxiangntu.github.io/paper-reading-lab/papers/rl-families.html) | 页内四个小图：谱系图、PPO 裁剪、Q 高估、三种梯度 | REINFORCE→A2C→TRPO→PPO 和 DQN→DDPG→TD3→SAC→PQL→FastTD3→FastSAC 是同一类可互换的算法；分界在数据复用、策略更新方式、价值学法；PQL、FastTD3 对照原文核对 |
+
+## PhysSkin（CVPR 2026 Highlight）读后要点
+
+- 核心范式：将 Simplicits（SIGGRAPH 2024）的逐物体无网格神经蒙皮物理子空间升级为跨形状前馈自编码器——冻结 ShapeNet SDF 预训练的 Michelangelo 点云编码器（256×768），经可学习手柄查询与空间交叉注意力解码连续有符号蒙皮场，仅靠静态 3D 几何的体积积分点采样与 PISSL（线性弹性→Neo-Hookean 期望势能 + 在线 ℓ₂ 列归一化正交 + ConFIG 冲突梯度修正）自监督训练，无需人工绑骨或仿真轨迹即可零样本泛化至 Mesh、点云、NeRF 与 3DGS。
+- 效率与评测盲区核查：表 3 显示顶点从 10K 增至 127K 时单步仅 12.26→13.74 ms（相对 FEM 快 6.5×–230.8×、相对 MPM 快 11.6×–18.3×），但全文缺失相对 FEM/MPM 的定量物理位移/势能精度误差，且未披露表 3 硬件与步长。更关键的是，表 1/2/4 的三项定量指标（`Ω_orth`、`κ_log`、`H_spec`）全由同一 Gram 矩阵 `ŴᵀŴ` 决定：有符号列正交（哪怕毫无物理意义的图 12 高频正交条纹）就能拿满分 `(0, 1, 1)`，而 RigNet / Anymate / Puppeteer / M-I-A 因非负单位分解骨骼在关节处必有正内积重叠，数学上不可能得满分；表 2 中只有同样有符号的逐物体 Simplicits 属真正同口径对比（0.2621→0.0098）。
+- 官方仓库 `zju3dv/PhysSkin`（`243fb6a`，根目录无 LICENSE，不抄代码）实测差异：精确解析总参 **18,996,000（75.98 MB）** 与 LFS 发布的 `physskin_rignet_epoch150.pt`（76.01 MB）逐字节吻合，揭露四处论文未写或相反的实现——(1) 全仓**无 ONI 层**与 **`L_smooth` 损失**（仅 ConFIG 合并弹性 `0.1` 与正交 `1e6` 两路梯度，硬编码 `E=5e5, ν=0.45, V=0.5`）；(2) 比图 2 多出一级占参 18.7% 的 `point_shape_cross_attn`，且 `train_physskin.sh` 用 32 查询输出 16 学习通道 + **隐藏第 17 固定刚体通道**；(3) `forward()` 写死按点维 ℓ₂ 归一化使单点权重幅值随查询点数按 `1/√N` 缩放；(4) `process_data.sh` 采样 8,192 编码点 / 200k 表面点 / 64³ 网格（正文写 4,096 / 100k / 128³），RigNet 切分 2,163/269/270，且公开仓库仅含 K3D 手动拖拽 LBS 可视化，不含实时物理仿真器（归入 PhysStudio）、ShapeNet 权重或评测脚本。另有式 (3) 质量阵、式 (8) 方差维、式 (12) 谱范数（证毕实为 Frobenius 范数）三处公式记号笔误。
 
 ## DAT（Divide and Truncate）读后要点
 
@@ -541,6 +548,7 @@ papers/gan.html            概念专题：GAN（交互脚本在 papers/gan/widge
 papers/diffusion-flow.html 概念专题：扩散与流匹配（动画在 papers/diffusion-flow/widgets.js，解析最优去噪器，没有网络；U-Net 三维图在 papers/diffusion-flow/unet3d.js，用 three.js r128）
 papers/six-policies.html   六个操作策略对照（概念专题；交互在 papers/six-policies/widgets.js，数据在页内 #six-data）
 papers/fabricbench.html    FabricBench 精读（原图 1–6 和 widgets.js 在 papers/fabricbench/；没有 3D 动画）
+papers/physskin.html         PhysSkin（CVPR 2026 Highlight）精读（arXiv 2603.23194v2，CC BY 4.0，裁切全部 12 张原图与三组交互图在 papers/physskin/；附 zju3dv/PhysSkin 243fb6a 源码核查，无根 LICENSE 只引行号键名；没有 3D 动画）
 papers/dat.html              DAT（Divide and Truncate）精读（arXiv 2604.15513v1，CC BY 4.0，裁切全部 16 张原图与三组交互图在 papers/dat/；附 NVIDIA Newton 5546c53 生产源码核查；没有 3D 动画）
 papers/huscale.html        HuScale 精读（论文 CC BY 4.0，原图 1–9 与混合监督/吞吐摊销/6 任务 SONIC 三组交互图在 papers/huscale/；仓库 08b3c35 CC BY-NC 4.0 只引键名与行号；没有 3D 动画）
 papers/crashtral.html      Crashtral 精读（CC BY 4.0，24 张裁切原图与 2D Armadillo 架构/55K 语料/缩放律/微调遗忘交互图在 papers/crashtral/；8 幕 3D 架构动画在 interactives/crashtral/）

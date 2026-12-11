@@ -20,6 +20,14 @@
 <h2 id="list">逐节精读</h2>
 <div class="papers">
 <article class="paper">
+<p class="t"><a href="papers/physskin.html">PhysSkin：无标注自监督神经蒙皮场自编码器，让任意 3D 几何前馈获得实时物理动画子空间</a></p>
+<p class="en">PhysSkin: Real-Time and Generalizable Physics-Based Animation via Self-Supervised Neural Skinning</p>
+<div class="meta"><span>arXiv 2603.23194v2 · CVPR 2026 Highlight</span><span>浙江大学 · BIGAI · 深圳大学 · UBC</span><span>2026-12-11 读</span></div>
+<p class="d">把 Simplicits 的“无网格神经蒙皮物理子空间”从逐物体过拟合推进到单模型前馈泛化：用冻结 Michelangelo 形状编码器（256×768）加交叉注意力解码器在体积积分点上预测连续有符号蒙皮场，仅靠静态 3D 几何经物理启发自监督（线性弹性→Neo-Hookean 期望势能 + 在线 ℓ₂ 列归一化正交 + ConFIG 冲突消解）训练，零样本泛化至 Mesh、点云、NeRF 与 3DGS。在 10K→127K 顶点规模下将隐式积分压入 12m 维手柄子空间，单步耗时稳定在 12.26–13.74 ms（~73–82 FPS），较全空间隐式 FEM 加速 6.5×–230.8×、较 MPM 加速 11.6×–18.3×。独立审视与官方仓库 zju3dv/PhysSkin（243fb6a，根目录无 LICENSE）深度核查：表 1/2/4 三大定量指标（Ω_orth / κ_log / H_spec）全由单一 Gram 矩阵 ŴᵀŴ 决定，无物理正交噪声亦可拿满分且对传统非负单位分解骨骼存在数学口径不对称（全文零相对 FEM/MPM 位移误差评测）；实测源码精确 18,996,000 参数（75.98 MB 逐字节吻合 76.01 MB LFS 权重），无 ONI 层与 L_smooth 损失、多出一级未画进图 2 的 point_shape_cross_attn 与隐藏第 17 固定刚体通道、forward() 在线归一化使单点权重随查询点数按 1/√N 缩放、预处理采样规格（8,192 / 200k / 64³）与 §4.1 多处不符，且公开仓库不含物理求解器与评测脚本（仿真器归入 PhysStudio）。</p>
+<div class="tags"><span class="pill">神经蒙皮 · 子空间物理动画 · 3DGS</span><span class="pill">CC BY 4.0 · 放原图 · 源码核查</span><span class="pill rn">12 条读者注</span></div>
+<div class="links"><a class="go" href="papers/physskin.html">读精读 →</a><a href="papers/physskin.html#w-arch">代码 vs 论文架构</a><a href="papers/physskin.html#w-metric">Gram 三大指标模拟器</a><a href="papers/physskin.html#w-bench">表 3 / 表 1–2 / 表 4</a><a href="https://github.com/zju3dv/PhysSkin">官方仓库</a></div>
+</article>
+<article class="paper">
 <p class="t"><a href="papers/dat.html">DAT（Divide and Truncate）：方向感知半空间划分与截断，给多物理耦合实时仿真加上严格防穿透与防反转护栏</a></p>
 <p class="en">Divide and Truncate: A Penetration and Inversion Free Framework for Coupled Multi-physics Systems</p>
 <div class="meta"><span>arXiv 2604.15513v1 · SIGGRAPH 2026</span><span>NVIDIA · ZeroMatter · AUC</span><span>2026-12-10 读</span></div>

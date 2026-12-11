@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PhysSkin（CVPR 2026 Highlight）论文精读 · Paper Reading Lab</title>
+<meta name="description" content="arXiv 2603.23194v2 / CVPR 2026 Highlight PhysSkin 中文逐节精读：自监督神经蒙皮场自编码器与物理启发子空间实时动画（Mesh / 点云 / NeRF / 3DGS）；含全部 12 张 CC BY 4.0 原图、三组交互图、式 (1)–(14)、表 1–4、zju3dv/PhysSkin (243fb6a) 源码深度核查及 12 条独立读者注。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+.t-sm{min-width:480px}.t-t1{min-width:520px}.t-t3{min-width:660px}.t-t4{min-width:540px}.t-cmp{min-width:680px}.t-code{min-width:680px}.t-links{min-width:620px}
+.arch-detail{margin-top:10px;padding:10px 13px;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:3px;background:var(--bg2);font-size:12.5px;line-height:1.68;color:var(--fg)}
+.arch-detail[hidden]{display:none}
+td.num,th.num{text-align:right;font-family:var(--font-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.grp td{background:var(--bg2);font-weight:700;color:var(--fg);font-size:12px;letter-spacing:.02em}
+tr.hl td{background:rgba(15,118,110,0.08);font-weight:600}
+.authors{font-size:14.5px;color:var(--fg);margin:0 0 8px;line-height:1.7}
+.eq{margin:14px 0;padding:10px 14px;border-left:2px solid var(--line-strong);background:var(--bg2);overflow-x:auto}
+.eq .eq-cap{font-family:var(--font-mono);font-size:11.5px;color:var(--muted);margin:0 0 4px}
+.eq mjx-container{max-width:100%;overflow-x:auto;overflow-y:hidden}
+.fig-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}
+@media (max-width:720px){.fig-grid{grid-template-columns:1fr}}
+.fig-grid figure.pfig{margin:0;max-width:100%}
+
+.viz-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 14px;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+.viz .cap{margin:0}
+.viz .subcap{font-family:var(--font-mono);font-size:11.5px;color:var(--muted);margin:0}
+.viz-stage{position:relative;margin:8px 0 4px}
+.viz svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.viz-grid{stroke:var(--line);stroke-width:1;opacity:.85}
+.viz-tick{fill:var(--muted);font:11.5px var(--font-mono)}
+.viz-lab{fill:var(--fg);font:12px var(--font-body);font-weight:600}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:13px;color:var(--muted);margin:8px 0}
+.ctl[hidden],.ctl [hidden]{display:none}
+.ctl label{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.ctl input[type=range]{width:150px;accent-color:var(--accent)}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line-strong);border-radius:3px;overflow:hidden}
+.seg button{background:none;border:0;border-right:1px solid var(--line);color:var(--muted);font:inherit;font-size:12.5px;padding:3px 11px;cursor:pointer;transition:background .15s ease,color .15s ease}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--bg2);color:var(--fg);font-weight:600}
+.readout{font-family:var(--font-mono);font-size:12px;color:var(--muted);margin:8px 0 0;max-width:none;line-height:1.65}
+.viz-tip{position:absolute;z-index:20;pointer-events:none;background:var(--surface);border:1px solid var(--line-strong);border-radius:3px;padding:8px 11px;min-width:210px;max-width:350px;box-shadow:var(--shadow);font-size:12px;line-height:1.55;color:var(--fg)}
+.viz-tip .tip-title{font-weight:600;display:flex;align-items:center;gap:6px;margin-bottom:2px}
+.viz-tip .tip-title i{display:inline-block;width:9px;height:9px;border-radius:1.5px;flex:none}
+.viz-tip .tip-val{font-family:var(--font-mono);font-size:12px}
+.viz-tip .tip-sub{font-size:11px;color:var(--muted);margin-top:1px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><a class="brand" href="../index.html">Paper Reading Lab</a>
+<nav><a href="../index.html#list">论文列表</a><a href="dat.html">DAT</a><a href="b-ipc.html">B-IPC</a><a href="phystwin.html">PhysTwin</a><a href="https://github.com/haoxiangNtu/paper-reading-lab">GitHub</a></nav></header>
+
+<p class="eyebrow">arXiv 2603.23194v2 · cs.GR · 2026-05-18 · CVPR 2026 Highlight · CC BY 4.0 · 论文精读</p>
+<h1>PhysSkin：无标注自监督神经蒙皮场自编码器，让任意 3D 几何前馈获得实时物理动画子空间</h1>
+<p class="orig">PhysSkin: Real-Time and Generalizable Physics-Based Animation via Self-Supervised Neural Skinning</p>
+<p class="authors">Yuanhang Lei¹、Tao Cheng¹、Xingxuan Li¹、Boming Zhao¹、Siyuan Huang²、Ruizhen Hu³、Peter Yichen Chen⁴、Hujun Bao¹、Zhaopeng Cui¹†（¹ 浙江大学 CAD&amp;CG 国家重点实验室、² 北京通用人工智能研究院 BIGAI、³ 深圳大学、⁴ UBC）。</p>
+<div class="meta">
+<a href="https://arxiv.org/abs/2603.23194">arXiv 摘要（v2）</a>
+<a href="https://arxiv.org/pdf/2603.23194">PDF 全文（11 页）</a>
+<a href="https://zju3dv.github.io/PhysSkin/">项目主页</a>
+<a href="https://github.com/zju3dv/PhysSkin">官方仓库（243fb6a）</a>
+<a href="https://arxiv.org/abs/2610.26067">后续拓展 PhysSkin++</a>
+</div>
+
+<div class="callout">
+<p><b>许可与原图说明。</b>论文在 arXiv 登记为 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>，PDF 全文 11 页无矛盾版权声明。本页按 CC BY 4.0 从 PDF 裁切全部 12 张插图（图 1–12，240 dpi 仅作裁切缩放）至 <code>papers/physskin/</code>，每张图注保留原作者署名、许可与原文页码链接；另以 <code>papers/physskin/widgets.js</code> 自绘三组交互图。</p>
+<p><b>官方仓库核查与许可边界。</b>通读官方仓库 <a href="https://github.com/zju3dv/PhysSkin"><code>zju3dv/PhysSkin</code></a> commit <code>243fb6a</code>（2026-11-04）。该仓库<b>根目录无 LICENSE 文件</b>（仅附 <code>THIRD_PARTY_NOTICES.md</code>，其中改自 NVIDIA Kaolin Simplicits 的文件保留 Apache-2.0 文件头），按本站规则本页<b>不抄录任何源码</b>，仅引用文件名、行号、配置键名与精确参数核算。另注：作者后续于 2026-10 发布了扩展版 <a href="https://arxiv.org/abs/2610.26067">PhysSkin++</a>（补交互控制、多体交互与骨骼互补运动），本页聚焦精读 CVPR 2026 Highlight 原版论文。</p>
+</div>
+
+<nav class="toc" id="toc" aria-label="目录">
+<a href="#tldr">摘要与速览</a>
+<a href="#rel">站内物理仿真对照</a>
+<a href="#s1">1 引言与动机</a>
+<a href="#s2">2 相关工作</a>
+<a href="#s3">3 方法：蒙皮子空间与 PISSL</a>
+<a href="#w-arch">交互 · 代码 vs 论文架构</a>
+<a href="#s4">4 实验与表 1–4 拆解</a>
+<a href="#w-metric">交互 · Gram 三大指标剖析</a>
+<a href="#w-bench">交互 · 表 3 / 表 1–2 / 表 4</a>
+<a href="#s5">5 结论与 PhysSkin++ 演进</a>
+<a href="#code">仓库 243fb6a 深度核查</a>
+<a href="#notes" class="rn">读者注汇总（12）</a>
+<a href="#links">链接表</a>
+</nav>
+
+<h2 id="tldr">摘要与速览</h2>
+<p>让任意 3D 资产（网格、点云、NeRF、3DGS）无需人工绑骨、无需预跑离线仿真轨迹、也无需像 Simplicits 那样<b>为每个物体单独重训一个网络</b>，就能直接跑出实时物理变形动画，是图形学与具身仿真交界处的长期难题。<b>PhysSkin</b>（CVPR 2026 Highlight）给出的核心方案非常干脆：把 <b>Simplicits（SIGGRAPH 2024）</b> 的“无网格神经蒙皮物理子空间”从<b>逐物体过拟合</b>升级为<b>跨形状前馈自编码器</b>：</p>
+<ul>
+<li><b>神经蒙皮场自编码器（§3.2）：</b>用 ShapeNet SDF 预训练并冻结的 <b>Michelangelo</b> 编码器提取表面点云形状潜向量 \(\mathbf{F}_s \in \mathbb{R}^{256\times 768}\)，经可学习手柄查询与空间交叉注意力解码任意 3D 体积点 \(\mathbf{X}\) 的连续蒙皮权重场 \(\mathbf{W}(\mathbf{X})\)，由此跨 Mesh / 点云 / NeRF / 3DGS 统一工作。</li>
+<li><b>物理启发自监督学习 PISSL（§3.3）：</b>仅依赖静态 3D 几何与内部体积积分点采样（水密化 + 射线追踪 + 尖锐边采样 SES），以随机手柄仿射变换 \(\mathbf{z}\) 的期望弹性势能（训练期从线性弹性线性过渡至 Neo-Hookean）联合列 \(\ell_2\) 归一化正交约束训练，并用 <b>ConFIG</b>（ICLR 2025）解决物理势能与正交约束之间的梯度方向冲突。</li>
+<li><b>准 \(O(1)\) 实时子空间仿真（§3.1 &amp; 表 3）：</b>将全空间 \(3n\) 维隐式积分压入 \(12m\) 维手柄仿射子空间，顶点规模从 <b>10K 暴增至 127K（12.7×）</b>时单步仿真仅从 <b>12.26 ms 微升至 13.74 ms</b>（~73–82 FPS），相对全空间隐式 FEM 加速 <b>6.5×–230.8×</b>、相对 MPM 加速 <b>11.6×–18.3×</b>。</li>
+<li><b>本页独立核查出的 6 项关键真相（论文未写或与代码不符）：</b>
+  (1) <b>三大定量指标的同源盲区：</b>表 1、表 2、表 4 的全部三项指标（\(\Omega_{\text{orth}}, \kappa_{\log}, H_{\text{spec}}\)）都是<b>单一 Gram 矩阵 \(\hat{W}^\top\hat{W}\) 的纯函数</b>——只要有符号列正交（哪怕是毫无物理意义的随机正交噪声），就能拿满分 <code>(0, 1, 1)</code>，而传统骨骼绑定（RigNet / Anymate / Puppeteer / M-I-A）因非负单位分解（\(W_i \ge 0, \sum W_i = 1\)）在关节处必有正重叠，数学上不可能得满分；全篇<b>零定量物理精度误差评测</b>（未测相对 FEM/MPM 的位移误差）；
+  (2) <b>公开代码 <code>243fb6a</code> 无 ONI 层、无 \(\mathcal{L}_{\text{smooth}}\) 损失：</b>论文 §3.2/§3.3 与表 4 重点讨论的两项组件均不在仓库中，实际仅以 ConFIG 合并弹性势能（<code>0.1</code>）与正交（<code>1e6</code>）两路梯度；
+  (3) <b>代码多出一级未写进图 2 的交叉注意力与隐藏第 17 刚体通道：</b>实测模型含 <code>point_shape_cross_attn</code> + <code>point_handle_cross_attn</code> 两级点交叉注意力，32 个手柄查询预测 16 个学习通道并硬拼接第 17 个固定刚体通道，精确总参 <b>18,996,000（75.98 MB）</b>与 Git LFS 权重 <code>76,014,479 B</code> 字节级吻合；
+  (4) <b>在线归一化带来分辨率缩放依赖：</b><code>model.py</code> L221 把列 \(\ell_2\) 归一化写死在 <code>forward()</code> 内，使单点权重幅值随查询点数 \(N\) 按 \(1/\sqrt{N}\) 变化；
+  (5) <b>公式记号与预处理偏差：</b>式 (3) 误用全空间质量阵 \(M\)、式 (8) 方差维度错写 \(I_{d\times d}\)、式 (12) 谱范数应为 Frobenius 范数（由表 4 <code>100.0</code> 数学证毕），且 <code>process_data.sh</code> 采样数（8,192 / 200k / 64³）与 §4.1（4,096 / 100k / 128³）多处不符；
+  (6) <b>公开仓库不含物理求解器与评测脚本：</b>仅含 RigNet 训练/预处理（2,163 训练 / 269 验证 / 270 测试）与 K3D 手动拖拽蒙皮可视化，实时仿真器归入独立的 <code>zju3dv/PhysStudio</code>。</li>
+</ul>
+
+<figure class="pfig">
+<img src="physskin/fig1.webp" alt="图 1：PhysSkin 自监督神经蒙皮场训练演化与多表征实时物理动画总览">
+<figcaption><b>图 1（总览）。</b>左：仅凭静态 3D 几何经物理启发自监督学习（PISSL）逐步涌现出平滑正交的神经蒙皮场；右：训练完成后单模型前馈泛化至 Mesh、点云、NeRF 与 3D Gaussian Splatting 四类离散化表征，驱动实时物理动画。原图作者：Yuanhang Lei 等（arXiv:2603.23194v2），CC BY 4.0，只做了裁切。<a href="https://arxiv.org/pdf/2603.23194#page=1">看原图 ↗</a></figcaption>
+</figure>
+
+<h2 id="rel">站内相关物理仿真页面对照</h2>
+<div class="tablewrap"><table class="t-cmp">
+<thead><tr><th>站内页面</th><th>核心任务与求解方式</th><th>表征与泛化能力</th><th>与 PhysSkin 的关键分野</th></tr></thead>
+<tbody>
+<tr class="hl"><td><b>PhysSkin（本页）</b></td><td>神经蒙皮子空间弹性动画 · 前馈自编码器 + \(12m\) 维隐式积分</td><td>Mesh / 点云 / NeRF / 3DGS；跨形状零样本前馈泛化</td><td>无需标注或仿真轨迹，12–14 ms 准 \(O(1)\) 实时弹性变形；<b>不处理复杂自接触/防穿透</b>，且缺相对 FEM 的定量物理精度评测。</td></tr>
+<tr><td><a href="dat.html">DAT</a></td><td>多物理耦合严格防穿透/防反转 · GPU VBD + 方向半空间截断</td><td>全空间三角网格 / 四面体 / 杆件 / 刚体（4M 顶点 12.6 ms）</td><td>DAT 在全空间精确解强接触与 2,000 万并发碰撞对；PhysSkin 用低维子空间换实时单物体弹性响应，二者解决的是正交维度。</td></tr>
+<tr><td><a href="b-ipc.html">B-IPC</a></td><td>千环境批量严格无穿透接触 · GPU 批量牛顿 + CCD 线搜索</td><td>批量全空间柔体/刚体，面向 RL 策略训练</td><td>B-IPC 坚守全空间精确力学与严格收敛契约；PhysSkin 面向交互级 VR/AR/内容创作的快速近似弹性动画。</td></tr>
+<tr><td><a href="phystwin.html">PhysTwin</a></td><td>单物体视频重建可变形物理孪生 · 质点弹簧 + 3DGS LBS</td><td>逐物体用真实视频辩识弹性/阻尼参数</td><td>PhysTwin 靠真实交互视频反演精确物理参数但逐物体优化；PhysSkin 无视频纯静态几何前馈泛化，但训练期用全局固定弹性参数（\(E=5\times 10^5, \nu=0.45\)）。</td></tr>
+<tr><td><a href="crashtral.html">Crashtral</a></td><td>全车碰撞显式有限元神经代理 · Armadillo 1.48B Transformer</td><td>5.5 万场离线 FEM 监督训练，跨车型微调</td><td>Crashtral 直接预测高非线性塑变轨迹（数据驱动）；PhysSkin 仅预测蒙皮基函数，动力学仍交回低维隐式物理积分器。</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="s1">1 引言与动机</h2>
+<p>实时物理动画（VR/AR 交互、角色次级形变、数字内容创作）需要同时满足三项要求：表达力够强以刻画合理形变、推理够快以达到实时、且能泛化到各种未知 3D 形状与离散化表征。论文梳理了三类现有方案各自的死穴：</p>
+<ul>
+<li><b>经典线性子空间（如 An 等 2008、Sifakis &amp; Barbič 2012）：</b>在固定网格上优化线性降阶基矩阵，强绑定特定拓扑与分辨率，换个网格或点云就失效。</li>
+<li><b>逐物体神经子空间（如 CROM 2023、Sharp 等 2023、Simplicits 2024）：</b>用坐标 MLP 表达连续场，脱离了网格拓扑束缚，但<b>每个新物体都得重新训一个独立网络</b>，无法规模化泛化。</li>
+<li><b>前馈神经绑骨与蒙皮（如 RigNet 2020、M-I-A 2025、Anymate 2025、Puppeteer 2025）：</b>可前馈预测骨架与权重，但严重依赖昂贵的专家人工标注数据集，常带人形/动物类别先验，且缺乏弹性力学约束。</li>
+</ul>
+<p>因此，本文的核心问题非常明确：<b>能否仅从静态 3D 几何出发，不借助任何人工蒙皮标注或离线仿真轨迹，训练一个跨形状、跨离散化前馈泛化的神经蒙皮场自编码器？</b></p>
+
+<h2 id="s2">2 相关工作</h2>
+<p><b>神经子空间物理动画：</b>分为数据驱动（如 CROM、LICROM、Neural Stress Fields，依赖仿真器预生成轨迹，难泛化到未见运动模式）与无数据物理启发（Data-free，如 Sharp 等 2023、Neural Modes 2024、Simplicits 2024、Shape Space Spectra 2025）。其中 <b>Simplicits</b>（Modi 等，SIGGRAPH 2024）是最直接的前驱：它把线性混合蒙皮（LBS）权重写成神经场，用线性弹性过渡到 Neo-Hookean 的期望势能 + 正交损失做自监督学习，但仍局限于单物体逐个训练。PhysSkin 本质上是<b>用 Michelangelo 3D 形状编码器 + 交叉注意力解码器将 Simplicits 泛化为跨形状单模型</b>（仓库 <code>THIRD_PARTY_NOTICES.md</code> 亦直接致谢 NVIDIA Kaolin Simplicits）。</p>
+<p><b>神经绑骨与蒙皮：</b>近期基于 3D Shape VAE（3DShape2VecSet / Michelangelo）的前馈绑骨工作（Anymate、UniRig、RigAnything、Puppeteer、Make-It-Animatable）实现了多类别泛化，但全部属于监督学习，受限于人工绑骨数据规模与非物理几何插值。</p>
+
+<h2 id="s3">3 方法：蒙皮子空间、神经自编码器与 PISSL</h2>
+
+<h3>3.1 理论：基于蒙皮的实时物理动画</h3>
+<p>标准全空间隐式时间积分通过最小化惯性项与超弹性势能之和推进系统状态（式 1），但在 \(n\) 个顶点构成的高维空间 \(\mathbf{s} \in \mathbb{R}^{3n}\) 上求解大规模非线性优化难以达到实时。受线性混合蒙皮（LBS）与 FastCody（2023）启发，PhysSkin 用 \(m \ll n\) 个仿射变换手柄 \(\mathbf{Z}_i \in \mathbb{R}^{3\times 4}\) 的加权和来参数化全空间位移场（式 2），再将隐式积分完全压入 \(12m\) 维子空间坐标 \(\mathbf{z} = \operatorname{flat}(\mathbf{Z}) \in \mathbb{R}^{12m}\) 求解（式 3）：</p>
+
+<div class="eq"><div class="eq-cap">式 (1)–(3) · 全空间隐式积分、LBS 子空间映射与约化子空间动力学（原文 p. 3；记号核查见注 1）</div>
+$$\mathbf{s}_{t+1} = \arg\min_{\mathbf{s}} \frac{1}{2h^2}\|\mathbf{s} - 2\mathbf{s}_t + \mathbf{s}_{t-1}\|_M^2 + E_{\text{pot}}(\mathbf{s}) \tag{1}$$
+$$\phi(\mathbf{X}, \mathbf{z}) = \mathbf{X} + \sum_{i=1}^{m} W_i(\mathbf{X})\,\mathbf{Z}_i \begin{bmatrix}\mathbf{X} \\ 1\end{bmatrix} \tag{2}$$
+$$\mathbf{z}_{t+1} = \arg\min_{\mathbf{z}} \frac{1}{2h^2}\|\mathbf{z} - 2\mathbf{z}_t + \mathbf{z}_{t-1}\|_M^2 + E_{\text{pot}}(\phi(\mathbf{X}, \mathbf{z})) \tag{3}$$
+</div>
+
+<div class="note" id="n1"><span class="lab">读者注 1 · 式 (2) 映射记号与式 (3) 质量矩阵维度错写</span>
+核对原文第 3 页右栏：(1) 式 (2) 下文写作 \(W_i(\mathbf{X}) \in \mathbb{R}^3 \to \mathbb{R}\)（把函数类型误写成元素归属，规范应为 \(W_i : \mathbb{R}^3 \to \mathbb{R}\)，且 \(\mathbf{Z}_i\) 为静息相对仿射增量，对应代码 <code>physskin/skinning.py</code> L24 “rest-relative affine transforms”）；(2) 式 (3) 下文称 “where \(h\), \(\|\cdot\|_M\), and \(E_{\text{pot}}\) are the same as defined in Eq. (1)”——但式 (1) 中的 \(M \in \mathbb{R}^{3n\times 3n}\) 是全空间质量阵，无法直接度量 \(12m\) 维子空间向量 \(\mathbf{z}\)！严格写应为拉回后的<b>约化质量矩阵</b> \(\tilde{\mathbf{M}} = \mathbf{B}^\top \mathbf{M} \mathbf{B} \in \mathbb{R}^{12m\times 12m}\)（其中 \(\mathbf{B} = \partial\phi/\partial\mathbf{z}\) 为蒙皮雅可比矩阵）。另注：式 (2) 未强制 \(\sum_i W_i(\mathbf{X}) = 1\) 与非负性，因此刚体平动/旋转能力实际依赖代码里隐藏拼接的第 17 个全 1 常数刚体通道（见<a href="#n2">注 2</a>）。
+</div>
+
+<h3>3.2 神经蒙皮场自编码器（图 2）</h3>
+<p>为实现跨形状前馈泛化，PhysSkin 设计了编码器-解码器结构 \(\Phi_\theta(\mathbf{X})\)（图 2）：</p>
+<ol>
+<li><b>冻结 3D 形状编码器（式 4）：</b>采用在 ShapeNet SDF 重建上预训练并冻结的 <b>Michelangelo</b> 点云 Transformer 编码器（1 层交叉注意力 + 8 层自注意力），输入表面点云及法向 \(\mathbf{P} \in \mathbb{R}^{N\times 6}\)，输出压缩形状潜向量集 \(\mathbf{F}_s \in \mathbb{R}^{M\times d}\)（\(M=256, d=768\)）。</li>
+<li><b>手柄潜向量与逐点特征解码（式 5–7）：</b>用可学习手柄查询 \(\mathbf{Q}_h \in \mathbb{R}^{m\times d}\) 对 \(\operatorname{SelfAttn}(\mathbf{F}_s)\) 做交叉注意力得到手柄潜向量 \(\mathbf{F}_h\)，再让任意 3D 查询点位置编码 \(\gamma(\mathbf{X})\) 对 \(\mathbf{F}_h\) 做交叉注意力得到逐点特征 \(\mathbf{F}_p\)，拼接 \(\mathbf{F}_p \oplus \gamma(\mathbf{X})\) 后经 ELU 激活的 ResNet 风格 MLP 输出有符号蒙皮权重向量 \(\mathbf{W}(\mathbf{X}) \in \mathbb{R}^m\)。论文称末层施加了 <b>ONI</b>（牛顿迭代正交化层，Huang 等 2020）促进模式正交（实测代码核查见<a href="#n2">注 2</a>）。</li>
+<li><b>体积积分点采样（Cubature Points Sampling）：</b>区别于只采表面点的常见 3D Shape VAE，弹性势能需要感知内部体积结构。作者先将原始网格水密化（Manifold / ManifoldPlus），在体素网格上用 6 方向射线追踪筛选内部点，并在表面采用 <b>Sharp Edge Sampling（SES，Dora 2025）</b> 捕捉几何棱角，合并组成体积+表面候选积分点集 \(\mathcal{S}\)。</li>
+</ol>
+
+<div class="eq"><div class="eq-cap">式 (4)–(7) · Michelangelo 形状编码与神经蒙皮场解码（原文 p. 3–4；与实测源码差异见注 2）</div>
+$$\mathbf{F}_s = \operatorname{SelfAttn}^{(1:L)}\!\big(\operatorname{CrossAttn}(\mathbf{Q}_s, \gamma(\mathbf{P}))\big) \tag{4}$$
+$$\mathbf{F}_h = \operatorname{CrossAttn}\!\big(\mathbf{Q}_h, \operatorname{SelfAttn}(\mathbf{F}_s)\big) \tag{5}$$
+$$\mathbf{F}_p = \operatorname{CrossAttn}\!\big(\gamma(\mathbf{X}), \mathbf{F}_h\big) \tag{6}$$
+$$\mathbf{W}(\mathbf{X}) = \operatorname{MLP}\!\big(\mathbf{F}_p \oplus \gamma(\mathbf{X})\big) \tag{7}$$
+</div>
+
+<figure class="pfig">
+<img src="physskin/fig2.webp" alt="图 2：PhysSkin 神经蒙皮场自编码器、PISSL 自监督训练与子空间实时动画框架">
+<figcaption><b>图 2。</b>PhysSkin 总框架：上方为冻结 Michelangelo 编码器 + 双交叉注意力蒙皮解码器；右下为物理与正交自监督损失（注意第一把全红椅子正是论文正文未明写、但代码硬编码的常数刚体通道）；左下为隐式时间积分与 LBS 实时动画。原图作者：Yuanhang Lei 等（arXiv:2603.23194v2），CC BY 4.0，只做了裁切。<a href="https://arxiv.org/pdf/2603.23194#page=4">看原图 ↗</a></figcaption>
+</figure>
+
+<div class="note" id="n2"><span class="lab">读者注 2 · 论文图 2 vs 实测源码 <code>physskin/model.py</code> 四处核心架构出入</span>
+逐行核读 <code>zju3dv/PhysSkin</code>（commit <code>243fb6a</code>）的 <code>physskin/model.py</code>（L105–230）与 <code>scripts/train_physskin.sh</code>，发现实际发布的 <code>PhysSkinPointShapeHandleModel</code> 与论文 §3.2 / 图 2 有四处实质性差异：<br>
+(1) <b>全仓库无 ONI 层：</b><code>model.py</code> L174 末层仅为一个零初始化的普通 <code>ResnetBlockFC(512, 16)</code>，全仓检索零处 ONI（Orthogonalization by Newton's Iteration）代码；<br>
+(2) <b>多出一级未画进图 2 的 <code>point_shape_cross_attn</code>：</b><code>model.py</code> L156–161 与 L200–205 先用 <code>point_embedding</code> 对全部 256 个形状潜向量 <code>shape_context</code> 做一次点-形状交叉注意力（3.55M 参，占全网 18.7%），再将结果送入点-手柄交叉注意力 <code>point_handle_cross_attn</code>；<br>
+(3) <b>手柄查询数 ≠ 手柄输出数：</b><code>train_physskin.sh</code> L13–14 设输出手柄 <code>HANDLES_NUM=16</code>，而可学习查询 <code>NUM_HANDLE_TOKENS=32</code>（论文式 5 写为同一 \(m\)）；<br>
+(4) <b>隐藏第 17 个固定刚体通道：</b><code>model.py</code> L108–110 与 L223–228 在 16 个学习通道末尾硬拼接一个归一化的全 1 常数通道（总计 <code>16 + 1 = 17</code> 通道），且 <code>losses.py</code> L132 <code>include_rigid=False</code> 不对其施加正交约束——这正是图 2 右下角那把通体纯红椅子的真实来历！
+</div>
+
+<div class="note" id="n3"><span class="lab">读者注 3 · <code>forward()</code> 写死在线列 \(\ell_2\) 归一化：单点权重幅值依赖查询点数 \(N\)</span>
+核查 <code>physskin/model.py</code> L221 与 <code>physskin/checkpoint.py</code> L48–60：在线列 \(\ell_2\) 归一化并非只用于计算训练损失，而是直接写死在模型前向推理中（沿点维度除以 \(\sqrt{\sum_{p=1}^N W_i(\mathbf{X}_p)^2} + 10^{-8}\)）。这导致一个容易被忽略的几何后果：<b>同一个 3D 坐标点 \(\mathbf{X}\) 的输出权重值并非逐点独立的连续场取值，而是取决于同一批一起推理的采样点集规模 \(N\)</b>——当网格从 1,000 点加密到 100,000 点（100×）时，每个点的蒙皮权重幅值都会整体缩小 10×（按 \(1/\sqrt{N}\) 缩放）！因此在分块推理时 <code>checkpoint.py</code> L50–55 必须先拼接全部原始输出再做全局归一化，而在实际子空间仿真中若改变查询点数，手柄坐标 \(\mathbf{z}\) 的物理尺度也会随之联动变化。
+</div>
+
+<section class="viz" id="w-arch">
+<div class="viz-head">
+<p class="cap">交互图 1 · PhysSkin 架构对照：实测代码（18.996M 参数）vs 论文图 2 描述</p>
+<p class="subcap" id="w-arch-sub"></p>
+</div>
+<div class="ctl">
+<span>口径切换：</span>
+<div class="seg" id="w-arch-seg" role="group" aria-label="代码与论文架构切换">
+<button type="button" data-v="code" aria-pressed="true">实测代码架构（243fb6a · 18.996M）</button>
+<button type="button" data-v="paper" aria-pressed="false">论文图 2 描述（含 ONI / L_smooth）</button>
+</div>
+</div>
+<div class="viz-stage">
+<svg id="w-arch-svg" viewBox="0 0 820 226" role="img" aria-label="PhysSkin 神经网络架构与代码差异拆解图"></svg>
+</div>
+<div class="arch-detail" id="w-arch-detail"></div>
+<p class="readout" id="w-arch-out"></p>
+</section>
+
+<h3>3.3 物理启发自监督学习（PISSL）与图 3</h3>
+<p>为摆脱人工蒙皮标注与离线仿真数据，PISSL 在静态几何的体积积分点集 \(\mathcal{S}\) 上构造三项自监督目标（式 8–11）：</p>
+<ul>
+<li><b>物理低势能约束（式 8）：</b>从零均值高斯分布 \(\mathcal{N}(0, \mu^2 \mathbf{I})\)（\(\mu=0.2\)）随机采样手柄子空间坐标 \(\mathbf{z}\)，最小化经 LBS 形变后的期望超弹性势能。与 Simplicits 一致，训练期将势能模型从<b>线性弹性</b>随 epoch 线性插值过渡到非线性 <b>Neo-Hookean</b> 模型以稳住早期训练（实测采用中心有限差分 <code>finite_diff_jac</code> 计算形变梯度 \(\mathbf{F}\)，\(eps=10^{-7}\)）。</li>
+<li><b>空间平滑损失（式 9）：</b>论文写对每个蒙皮权重场的空间梯度平方求期望，惩罚剧烈高频震荡（实测代码未包含该项，见<a href="#n4">注 4</a>）。</li>
+<li><b>在线列归一化正交约束（式 10）：</b>区别于 Simplicits 同时强迫每列模长等于 1（难收敛且梯度发散），PhysSkin 在前向时先对蒙皮模式矩阵每列做在线 \(\ell_2\) 归一化，再惩罚不同手柄列之间的内积平方，使不同手柄各自掌管几何上解耦的独立变形模式。</li>
+<li><b>ConFIG 冲突感知梯度修正：</b>因为低势能、平滑与正交三项目标在幅值与方向上激烈冲突（如势能希望所有点同步刚体运动，正交则要求模式互异），直接加权求和（式 11）极易坍缩；作者引入 <b>ConFIG</b>（Liu 等，ICLR 2025）对多目标梯度做无冲突投影更新。图 3 展示了椅子多个手柄的权重场如何从杂乱噪声逐步演化为清晰平滑的局部部件模式。</li>
+</ul>
+
+<div class="eq"><div class="eq-cap">式 (8)–(11) · 弹性势能、空间平滑、正交约束与联合目标（原文 p. 5；代码实测核查见注 4）</div>
+$$\mathcal{L}_{\text{pot}}(\theta) = \mathbb{E}_{\mathbf{z}\sim\mathcal{N}}\!\big[E_{\text{pot}}^{\theta}(\phi(\mathbf{X}, \mathbf{z}))\big] \tag{8}$$
+$$\mathcal{L}_{\text{smooth}}(\theta) = \mathbb{E}_{\mathbf{X}\sim\mathcal{S}} \sum_{i=1}^{m} \|\nabla \Phi_\theta^i(\mathbf{X})\|^2 \tag{9}$$
+$$\mathcal{L}_{\text{orth}}(\theta) = \mathbb{E}_{\mathcal{D}\sim\mathcal{S}} \left[\sum_{i=1}^{m}\sum_{\substack{j=1\\ j\ne i}}^{m} \big(\Phi_\theta^i(\mathbf{X}_{\mathcal{D}})^\top \Phi_\theta^j(\mathbf{X}_{\mathcal{D}})\big)^2\right] \tag{10}$$
+$$\mathcal{L}(\theta) = \mathcal{L}_{\text{smooth}}(\theta) + \lambda_{\text{pot}}\mathcal{L}_{\text{pot}}(\theta) + \lambda_{\text{orth}}\mathcal{L}_{\text{orth}}(\theta) \tag{11}$$
+</div>
+
+<figure class="pfig narrow">
+<img src="physskin/fig3.webp" alt="图 3：椅子神经蒙皮场随训练 epoch 的自组织演化">
+<figcaption><b>图 3。</b>神经蒙皮场在 PISSL 训练期间的演化：从初期杂乱无序的全局噪声，逐步收敛为各自锁定椅腿、扶手、靠背等局部物理低能部件的平滑正交模式（每通道按 \(\max|\mathbf{W}_i|\) 缩放到 \([-1, 1]\) 渲染）。原图作者：Yuanhang Lei 等（arXiv:2603.23194v2），CC BY 4.0，只做了裁切。<a href="https://arxiv.org/pdf/2603.23194#page=5">看原图 ↗</a></figcaption>
+</figure>
+
+<div class="note" id="n4"><span class="lab">读者注 4 · 式 (8) 维度笔误，及源码 <code>losses.py</code> 无 \(\mathcal{L}_{\text{smooth}}\) 与硬编码物理常数</span>
+(1) <b>式 (8) 下文笔误：</b>正文写 \(\mathbf{z}\in\mathbb{R}^{12m}\) 采自方差为 \(\mu^2 I_{d\times d}\) 的高斯分布——但 \(d=768\) 是式 (4) 的潜向量维度，此处单位阵维度应为 \(12m\times 12m\)（代码实际为 \(12(m+1)=204\) 维，含第 17 刚体通道）；<br>
+(2) <b>公开源码零 \(\mathcal{L}_{\text{smooth}}\)：</b>核读 <code>physskin/losses.py</code>（L140–193）与 <code>train.py</code>（L105–120），训练循环仅计算 <code>elastic_loss</code>（权重 <code>le_coeff = 0.1</code>）与 <code>orthogonality_loss</code>（权重 <code>lo_coeff = 1e6</code>，对 Gram 矩阵与单位阵求 MSE，含对角线），随后将<b>仅 2 路梯度</b>送入 <code>ConFIG_update(gradients)</code>，完全不存在式 (9) 的显式空间梯度平滑项（弹性势能本身通过中心有限差分形变梯度已隐式压制高频震荡）；<br>
+(3) <b>硬编码统一材料与体积常数：</b><code>train.py</code> L194–197 对所有训练物体统一写死杨氏模量 <code>yms = 5e5</code>、泊松比 <code>prs = 0.45</code>、近似体积 <code>appx_vol = 0.5</code>（密度 <code>rhos = 500</code> 传入后在 <code>loss_elastic</code> L106 直接 <code>del density</code> 未使用），即训练期假设全部归一化物体为同一均质近似不可压缩橡胶材料。
+</div>
+
+<h2 id="s4">4 实验设置、表 1–4 与图 4–12 逐项拆解</h2>
+
+<h3>4.1 实现细节（§4.1 vs 仓库实测）</h3>
+<p>论文 §4.1 给出如下训练配置：Michelangelo 编码器为 1 交叉 + 8 自注意（\(M=256, d=768\)）；每个 3D 物体居中归一化至 \([-1, 1]^3\)；编码器输入采 <b>4,096</b> 表面点；积分点采样先在表面采 <b>100k</b> 点再做 <b>128³</b> 网格射线追踪得内部点；每训练步随机抽 <b>1,000</b> 积分点与 <b>1,024</b> 组随机子空间坐标 \(\mathbf{z}\)；在 4 张 NVIDIA RTX 4090 上训练，前 1% 迭代线性预热至 \(5\times 10^{-4}\)，随后余弦退火至 \(5\times 10^{-5}\)。</p>
+
+<div class="note" id="n5"><span class="lab">读者注 5 · §4.1 文本 vs 仓库脚本六处数值出入，及 <code>train.py</code> 默认 <code>batch_obj=24</code> 维度隐患</span>
+逐项比对 <code>data_process/process_data.sh</code>、<code>data_process/encode_latents.py</code>、<code>scripts/train_physskin.sh</code> 与 <code>train.py</code>，发现多处未在正文披露或与正文不符的参数：<br>
+(1) <b>编码器表面点数：</b>正文写 4,096，<code>process_data.sh</code> L80 实采 <b>8,192</b> 点且 <code>encode_latents.py</code> L84–92 未下采样；<br>
+(2) <b>表面/内部积分点：</b>正文写 100k 表面点 + 128³ 网格，<code>process_data.sh</code> L19 &amp; L63 默认为 <b>200k</b> 表面点 + <b>64³</b> 网格（<code>FILL_RESOLUTION=64</code>，比 128³ 少 8× 体素；仅独立调用 <code>fill_raytracing.py</code> 时默认 128）；<br>
+(3) <b>数据集规模与权重精确吻合：</b>论文未报 RigNet 样本数，仓库 <code>data/splits/*.txt</code> 显示共 <b>2,702</b> 个角色（<b>2,163 训练 / 269 验证 / 270 测试</b>）；以 <code>train_physskin.sh</code> 参数（<code>NUM_SELF_ATTN=1, HANDLES_NUM=16, NUM_HANDLE_TOKENS=32, layers=2, width=512</code>）精确解析求得模型总参为 <b>18,996,000</b>（FP32 占 <b>75.984 MB</b>），与仓库 Git LFS 权重 <code>checkpoints/physskin_rignet_epoch150.pt</code>（<b>76,014,479 字节</b>，差 30 KB 为 ZIP/pickle 头）逐字节吻合（训练脚本设 300 epoch，发布权重为第 150 epoch）；<br>
+(4) <b><code>train.py</code> 默认参数潜在崩溃：</b><code>train.py</code> L180–185 默认 <code>--batch_obj 24</code>、<code>--batch_transform 32</code>、<code>--num_self_attn 8</code>（43.81M 参）。然而 <code>train.py</code> L83 存入整批 <code>latents (24, 256, 768)</code> 后，<code>losses.py</code> L177–179 却按单物体传 2D <code>points (1000, 3)</code>，导致 <code>model.py</code> L200 <code>MultiheadAttention</code> 中 Q 批大小 1 与 KV 批大小 24 失配；只有按 <code>train_physskin.sh</code> L24 强制设 <code>--batch_obj 1 --batch_transform 1024</code> 才能正常运行。
+</div>
+
+<h3>4.2 学习蒙皮场的定量与定性评测（式 12–14，表 1–2，图 4–8）</h3>
+<p>由于 PhysSkin 属于无标注自监督方法、不以人工绑骨权重作真值，论文从矩阵分析与谱图论引入三项评估蒙皮权重矩阵 \(W \in \mathbb{R}^{N\times K}\)（先统一按列做 \(\ell_2\) 归一化得 \(\hat{W}\)）的定量指标——<b>正交性 \(\Omega_{\text{orth}}\)</b>、<b>对数条件数 \(\kappa_{\log}\)</b> 与<b>谱熵 \(H_{\text{spec}}\)</b>：</p>
+
+<div class="eq"><div class="eq-cap">式 (12)–(14) · Gram 矩阵三大定量评测指标（原文 p. 6；范数核查与方法论审视见注 6、注 7）</div>
+$$\Omega_{\text{orth}} = \frac{1}{K(K-1)}\|\hat{W}^\top \hat{W} - I\|_2^2 \quad\text{（实为 Frobenius 范数平方 }\|\cdot\|_F^2\text{，见注 6）} \tag{12}$$
+$$\kappa_{\log} = \log_2\!\left(1 + \frac{\lambda_{\max}(\hat{W}^\top \hat{W})}{\lambda_{\min}(\hat{W}^\top \hat{W})}\right) \in [1, +\infty) \tag{13}$$
+$$H_{\text{spec}} = -\frac{1}{\log K}\sum_{i=1}^{K} p_i \log p_i, \qquad p_i = \frac{\lambda_i}{\sum_j \lambda_j} \in [0, 1] \tag{14}$$
+</div>
+
+<div class="note" id="n6"><span class="lab">读者注 6 · 式 (12) 谱范数记号笔误的严格数学证毕</span>
+式 (12) 印作 \(\|\hat{W}^\top \hat{W} - I\|_2^2\)（矩阵谱范数 / 最大奇异值平方），但原文下文又宣称因每列 \(\ell_2\) 归一化故 \(\Omega_{\text{orth}} \in [0, 1]\)，且表 4 中 <code>w/o L_orth</code> 一行报告 \(\Omega_{\text{orth}} \times 10^{-2} = \mathbf{100.0}\)（即 \(\Omega_{\text{orth}} = 1.0000\)）。简单验证即证毕：当全部 \(K\) 列坍缩为同一单位向量（秩-1 全 1 矩阵 \(J\)）时，\(J - I\) 的非对角元素全为 1，其 <b>Frobenius 范数平方</b>除以 \(K(K-1)\) 恰好等于 \(\frac{K(K-1)\cdot 1^2}{K(K-1)} = \mathbf{1.0000}\)；而<b>谱范数平方</b>除以 \(K(K-1)\) 是 \(\frac{(K-1)^2}{K(K-1)} = \frac{K-1}{K}\)，对 \(K=16\) 仅等于 \(0.9375 \neq 1.0\)！故式 (12) 实际代码与计算均使用的是 Frobenius 范数平方 \(\|\cdot\|_F^2\)（与式 10 一致）。
+</div>
+
+<p>论文在 <b>RigNet</b>（表 1，对比 4 个监督前馈方法，经微调后评测未见测试角色）与 <b>ShapeNet</b>（表 2，跨全类别训练，额外加入需逐物体单训的 <b>Simplicits</b>）上报告了定量结果：</p>
+
+<div class="tablewrap"><table class="t-t1">
+<thead>
+<tr><th>评测集与方法</th><th>训练范式 / 权重约束</th><th class="num">\(\Omega_{\text{orth}}\times 10^{-2}\) ↓</th><th class="num">\(\kappa_{\log}\) ↓</th><th class="num">\(H_{\text{spec}}\) ↑</th></tr>
+</thead>
+<tbody>
+<tr class="grp"><td colspan="5">表 1 · RigNet 未见角色测试集（仓库 split 含 270 个测试角色）</td></tr>
+<tr><td>RigNet [52]</td><td>监督绑骨（非负单位分解）</td><td class="num">0.5324</td><td class="num">2.7997</td><td class="num">0.9762</td></tr>
+<tr><td>M-I-A [15]</td><td>监督绑骨（非负单位分解）</td><td class="num">1.4098</td><td class="num">27.7357</td><td class="num">0.7224</td></tr>
+<tr><td>Anymate [11]</td><td>监督绑骨（非负单位分解）</td><td class="num">1.5737</td><td class="num">2.6093</td><td class="num">0.9682</td></tr>
+<tr><td>Puppeteer [43]</td><td>监督绑骨（非负单位分解）</td><td class="num">0.5615</td><td class="num">5.5605</td><td class="num">0.9798</td></tr>
+<tr class="hl"><td><b>Ours（PhysSkin）</b></td><td>自监督单模型（有符号 \(\ell_2\) 归一）</td><td class="num"><b>0.0033</b></td><td class="num"><b>1.0453</b></td><td class="num"><b>0.9999</b></td></tr>
+<tr class="grp"><td colspan="5">表 2 · ShapeNet 跨类别未见物体测试集</td></tr>
+<tr><td>RigNet [52]</td><td>监督绑骨（非负单位分解）</td><td class="num">0.5130</td><td class="num">4.5417</td><td class="num">0.9648</td></tr>
+<tr><td>M-I-A [15]</td><td>监督绑骨（非负单位分解）</td><td class="num">1.5736</td><td class="num">27.9573</td><td class="num">0.7006</td></tr>
+<tr><td>Anymate [11]</td><td>监督绑骨（非负单位分解）</td><td class="num">5.3520</td><td class="num">4.9221</td><td class="num">0.8858</td></tr>
+<tr><td>Puppeteer [43]</td><td>监督绑骨（非负单位分解）</td><td class="num">1.9528</td><td class="num">1.4317</td><td class="num">0.9799</td></tr>
+<tr><td>Simplicits [36]</td><td>自监督<b>逐物体单训</b>（有符号）</td><td class="num">0.2621</td><td class="num">1.5205</td><td class="num">0.9941</td></tr>
+<tr class="hl"><td><b>Ours（PhysSkin）</b></td><td>自监督<b>单模型前馈</b>（有符号 \(\ell_2\) 归一）</td><td class="num"><b>0.0098</b></td><td class="num"><b>1.0460</b></td><td class="num"><b>0.9997</b></td></tr>
+</tbody>
+</table></div>
+
+<div class="note" id="n7"><span class="lab">读者注 7 · 核心科学审视：三大指标全部同源于单一 Gram 矩阵，存在“自定标准 + 跨口径比较”问题</span>
+这是精读 PhysSkin 最值得警醒的一点：<br>
+(1) <b>三项指标实为同一件事的三种写法：</b>\(\Omega_{\text{orth}}\)、\(\kappa_{\log}\)、\(H_{\text{spec}}\) 全部仅输入同一个 Gram 矩阵 \(G = \hat{W}^\top\hat{W}\)。只要 \(G \to I_K\)（即列正交），就同时等价于 \(\Omega_{\text{orth}} \to 0\)、所有特征值 \(\lambda_i \to 1 \implies \kappa_{\log} \to \log_2(2) = 1.0000\)、谱分布均匀 \(p_i \to 1/K \implies H_{\text{spec}} \to 1.0000\)。而这恰恰是 PhysSkin 训练损失 <code>loss_ortho_neural = MSE(W^T W, I)</code> 直接最小化的目标！<br>
+(2) <b>与四家监督骨骼基线的数学不对称：</b>RigNet、M-I-A、Anymate、Puppeteer 输出的是传统骨骼蒙皮权重，必须满足<b>非负性（\(W_i \ge 0\)）与单位分解（\(\sum_i W_i = 1\)）</b>。只要两根相邻骨骼在关节处平滑过渡（否则网格会撕裂），它们的权重列就必然存在严格为正的内积 \(\hat{w}_i^\top \hat{w}_j &gt; 0\)——在数学上不可能拿到 \(G = I_K\)！反之，PhysSkin 输出无符号限制（ELU，可正可负）的隐式模态基，靠正负抵消可轻松把 \(G\) 压到 \(I_K\)（\(\kappa_{\log}=1.0453\) 对应真实条件数仅 \(2^{1.0453}-1 = \mathbf{1.064}\)）。<br>
+(3) <b>真正的公平对手只有表 2 的 Simplicits：</b>Simplicits 同样是有符号物理子空间，PhysSkin 在单模型前馈下不仅免去了逐物体重训，还在 ShapeNet 上将 \(\Omega_{\text{orth}}\) 从 0.2621 压至 0.0098（26.7×）、\(\kappa_{\log}\) 从 1.5205 压至 1.0460——这一项对比才真正硬核可信！下方交互图 <code>#w-metric</code> 可现场验证“无物理随机正交噪声拿全满分”的悖论。
+</div>
+
+<section class="viz" id="w-metric">
+<div class="viz-head">
+<p class="cap">交互图 2 · Gram 矩阵三大指标（\(\Omega_{\text{orth}}, \kappa_{\log}, H_{\text{spec}}\)）同源模拟器</p>
+<p class="subcap">切换四类典型蒙皮权重分布或拖动重叠系数 ρ，直观验证为什么三项指标无法测出“是否符合物理”</p>
+</div>
+<div class="ctl">
+<span>权重类型预设：</span>
+<div class="seg" id="w-metric-seg" role="group" aria-label="Gram 矩阵分布预设">
+<button type="button" data-v="lbs" aria-pressed="true">非负骨骼 LBS</button>
+<button type="button" data-v="ours" aria-pressed="false">PhysSkin 近正交</button>
+<button type="button" data-v="noise" aria-pressed="false">无物理正交噪声（满分！）</button>
+<button type="button" data-v="colap" aria-pressed="false">模式坍缩 (w/o L_orth)</button>
+</div>
+</div>
+<div class="ctl">
+<label>非对角重叠系数 ρ<input type="range" id="w-metric-rho" min="0" max="0.995" step="0.005" value="0.28"><code id="w-metric-rho-v">0.280</code></label>
+</div>
+<div class="viz-stage">
+<svg id="w-metric-svg" viewBox="0 0 820 296" role="img" aria-label="Gram 矩阵热图、特征值谱与三大指标联动图"></svg>
+</div>
+<p class="readout" id="w-metric-out"></p>
+</section>
+
+<div class="fig-grid">
+<figure class="pfig">
+<img src="physskin/fig4.webp" alt="图 4：RigNet 测试集定性对比（Ours vs RigNet / M-I-A / Anymate / Puppeteer）">
+<figcaption><b>图 4。</b>RigNet 角色混合蒙皮场定性对比：PhysSkin 分区清晰平滑，M-I-A 在非人形角色上明显塌缩（对应表 1 \(\kappa_{\log}=27.7\)）。原图作者：Yuanhang Lei 等，CC BY 4.0，只做了裁切。<a href="https://arxiv.org/pdf/2603.23194#page=6">看原图 ↗</a></figcaption>
+</figure>
+<figure class="pfig">
+<img src="physskin/fig5.webp" alt="图 5：单个统一 PhysSkin 模型在 25 个 RigNet 未见测试角色上的泛化效果">
+<figcaption><b>图 5。</b>单模型在 RigNet 25 个未见异形角色（人形、四足、鸟类、恐龙）上的零样本泛化蒙皮场。原图作者：Yuanhang Lei 等，CC BY 4.0，只做了裁切。<a href="https://arxiv.org/pdf/2603.23194#page=7">看原图 ↗</a></figcaption>
+</figure>
+</div>
+
+<figure class="pfig narrow">
+<img src="physskin/fig6.webp" alt="图 6：ShapeNet 跨类别定性对比（Ours vs Simplicits / Anymate / Puppeteer）">
+<figcaption><b>图 6。</b>ShapeNet 22 类日常物体定性对比（左半透明体积点云 / 右表面）：Simplicits 在部分细长结构出现色块混沌，Puppeteer 在方凳上直接失败（⊘），PhysSkin 单模型保持干净对称的部件划分。原图作者：Yuanhang Lei 等，CC BY 4.0，只做了裁切。<a href="https://arxiv.org/pdf/2603.23194#page=7">看原图 ↗</a></figcaption>
+</figure>
+
+<div class="fig-grid">
+<figure class="pfig">
+<img src="physskin/fig7.webp" alt="图 7：ShapeNet 包、椅子、飞机、摩托车四类未见物体蒙皮结果">
+<figcaption><b>图 7。</b>ShapeNet 四类未见物体（Bag / Chair / Airplane / Motorbike）的跨形态一致性蒙皮。原图作者：Yuanhang Lei 等，CC BY 4.0，只做了裁切。<a href="https://arxiv.org/pdf/2603.23194#page=7">看原图 ↗</a></figcaption>
+</figure>
+<figure class="pfig">
+<img src="physskin/fig8.webp" alt="图 8：Mani-GS 乐高推土机可变形形状族的单模型连续蒙皮推理">
+<figcaption><b>图 8。</b>Mani-GS 乐高推土机变形族：PhysSkin 单模型对 8 个连续变形构型直接前馈给出空间一致的蒙皮场（铲斗/履带/底座语义对应稳定），免去 Simplicits 逐帧重训。原图作者：Yuanhang Lei 等，CC BY 4.0，只做了裁切。<a href="https://arxiv.org/pdf/2603.23194#page=7">看原图 ↗</a></figcaption>
+</figure>
+</div>
+
+<h3>4.3 物理动画应用与步时效率（图 9–11，表 3）</h3>
+<p>将预测得到的蒙皮权重接入 §3.1 隐式子空间求解器后，论文展示了 ShapeNet 网格（图 9）、RigNet 角色（图 10）与 ShapeSplat 静态 3D Gaussian Splatting 模型（图 11）上的实时物理弹性动画，并与 GPU 全空间隐式 FEM（LICROM 实现 [7]）及显式 MPM（Neural Stress Fields 实现 [56]）对比单时间步耗时（表 3）：</p>
+
+<div class="tablewrap"><table class="t-t3">
+<thead>
+<tr><th>3D 物体</th><th class="num">顶点数</th><th class="num">FEM [7] 步时 (ms)</th><th class="num">MPM [56] 步时 (ms)</th><th class="num">Ours 步时 (ms)</th><th class="num">相对 FEM 加速</th><th class="num">相对 MPM 加速</th><th class="num">折算帧率</th></tr>
+</thead>
+<tbody>
+<tr><td>Airplane</td><td class="num">10K</td><td class="num">79.83</td><td class="num">141.83</td><td class="num"><b>12.26</b></td><td class="num">6.51×</td><td class="num">11.57×</td><td class="num">81.6 FPS</td></tr>
+<tr><td>Chair</td><td class="num">52K</td><td class="num">1772.70</td><td class="num">178.46</td><td class="num"><b>12.48</b></td><td class="num">142.04×</td><td class="num">14.30×</td><td class="num">80.1 FPS</td></tr>
+<tr><td>Camera</td><td class="num">80K</td><td class="num">2121.02</td><td class="num">203.38</td><td class="num"><b>12.52</b></td><td class="num">169.41×</td><td class="num">16.24×</td><td class="num">79.9 FPS</td></tr>
+<tr><td>Bag</td><td class="num">121K</td><td class="num">3012.47</td><td class="num">233.79</td><td class="num"><b>13.39</b></td><td class="num">224.98×</td><td class="num">17.46×</td><td class="num">74.7 FPS</td></tr>
+<tr class="hl"><td>Pillow</td><td class="num">127K</td><td class="num">3170.93</td><td class="num">251.81</td><td class="num"><b>13.74</b></td><td class="num"><b>230.78×</b></td><td class="num"><b>18.33×</b></td><td class="num">72.8 FPS</td></tr>
+</tbody>
+</table></div>
+
+<div class="note" id="n8"><span class="lab">读者注 8 · 表 3 速度优势显著，但全文缺失相对 FEM/MPM 的定量物理精度误差与关键实验条件</span>
+表 3 清楚展现了子空间方法的核心红利：当顶点从 10K 增至 127K（12.7×）时，全空间隐式 FEM 步时暴涨 39.7×（79.8 → 3,170.9 ms），而 PhysSkin 仅微涨 12.1%（12.26 → 13.74 ms），实现最高 <b>230.8×</b> 加速。但必须指出四项重要缺失：(1) <b>全篇 11 页没有任何一项定量物理仿真精度指标</b>（未对比 PhysSkin 与全空间 FEM/MPM 在相同外力下的顶点位移 L2 误差、势能曲线误差或低阶固有频率误差）；(2) 表 3 未说明测试所用 GPU 型号、时间步长 \(h\)、牛顿迭代次数及 MPM 子步数；(3) 未报告从静态网格到蒙皮场的一次性前馈推理准备耗时（含水密化 + 射线追踪 + Michelangelo 编码 + 解码）；(4) 图 9–11 全部为单物体受重力/风力/拖拽的自由形变，未展示多体接触、布料自碰撞或高刚度大压缩场景。
+</div>
+
+<div class="fig-grid">
+<figure class="pfig">
+<img src="physskin/fig9.webp" alt="图 9：ShapeNet 网格物体的静息态与实时物理形变对比">
+<figcaption><b>图 9。</b>ShapeNet 网格物体（钢琴、枕头、盆栽、圆桌、飞机、易拉罐、椅子）静息态与实时物理形变对比。原图作者：Yuanhang Lei 等，CC BY 4.0，只做了裁切。<a href="https://arxiv.org/pdf/2603.23194#page=8">看原图 ↗</a></figcaption>
+</figure>
+<figure class="pfig">
+<img src="physskin/fig10.webp" alt="图 10：RigNet 角色的实时物理形变帧序列">
+<figcaption><b>图 10。</b>RigNet 角色（人形、狐狸、小鸡）在单模型前馈蒙皮场上的物理变形帧序列。原图作者：Yuanhang Lei 等，CC BY 4.0，只做了裁切。<a href="https://arxiv.org/pdf/2603.23194#page=8">看原图 ↗</a></figcaption>
+</figure>
+</div>
+
+<figure class="pfig narrow">
+<img src="physskin/fig11.webp" alt="图 11：ShapeSplat 静态 3DGS 模型的直接物理动画驱动">
+<figcaption><b>图 11。</b>跨离散化泛化：将前馈神经蒙皮场直接查询到静态 3D Gaussian Splatting 资产（植物、雪碧罐、吊灯、背包、花篮）中心坐标，实现无需网格化的实时弹性动画。原图作者：Yuanhang Lei 等，CC BY 4.0，只做了裁切。<a href="https://arxiv.org/pdf/2603.23194#page=8">看原图 ↗</a></figcaption>
+</figure>
+
+<h3>4.4 消融实验（表 4，图 12）</h3>
+<p>表 4 在 RigNet 测试集上逐项移除核心模块以验证设计必要性，图 12 另以定性方式对比去掉弹性势能损失 \(\mathcal{L}_{\text{pot}}\) 的后果：</p>
+
+<div class="tablewrap"><table class="t-t4">
+<thead>
+<tr><th>消融配置（RigNet 测试集）</th><th class="num">\(\Omega_{\text{orth}}\times 10^{-2}\) ↓</th><th class="num">\(\kappa_{\log}\) ↓</th><th class="num">\(H_{\text{spec}}\) ↑</th><th>实测代码 <code>243fb6a</code> 状态</th></tr>
+</thead>
+<tbody>
+<tr><td>w/o Skinning Normalization</td><td class="num">6.5533</td><td class="num">8.5492</td><td class="num">0.8113</td><td>已实现（<code>model.py</code> L221）</td></tr>
+<tr><td>w/o ONI Layer</td><td class="num">0.0081</td><td class="num">1.0844</td><td class="num">0.9997</td><td><b>仓库中无此层</b></td></tr>
+<tr><td>w/o ConFIG Optimization</td><td class="num">8.9247</td><td class="num">11.8595</td><td class="num">0.7594</td><td>已实现（<code>train.py</code> L118）</td></tr>
+<tr><td>w/o \(\mathcal{L}_{\text{orth}}\)</td><td class="num">100.0</td><td class="num">29.18</td><td class="num">NaN</td><td>已实现（<code>losses.py</code> L129）</td></tr>
+<tr><td>w/o \(\mathcal{L}_{\text{smooth}}\)</td><td class="num">0.0050</td><td class="num">1.0567</td><td class="num">0.9998</td><td><b>仓库中无此损失</b></td></tr>
+<tr class="hl"><td><b>Full Model</b></td><td class="num"><b>0.0033</b></td><td class="num"><b>1.0453</b></td><td class="num"><b>0.9999</b></td><td>注：缺 <code>w/o L_pot</code> 行（见图 12）</td></tr>
+</tbody>
+</table></div>
+
+<figure class="pfig narrow">
+<img src="physskin/fig12.webp" alt="图 12：去掉弹性势能 L_pot 后退化为高频条纹 vs 加入 L_pot 后涌现干净部件分区">
+<figcaption><b>图 12。</b>上行：去掉 \(\mathcal{L}_{\text{pot}}\) 后蒙皮场完全退化为无物理意义的高频傅里叶条纹；下行：加入 \(\mathcal{L}_{\text{pot}}\) 后自组织出平滑、对齐几何部件的变形分区。原图作者：Yuanhang Lei 等（arXiv:2603.23194v2），CC BY 4.0，只做了裁切。<a href="https://arxiv.org/pdf/2603.23194#page=8">看原图 ↗</a></figcaption>
+</figure>
+
+<div class="note" id="n9"><span class="lab">读者注 9 · 表 4 的两档断层与缺席的 <code>w/o L_pot</code> 行，完美印证了全部核查结论</span>
+把表 4、图 12 和公开源码放在一起读，所有线索严丝合缝地扣成闭环：<br>
+(1) <b>真正起决定作用的是三根支柱：</b>去掉 <code>L_orth</code>、<code>ConFIG</code> 或 <code>Skinning Normalization</code> 都会引发灾难性退化——其中 <code>w/o L_orth</code> 直接触发秩-1 坍缩（\(\Omega_{\text{orth}} = 1.000\)，\(\kappa_{\log} = 29.18 \implies \lambda_{\max}/\lambda_{\min} \approx 6.08\times 10^8\) 触及 FP32 精度极限，数值微小负特征值使 \(\log(p_i)\) 炸出 <code>NaN</code>）；<br>
+(2) <b><code>w/o ONI</code> 与 <code>w/o L_smooth</code> 影响极小：</b>去掉 ONI 或 \(\mathcal{L}_{\text{smooth}}\) 后 \(H_{\text{spec}}\) 仍高达 <code>0.9997 / 0.9998</code>、\(\Omega_{\text{orth}}\) 仍在 <code>0.0081 / 0.0050</code> 量级——这正解释了为什么作者在开源整理 <code>zju3dv/PhysSkin</code> 时干脆把这两个冗余模块从代码里删掉了；<br>
+(3) <b>为什么 <code>w/o L_pot</code> 没放进表 4？</b>看图 12 上行那堆高频傅里叶条纹：因为 <code>PointEmbed</code> 的 \(2^0\pi\dots 2^7\pi\) 傅里叶基天然容易彼此正交，只开 <code>L_orth</code> 不开 <code>L_pot</code> 同样能在表 4 的三大 Gram 指标上轻松拿满分，放进表里反而会当场暴露指标无法区分物理合理性的短板！
+</div>
+
+<section class="viz" id="w-bench">
+<div class="viz-head">
+<p class="cap">交互图 3 · 表 3（单步加速比）· 表 1/2（RigNet/ShapeNet 横评）· 表 4（消融诊断）</p>
+<p class="subcap" id="w-bench-sub"></p>
+</div>
+<div class="ctl">
+<span>视图切换：</span>
+<div class="seg" id="w-bench-seg" role="group" aria-label="实验结果视图切换">
+<button type="button" data-v="t3" aria-pressed="true">表 3 · FEM / MPM 耗时对比</button>
+<button type="button" data-v="t12" aria-pressed="false">表 1 &amp; 2 · 蒙皮横评</button>
+<button type="button" data-v="t4" aria-pressed="false">表 4 · 消融诊断</button>
+</div>
+</div>
+<div class="viz-stage">
+<svg id="w-bench-svg" viewBox="0 0 820 356" role="img" aria-label="PhysSkin 定量实验交互对比图"></svg>
+<div class="viz-tip" id="w-bench-tip" hidden></div>
+</div>
+<p class="readout" id="w-bench-out"></p>
+</section>
+
+<h2 id="s5">5 结论、局限与后续 PhysSkin++ 演进</h2>
+<p>论文第 5 节总结 PhysSkin 用单模型自监督神经蒙皮场实现了跨形状与跨表征（Mesh / 点云 / NeRF / 3DGS）的实时物理动画，并指出当前核心局限：<b>模型缺乏语义先验</b>，对复杂多部件几何的精细局部语义控制能力有限。据仓库 README 披露，作者团队已于 2026-10 发布扩展版 <a href="https://arxiv.org/abs/2610.26067"><b>PhysSkin++</b></a>，进一步补齐交互控制、多体交互与骨骼互补运动（rig-complementary animation），并将 PhysSkin 的运行时仿真器整合进了开源世界模拟器 <a href="https://github.com/zju3dv/PhysStudio"><code>zju3dv/PhysStudio</code></a>。</p>
+
+<h2 id="code">官方仓库 <code>zju3dv/PhysSkin</code>（<code>243fb6a</code>）逐项核查</h2>
+<p>汇总核读 commit <code>243fb6a</code>（2026-11-04）全仓库后的清单与论文差异：</p>
+
+<div class="tablewrap"><table class="t-code">
+<thead><tr><th>核查维度</th><th>论文表述（arXiv:2603.23194v2）</th><th>仓库 <code>243fb6a</code> 实测核实</th></tr></thead>
+<tbody>
+<tr><td><b>许可状态</b></td><td>论文 arXiv 登记 CC BY 4.0</td><td><b>仓库根目录无 LICENSE</b>；<code>THIRD_PARTY_NOTICES.md</code> 注明改自 Kaolin Simplicits（Apache-2.0）、Michelangelo、ConFIG（MIT）</td></tr>
+<tr><td><b>模型总参 &amp; 结构</b></td><td>未报参数量；单级点-手柄交叉 + 末层 ONI</td><td><code>physskin/model.py</code>：<b>18,996,000 参（75.98 MB）</b> = PointEmbed(39.9K) + 1L SelfAttn(3.55M) + 32 查询(24.6K) + LatentCA(5.91M) + <b>PointShapeCA(3.55M)</b> + PointHandleCA(3.55M) + 2×512 ResNet(2.36M) + Head→16(16.7K) + <b>隐藏第 17 刚体通道</b>；<b>无 ONI</b></td></tr>
+<tr><td><b>训练损失与 ConFIG</b></td><td>三项：\(\mathcal{L}_{\text{smooth}} + \lambda_{\text{pot}}\mathcal{L}_{\text{pot}} + \lambda_{\text{orth}}\mathcal{L}_{\text{orth}}\)</td><td><code>physskin/losses.py</code> + <code>train.py</code>：仅 <b>2 项</b>（<code>le_coeff=0.1</code>，<code>lo_coeff=1e6</code>）送入 <code>ConFIG_update</code>；<b>无 \(\mathcal{L}_{\text{smooth}}\)</b>；固定 <code>E=5e5, ν=0.45, V=0.5</code></td></tr>
+<tr><td><b>预处理采样规格</b></td><td>4,096 编码点 / 100k 表面点 / 128³ 内部网格</td><td><code>data_process/process_data.sh</code>：<b>8,192</b> 编码点（未下采样）/ <b>200k</b> 表面点 / <b>64³</b> 内部网格（<code>FILL_RESOLUTION=64</code>）</td></tr>
+<tr><td><b>数据集与权重发布</b></td><td>RigNet + ShapeNet 两套模型</td><td>仅发布 <b>RigNet</b> 划分（2,163 / 269 / 270）与 <code>physskin_rignet_epoch150.pt</code>（76.01 MB）；<b>未发布 ShapeNet 权重与划分</b></td></tr>
+<tr><td><b>实时物理仿真与评测脚本</b></td><td>§3.1 隐式积分、表 1–4 评测、图 9–11 动画</td><td><code>physskin_vis.ipynb</code> 仅支持 K3D <b>手动滑块拖拽 LBS 手柄</b>；<b>无隐式物理仿真器、无表 1–4 评测脚本</b>（仿真器另归 <code>PhysStudio</code>）</td></tr>
+</tbody>
+</table></div>
+
+<div class="note" id="n10"><span class="lab">读者注 10 · 开源完整度与合规边界</span>
+仓库 <code>243fb6a</code> 可完整复现 <b>RigNet 模型的预处理与训练</b>（前提是自备 Michelangelo 源码与预训练编码器权重，并按 <code>train_physskin.sh</code> 运行而非裸跑 <code>train.py</code>），并自带 10 个预处理样例供 K3D 交互查看蒙皮模式与手动 LBS 变形。但读者若想直接复现表 3 的 12 ms 实时物理动画或表 2 的 ShapeNet 跨类别结果，本仓库本身并不包含 ShapeNet 权重、隐式子空间求解器（需另看 <code>PhysStudio</code>）与指标评测脚本；此外因仓库根目录缺少顶层 LICENSE，商业复用前需向作者确认授权。
+</div>
+
+<div class="note" id="n11"><span class="lab">读者注 11 · 横向定位：PhysSkin vs 站内 DAT / B-IPC / PhysTwin</span>
+把 PhysSkin 放进本站的物理仿真版图里看，它的生态位一目了然：<b>DAT</b>（<a href="dat.html">dat.html</a>）与 <b>B-IPC</b>（<a href="b-ipc.html">b-ipc.html</a>）都在攻克全空间复杂多体接触与严格防穿透的硬骨头；<b>PhysTwin</b>（<a href="phystwin.html">phystwin.html</a>）用真实视频反演单物体物理参数以服务 Sim2Real 评测；而 <b>PhysSkin</b> 走的是<b>无标注静态资产秒变可交互弹性体</b>的降阶子空间路线——它把 Simplicits 从“每换一个资产重训几十分钟”推进到“单模型毫秒级前馈泛化”，极适合大批量 3D 生成资产（Mesh / 3DGS）的实时交互与视觉动态化，但尚不能替代需要精确接触力或真实材质辨识的机器人操控仿真器。
+</div>
+
+<h2 id="notes">读者注汇总（12）</h2>
+<ol>
+<li><a href="#n1">注 1</a>：式 (2) 函数记号笔误，及式 (3) 误称子空间质量阵与全空间式 (1) 相同（应为约化质量阵 \(\tilde{\mathbf{M}} = \mathbf{B}^\top \mathbf{M} \mathbf{B}\)）。</li>
+<li><a href="#n2">注 2</a>：论文图 2 vs 源码 <code>model.py</code> 四处架构差异——无 ONI 层、多出一级 <code>point_shape_cross_attn</code>、32 查询 vs 16 手柄、隐藏第 17 固定刚体通道。</li>
+<li><a href="#n3">注 3</a>：<code>forward()</code> 写死沿点维 \(\ell_2\) 归一化，导致单点权重幅值随查询点数按 \(1/\sqrt{N}\) 缩放。</li>
+<li><a href="#n4">注 4</a>：式 (8) 方差维度错写 \(I_{d\times d}\)；源码 <code>losses.py</code> 无 \(\mathcal{L}_{\text{smooth}}\) 仅 2 路 ConFIG 梯度，且硬编码统一弹性参数。</li>
+<li><a href="#n5">注 5</a>：§4.1 vs 仓库脚本六处参数出入、精确总参 18,996,000（75.98 MB）与 LFS 权重吻合，及 <code>train.py</code> 默认 <code>batch_obj=24</code> 维度隐患。</li>
+<li><a href="#n6">注 6</a>：由表 4 <code>w/o L_orth = 100.0</code> 严格证毕式 (12) 应为 Frobenius 范数平方而非谱范数平方。</li>
+<li><a href="#n7">注 7</a>：核心科学审视——三大指标全部同源于单一 Gram 矩阵 \(G\)，与非负单位分解骨骼基线存在数学口径不对称，仅 Simplicits 属严格同口径对照。</li>
+<li><a href="#n8">注 8</a>：表 3 相对 FEM 加速 6.5×–230.8×，但全文零定量物理精度误差评测且未披露测试 GPU、步长与前馈准备耗时。</li>
+<li><a href="#n9">注 9</a>：表 4 消融两档断层（三支柱决定生死，ONI 与 \(\mathcal{L}_{\text{smooth}}\) 边际极小）与缺席 <code>w/o L_pot</code> 行的深层原因（图 12 高频正交条纹）。</li>
+<li><a href="#n10">注 10</a>：仓库 <code>243fb6a</code> 开源完整度（缺 ShapeNet 权重、隐式物理求解器与评测脚本）及无根目录 LICENSE 的合规提醒。</li>
+<li><a href="#n11">注 11</a>：与站内 DAT、B-IPC、PhysTwin 的路线定位对比。</li>
+<li><a href="#n12">注 12</a>：下方可确认 vs 待验证事实总表。</li>
+</ol>
+
+<div class="note" id="n12"><span class="lab">读者注 12 · 可确认 vs 待验证事实总表</span>
+<b>一级来源完全核实：</b>(1) arXiv 2603.23194v2 全文 11 页、CC BY 4.0 许可、式 (1)–(14)、表 1–4 与图 1–12；(2) 表 3 全部 5 组相对 FEM / MPM 加速比与表 4 条件数/秩-1 坍缩算术；(3) 官方仓库 <code>zju3dv/PhysSkin</code> commit <code>243fb6a</code> 全部源码、RigNet 2,702 样本切分、精确 18,996,000 参数与 76.01 MB 权重尺寸吻合、及全部论文-代码差异。<br>
+<b>暂无法独立验证 / 论文未披露项：</b>(1) 表 1 与表 2 的基线微调超参、ShapeNet 具体训练/测试样本数与类别分布、以及各方法在真实物理外力下的位移/势能误差；(2) 表 3 的测试硬件型号、时间步长 \(h\)、牛顿迭代步数与全流程预处理延迟；(3) 论文正文声称的 ONI 层与 \(\mathcal{L}_{\text{smooth}}\) 消融版本未在公开仓库保留历史分支，无法独立复跑表 4；(4) CVPR 2026 补充材料页面脚本访问返回 HTTP 503，本页未纳入补充视频与附表。
+</div>
+
+<h2 id="links">参考链接表</h2>
+<div class="tablewrap"><table class="t-links">
+<thead><tr><th>资源</th><th>链接</th><th>说明与许可</th></tr></thead>
+<tbody>
+<tr><td>论文 arXiv 摘要页</td><td><a href="https://arxiv.org/abs/2603.23194">arxiv.org/abs/2603.23194</a></td><td>arXiv:2603.23194v2（2026-05-18，CVPR 2026 Highlight，CC BY 4.0）</td></tr>
+<tr><td>论文 PDF 全文</td><td><a href="https://arxiv.org/pdf/2603.23194">arxiv.org/pdf/2603.23194</a></td><td>11 页全文含图 1–12 与表 1–4</td></tr>
+<tr><td>官方项目主页</td><td><a href="https://zju3dv.github.io/PhysSkin/">zju3dv.github.io/PhysSkin/</a></td><td>含视频演示与项目概览</td></tr>
+<tr><td>官方 GitHub 仓库</td><td><a href="https://github.com/zju3dv/PhysSkin">github.com/zju3dv/PhysSkin</a></td><td>核读 commit <code>243fb6a</code>（根目录无 LICENSE，见第三方声明）</td></tr>
+<tr><td>核心网络模型文件</td><td><a href="https://github.com/zju3dv/PhysSkin/blob/243fb6a/physskin/model.py">physskin/model.py</a></td><td>18.996M 参数双交叉注意架构 + 隐藏第 17 刚体通道</td></tr>
+<tr><td>物理与正交损失文件</td><td><a href="https://github.com/zju3dv/PhysSkin/blob/243fb6a/physskin/losses.py">physskin/losses.py</a></td><td>线性→Neo-Hookean 有限差分势能 + 列正交 MSE</td></tr>
+<tr><td>训练入口与官方脚本</td><td><a href="https://github.com/zju3dv/PhysSkin/blob/243fb6a/scripts/train_physskin.sh">scripts/train_physskin.sh</a></td><td><code>NUM_SELF_ATTN=1, HANDLES=16, TOKENS=32, BATCH_TRANSFORM=1024</code></td></tr>
+<tr><td>后续扩展 PhysSkin++</td><td><a href="https://arxiv.org/abs/2610.26067">arxiv.org/abs/2610.26067</a></td><td>2026-10 扩展版（交互控制、多体交互与骨骼互补动画）</td></tr>
+</tbody>
+</table></div>
+
+<footer>
+<p>本精读是我通读 arXiv:2603.23194v2 与官方仓库 <code>zju3dv/PhysSkin</code>（<code>243fb6a</code>）后的独立整理，不是论文作者的官方内容。原文作者：Yuanhang Lei、Tao Cheng、Xingxuan Li、Boming Zhao、Siyuan Huang、Ruizhen Hu、Peter Yichen Chen、Hujun Bao、Zhaopeng Cui，论文许可：<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。</p>
+</footer>
+</div>
+
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(','\\)']], displayMath: [['$$','$$']] },
+  options: { skipHtmlTags: ['script','noscript','style','textarea','pre','code'] }
+};
+</script>
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-chtml.js"></script>
+<script src="../assets/site.js"></script>
+<script src="physskin/widgets.js"></script>
+</body>
+</html>
