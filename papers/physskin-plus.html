@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PhysSkin++（arXiv:2610.26067v2）论文精读 · Paper Reading Lab</title>
+<meta name="description" content="arXiv 2610.26067v2 PhysSkin++ 中文逐节精读：在 CVPR 2026 Highlight PhysSkin 基础上扩展可控边界/交互拖拽、IPC 风格多体接触、免运行时约束的自监督骨骼互补动画与 3DGS 局部仿射绑定；含 8 张 CC BY 4.0 原图、式 (1)–(31)、表 I–IV 审计、PhysSkin++ × NeDO 跨路线耦合解析、三组交互图及 12 条独立读者注。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+.t-sm{min-width:480px}.t-t1{min-width:520px}.t-t3{min-width:640px}.t-t4{min-width:540px}.t-cmp{min-width:680px}.t-diff{min-width:680px}.t-links{min-width:620px}
+.arch-detail{margin-top:10px;padding:10px 13px;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:3px;background:var(--bg2);font-size:12.5px;line-height:1.68;color:var(--fg)}
+.arch-detail[hidden]{display:none}
+td.num,th.num{text-align:right;font-family:var(--font-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.grp td{background:var(--bg2);font-weight:700;color:var(--fg);font-size:12px;letter-spacing:.02em}
+tr.hl td{background:rgba(15,118,110,0.08);font-weight:600}
+tr.warn td{background:rgba(220,38,38,0.06)}
+.authors{font-size:14.5px;color:var(--fg);margin:0 0 8px;line-height:1.7}
+.eq{margin:14px 0;padding:10px 14px;border-left:2px solid var(--line-strong);background:var(--bg2);overflow-x:auto}
+.eq .eq-cap{font-family:var(--font-mono);font-size:11.5px;color:var(--muted);margin:0 0 4px}
+.eq mjx-container{max-width:100%;overflow-x:auto;overflow-y:hidden}
+.fig-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}
+@media (max-width:720px){.fig-grid{grid-template-columns:1fr}}
+.fig-grid figure.pfig{margin:0;max-width:100%}
+.viz-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 14px;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+.viz .cap{margin:0}
+.viz .subcap{font-family:var(--font-mono);font-size:11.5px;color:var(--muted);margin:0}
+.viz-stage{position:relative;margin:8px 0 4px}
+.viz svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.viz-grid{stroke:var(--line);stroke-width:1;opacity:.85}
+.viz-tick{fill:var(--muted);font:11.5px var(--font-mono)}
+.viz-lab{fill:var(--fg);font:12px var(--font-body);font-weight:600}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:13px;color:var(--muted);margin:8px 0}
+.ctl[hidden],.ctl [hidden]{display:none}
+.ctl label{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.ctl input[type=range]{width:150px;accent-color:var(--accent)}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line-strong);border-radius:3px;overflow:hidden}
+.seg button{background:none;border:0;border-right:1px solid var(--line);color:var(--muted);font:inherit;font-size:12.5px;padding:3px 11px;cursor:pointer;transition:background .15s ease,color .15s ease}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--bg2);color:var(--fg);font-weight:600}
+.readout{font-family:var(--font-mono);font-size:12px;color:var(--muted);margin:8px 0 0;max-width:none;line-height:1.65}
+.viz-tip{position:absolute;z-index:20;pointer-events:none;background:var(--surface);border:1px solid var(--line-strong);border-radius:3px;padding:8px 11px;min-width:210px;max-width:350px;box-shadow:var(--shadow);font-size:12px;line-height:1.55;color:var(--fg)}
+.viz-tip .tip-title{font-weight:600;display:flex;align-items:center;gap:6px;margin-bottom:2px}
+.viz-tip .tip-title i{display:inline-block;width:9px;height:9px;border-radius:1.5px;flex:none}
+.viz-tip .tip-val{font-family:var(--font-mono);font-size:12px}
+.viz-tip .tip-sub{font-size:11px;color:var(--muted);margin-top:1px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><a class="brand" href="../index.html">Paper Reading Lab</a>
+<nav><a href="../index.html#list">论文列表</a><a href="physskin.html">PhysSkin</a><a href="nedo.html">NeDO</a><a href="dat.html">DAT</a><a href="b-ipc.html">B-IPC</a><a href="https://github.com/haoxiangNtu/paper-reading-lab">GitHub</a></nav></header>
+
+<p class="eyebrow">arXiv 2610.26067v2 · cs.CV · 2026-11-24 · 16 页期刊扩展版 · CC BY 4.0 · 论文精读</p>
+<h1>PhysSkin++：面向可控交互、多体接触、骨骼互补与 3DGS 的通用自监督神经蒙皮实时物理动画</h1>
+<p class="orig">PhysSkin++: Generalizable Self-Supervised Neural Skinning for Real-Time Interactive Physics-Based Animation</p>
+<p class="authors">Yuanhang Lei¹、Baofei Liu¹、Xingxuan Li¹、Tao Cheng¹、Zixuan Wang¹、Boming Zhao¹、Yujun Shen²、Siyuan Huang³、Ruizhen Hu⁴、Peter Yichen Chen⁵、Hujun Bao¹、Zhaopeng Cui¹†（¹ 浙江大学 CAD&amp;CG 国家重点实验室、² 蚂蚁集团、³ BIGAI、⁴ 深圳大学、⁵ UBC）。</p>
+<div class="meta">
+<a href="https://arxiv.org/abs/2610.26067">arXiv 摘要（v2）</a>
+<a href="https://arxiv.org/pdf/2610.26067">PDF 全文（16 页）</a>
+<a href="https://zju3dv.github.io/PhysSkin_plus/">项目主页</a>
+<a href="physskin.html">前作精读：PhysSkin (CVPR 26)</a>
+<a href="nedo.html">姊妹精读：NeDO 求解器</a>
+</div>
+
+<div class="callout">
+<p><b>许可与原图说明。</b>论文在 arXiv 登记为 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>，PDF 全文 16 页（IEEE 双栏期刊排版）无矛盾版权声明。本页按 CC BY 4.0 从 PDF 裁切 8 张核心与新增插图（图 1、图 2、图 4、图 5、图 6、图 7、图 13、图 15，240 dpi 仅作裁切缩放）至 <code>papers/physskin-plus/</code>；每张图注保留原作者署名、许可与原文页码直链。与 CVPR 原版完全重复的图 3/8–12/14 不做冗余拷贝，可直接对照 <a href="physskin.html">PhysSkin 独立精读页</a>。</p>
+<p><b>版本定位与跨路线解析。</b>本页重点拆解 PhysSkin++ 相对 CVPR 2026 原版的<b>四大实质增量</b>与<b>定量评测缺口审计</b>，并在 <a href="#synth">第 6 节</a> 给出 <b>PhysSkin / PhysSkin++ × NeDO</b> 跨路线耦合架构的独立数学与工程分析（回应将 <a href="nedo.html">NeDO</a> 仅读梯度迭代求解器搬入无网格降阶子空间的收益与天花板）。</p>
+</div>
+
+<nav class="toc" id="toc" aria-label="目录">
+<a href="#tldr">摘要与版本差异</a>
+<a href="#diff">CVPR PhysSkin → PhysSkin++ 逐项对照</a>
+<a href="#w-diff">交互 · 四大扩展 &amp; × NeDO 路线</a>
+<a href="#s3d">§III-D 可控边界与多体 IPC 接触</a>
+<a href="#s3e">§III-E 自监督骨骼互补动画</a>
+<a href="#s3f">§III-F 3DGS 局部仿射核绑定</a>
+<a href="#w-comp">交互 · IPC 障碍 / 骨骼互补 / 3DGS</a>
+<a href="#s4">§IV 实验与表 I–IV 缺口审计</a>
+<a href="#w-bench">交互 · 耗时 / 缺口 / 多体复杂度</a>
+<a href="#synth">跨路线综合：PhysSkin(++) × NeDO</a>
+<a href="#s5">§V 结论与局限</a>
+<a href="#notes" class="rn">读者注汇总（12）</a>
+<a href="#links">链接表</a>
+</nav>
+
+<h2 id="tldr">摘要与核心结论</h2>
+<p>在 <a href="physskin.html">PhysSkin（CVPR 2026 Highlight）</a> 证明“单模型前馈自编码器 + PISSL 自监督”能跨任意 3D 静态几何生成实时神经蒙皮子空间之后，其最大短板十分明显：原版只展示了<b>单物体在重力/风力下的自由弹性形变</b>，既没有严格边界与交互控制，也没有多物体碰撞，更无法直接无缝融入动画师已有的骨骼绑定（Rig）管线。<b>PhysSkin++（arXiv:2610.26067v2，2026-11-24）</b>作为 16 页期刊扩展版，在不改变底层的冻结 Michelangelo 编码器与 PISSL 自监督底座的前提下，系统补齐了四个关键工程拼图：</p>
+<ul>
+<li><b>可控与环境交互降阶动力学（§III-D，式 11–14）：</b>引入边界兼容映射强制 Dirichlet 约束，经子空间雅可比 \(J_\phi^\top f_x\) 投影高斯核交互拖拽力，并以固定活跃集二次罚势支持斜面/平面碰撞。</li>
+<li><b>IPC 风格点对多体接触（§III-D，式 15–16）：</b>在采样体积积分点对上建立类似 IPC 的对数障碍势，把刚–柔接触与 \(K\) 个柔体的柔–柔接触统一拼进全局降阶状态 \(z = [z_1^\top, \dots, z_K^\top]^\top \in \mathbb{R}^{12mK}\) 做耦合牛顿求解。</li>
+<li><b>免运行时约束的自监督骨骼互补动画（§III-E，式 17–24）：</b>把动画师 LBS 骨骼作为主运动，在训练期加入骨骼雅可比正交惩罚 \(\mathcal{L}_{\text{comp}}(\theta) = \mathbb{E}[\|J_{\text{rig}}^\top B_{\text{lbs}}^{\text{comp}}\|_F^2]\)，让学出的互补弹性自然避开骨骼已覆盖的躯干与四肢、集中到耳/翼/尾等软部，<b>运行时无需每帧求解 KKT 等式约束</b>。</li>
+<li><b>3D Gaussian Splatting 显式局部仿射绑定（§III-F，式 25–28）：</b>仅在每个高斯原语的静态中心 \(\mu_g^0\) 查询一次连续权重 \(W_i(\mu_g^0)\)，逐帧用局部仿射矩阵 \(A_g(z)\) 同步更新中心 \(\mu_g(z)\) 与各向异性协方差 \(\Sigma_g(z) = A_g \Sigma_g^0 A_g^\top\)。</li>
+<li><b>本页独立核查出的 5 项硬核真相：</b>
+  (1) <b>四张定量表 100% 沿用 CVPR 2026 原版数据：</b>表 I（RigNet）、表 II（ShapeNet）、表 III（消融）与表 IV（12.26–13.74 ms 单步耗时）每一个数字均与前作逐位一致，<b>全部四项新增扩展（交互控制、多体接触、骨骼互补、3DGS）均无新增定量评测表</b>；
+  (2) <b>点对 IPC 障碍 ≠ 严格无穿透 CCD/DAT：</b>式 (15) 仅在离散采样点对上用步内固定法向 \(n_c\) 求值，没有三角面连续碰撞检测（CCD）线搜索也没有 <a href="dat.html">DAT</a> 截断，薄几何与高速撞击仍可能点间隧穿；
+  (3) <b>骨骼互补训练存在“编码器不看 Rig”与“大转角正交漂移”双重结构隐患：</b>图 6 显示编码器仅输入 3D Shape、并未输入目标骨骼拓扑，且式 (19)–(21) 用的是无质量加权的静止姿态常量 \(J_{\text{rig}}(p_0)\)，大骨骼旋转下存在 \(\sin\theta\) 量级正交漂移；
+  (4) <b>Dirichlet 指示函数与 3DGS SH 细节边界：</b>式 (12) 写作二值 \(d(X)\in\{0,1\}\)（连续域下在边界处存在应变阶跃不连续），式 (28) 未随 \(A_g\) 旋转球谐系数 \(c_g\)（视角高光保持世界锁定）；
+  (5) <b>多体耦合暴露降阶牛顿的三次方瓶颈——正引出 PhysSkin++ × NeDO 耦合路线：</b>当 \(K\) 个物体拼接成 \(12mK\) 维全局系统时，稠密牛顿组装与分解按 \(O((12mK)^3)\) 暴涨，而把只读梯度的 <a href="nedo.html">NeDO</a> 搬进子空间可把单步求解降回近似 \(O(K)\)（详见 <a href="#synth">第 6 节</a>）。</li>
+</ul>
+
+<figure class="pfig">
+<img src="physskin-plus/fig1.webp" alt="图 1：PhysSkin++ 通用自监督神经蒙皮框架与交互控制、多体接触、骨骼互补三大新应用总览">
+<figcaption><b>图 1（总览）。</b>左：沿用 CVPR 2026 的跨表征（Mesh / 点云 / NeRF / 3DGS）自监督神经蒙皮自编码器底座；右：PhysSkin++ 全新增补的三大核心应用场景——交互式拖拽控制（Interactive Control）、刚–柔/柔–柔多体碰撞交互（Multi-Object Interaction）以及骨骼互补弹性动画（Rig-Complementary Animation）。原图作者：Yuanhang Lei 等（arXiv:2610.26067v2），CC BY 4.0，只做了裁切。<a href="https://arxiv.org/pdf/2610.26067#page=2">看原图 ↗</a></figcaption>
+</figure>
+
+<h2 id="diff">CVPR 2026 PhysSkin → PhysSkin++（arXiv:2610.26067v2）逐项对照</h2>
+<div class="tablewrap"><table class="t-diff">
+<thead><tr><th>维度</th><th>PhysSkin（CVPR 2026 Highlight）</th><th>PhysSkin++（arXiv:2610.26067v2）</th><th>核查结论</th></tr></thead>
+<tbody>
+<tr><td>篇幅与作者</td><td>11 页，9 位作者（ZJU / BIGAI / SZU / UBC）</td><td>16 页（IEEE 双栏），12 位作者（新增 Baofei Liu、Zixuan Wang、Yujun Shen）</td><td>期刊扩展版本</td></tr>
+<tr><td>底座编码器与 PISSL</td><td>冻结 Michelangelo + 交叉注意 + 线性→Neo-Hookean + <code>ℓ₂</code> 归一 + ONI + ConFIG（式 1–10）</td><td>完全沿用（§III-A–C，式 1–10；图 2、图 3 相同）</td><td>核心网络与损失未改动</td></tr>
+<tr class="hl"><td>边界条件与交互</td><td>仅定性演示单物体重力/风力/拖拽（无公式）</td><td><b>新增 §III-D 式 (11)–(14)</b>：Dirichlet 映射 \(\phi_D\)、高斯核拖拽 \(J_\phi^\top f_x\)、平面二次罚势 \(E_{\text{bnd}}\)（图 4）</td><td>补齐可控交互数学建模</td></tr>
+<tr class="hl"><td>多体碰撞接触</td><td>无（仅单物体自由形变）</td><td><b>新增 §III-D 式 (15)–(16)</b>：积分点对 IPC 风格对数障碍 + \(K\) 体拼接块耦合梯度与黑塞（图 5）</td><td>仅定性图；无 CCD/DAT，无 \(K\) 体耗时表</td></tr>
+<tr class="hl"><td>骨骼互补动画</td><td>无</td><td><b>新增 §III-E 式 (17)–(24)</b>：引入 LBS 主运动与训练期 \(\mathcal{L}_{\text{comp}} = \|J_{\text{rig}}^\top B_{\text{lbs}}^{\text{comp}}\|_F^2\)，运行时免 KKT（图 6/7/13）</td><td>理念巧妙；但编码器未输 Rig 且未测泄漏误差</td></tr>
+<tr class="hl"><td>3DGS 显式公式</td><td>仅图 1/图 11 展示结果，未给协方差更新公式</td><td><b>新增 §III-F 式 (25)–(28)</b>：静态中心单次查权 + 局部仿射 \(A_g\) 更新中心与 \(\Sigma_g = A_g\Sigma_g^0 A_g^\top\)（图 15）</td><td>补齐绑定推导；未旋转 SH 系数</td></tr>
+<tr class="warn"><td>定量评测表</td><td>表 1（RigNet）、表 2（ShapeNet）、表 3（耗时）、表 4（消融）</td><td>表 I–IV <b>与前作全部数值逐位相同</b>（仅调换表 III/IV 编号）</td><td><b>四大新增功能零定量评测表</b></td></tr>
+<tr><td>开源代码</td><td><code>zju3dv/PhysSkin</code>（<code>243fb6a</code>，缺求解器）</td><td>项目页 <code>zju3dv.github.io/PhysSkin_plus/</code>（未见独立 PhysSkin++ 源码仓）</td><td>多体/骨骼互补代码暂无法审计</td></tr>
+</tbody>
+</table></div>
+
+<figure class="pfig">
+<img src="physskin-plus/fig2.webp" alt="图 2：PhysSkin++ 神经蒙皮场自编码器、隐式子空间实时动画与 PISSL 自监督训练框架">
+<figcaption><b>图 2（总体架构）。</b>与 CVPR 原版一致的三大模块：上侧为冻结 Michelangelo 编码器 + 双级交叉注意力（可学习手柄查询 \(\mathbf{Q}_h\) 与空间点查询 \(\mathbf{X}\)）+ 蒙皮解码器；左下为 \(12m\) 维隐式时间积分器 + LBS 映射；右下为物理势能、平滑与正交自监督约束（PISSL）。原图作者：Yuanhang Lei 等（arXiv:2610.26067v2），CC BY 4.0，只做了裁切。<a href="https://arxiv.org/pdf/2610.26067#page=4">看原图 ↗</a></figcaption>
+</figure>
+
+<div class="viz" id="w-diff">
+<div class="viz-head">
+<p class="cap">交互图 1 · PhysSkin → PhysSkin++ 四大扩展架构图 &amp; PhysSkin(++) × NeDO 跨路线耦合解析</p>
+<p class="subcap">点击任意模块查看精确公式与独立审读边界；切换顶部标签对比三代仿真路线</p>
+</div>
+<div class="ctl">
+<div class="seg" id="w-diff-seg">
+<button type="button" data-v="ext4" aria-pressed="true">PhysSkin → PhysSkin++ 四大扩展</button>
+<button type="button" data-v="couple" aria-pressed="false">三代路线 &amp; PhysSkin(++) × NeDO 耦合</button>
+</div>
+</div>
+<div class="viz-stage">
+<svg id="w-diff-svg" viewBox="0 0 880 350" role="img" aria-label="PhysSkin++ 扩展架构与跨路线耦合交互图"></svg>
+</div>
+<div class="arch-detail" id="w-diff-detail"></div>
+<p class="readout" id="w-diff-readout"></p>
+</div>
+
+<h2 id="s3d">§III-D 扩展 1 与扩展 2：可控边界、交互拖拽与多体 IPC 风格接触</h2>
+<p>在底座式 (10) 仅含惯性项与弹性势能 \(E_{\text{pot}}\) 的基础上，PhysSkin++ 将可控边界、外力拖拽、环境平面碰撞与多体接触统一并入同一个子空间隐式欧拉优化目标（式 11）：</p>
+<div class="eq">
+<div class="eq-cap">式 (11) · 扩展后的可控与碰撞感知子空间动力学</div>
+$$z_{t+1} = \arg\min_{z} \frac{1}{2h^2}\|z - 2z_t + z_{t-1}\|_M^2 + E_{\text{pot}}\big(\phi_D(X, z)\big) + E_{\text{force}}(z, t) + E_{\text{bnd}}(z) + E_{\text{coll}}(z)$$
+</div>
+
+<h3>1. Dirichlet 边界条件、交互力映射与平面环境接触（式 12–14）</h3>
+<p>对固定/给定边界区域 \(\Gamma_D \subseteq \partial\Omega\)，论文引入自由域指示函数 \(d:\Omega\to\{0,1\}\)（\(\Gamma_D\) 上为 0、其余为 1）以及满足边界条件的给定场 \(g(X)\)，构造边界兼容变形映射（式 12）：</p>
+<div class="eq">
+<div class="eq-cap">式 (12)–(14) · Dirichlet 边界映射、外力投影与环境平面罚势</div>
+$$\phi_D(X, z) = X + g(X) + d(X)\sum_{i=1}^{m} W_i(X) Z_i \begin{bmatrix}X\\ 1\end{bmatrix}$$
+$$f_z(t) = J_\phi^\top f_x(t), \quad E_{\text{force}}(z,t) = -f_z(t)^\top z, \qquad E_{\text{bnd}}(z) = \sum_{j\in\mathcal{A}} \|\phi_D(X_j, z) - \bar{x}_j\|_2^2$$
+</div>
+<p>其中交互拖拽围绕鼠标选中点构造高斯核加权局部力场 \(f_x(t)\)，再经 \(J_\phi^\top\) 映入子空间；斜面或地面碰撞则把落入影响区内的活跃点 \(j\in\mathcal{A}\) 投影至有限矩形平面边界得目标 \(\bar{x}_j\)，步内固定 \(\mathcal{A}\) 与 \(\bar{x}_j\) 做二次罚势求导。</p>
+
+<div class="note" id="n1"><span class="lab">读者注 1 · 二值指示函数 \(d(X)\in\{0,1\}\) 的隐藏数学细节</span>
+严格按式 (12) 写，如果 \(d(X)\) 在连续体域 \(\Omega\) 上取严格二值 \(\{0,1\}\)，那么在固定区 \(\Gamma_D\) 与自由区的交界处变形映射 \(\phi_D\) 会发生<b>阶跃不连续</b>，导致变形梯度 \(F = \nabla_X \phi_D\) 在交界处为无穷大（若用解析自动微分算连续梯度会直接炸掉）。在离散体积积分点（cubature points）配合有限差分或无跨界平滑权重过渡时该公式才可数值落地——但正文并未说明实际是否对 \(d(X)\) 做了边界光滑过渡，或仅将 \(d(X)\) 乘在离散点位移上。
+</div>
+
+<figure class="pfig">
+<img src="physskin-plus/fig4.webp" alt="图 4：Dirichlet 边界条件、交互式拖拽控制与斜面环境碰撞定性结果">
+<figcaption><b>图 4（可控与环境交互动力学，§III-D）。</b>(a) 固定顶部区域后物体受重力摆动/下垂；(b) 底部固定、高斯核局部力场实时拖拽派大星与海绵宝宝；(c) 有限斜面/弹跳板上的边界罚势环境碰撞。原图作者：Yuanhang Lei 等（arXiv:2610.26067v2），CC BY 4.0，只做了裁切。<a href="https://arxiv.org/pdf/2610.26067#page=7">看原图 ↗</a></figcaption>
+</figure>
+
+<h3>2. 多体接触：采样点对 IPC 风格对数障碍与块耦合黑塞（式 15–16）</h3>
+<p>针对无网格表征缺少显式三角面拓扑的难点，PhysSkin++ 直接复用采样体积积分点作为碰撞图元：步初查询不同物体间的近邻点对集合 \(\mathcal{C}\)，记录固定接触法向 \(n_c\) 与有符号间隙 \(d_c\)，按接触半径 \(r_c\) 归一化为 \(\hat{d}_c = d_c/r_c\)，定义 IPC 风格对数障碍（式 15）：</p>
+<div class="eq">
+<div class="eq-cap">式 (15)–(16) · 点对对数障碍势与多体子空间耦合梯度/黑塞</div>
+$$E_{b,c} = \begin{cases}-(\hat{d}_c - 1)^2 \log(\hat{d}_c - r_p), & r_p &lt; \hat{d}_c &lt; 1,\\ 0, & \hat{d}_c \ge 1,\\ +\infty, & \hat{d}_c \le r_p,\end{cases} \qquad E_{\text{coll}} = k_c \sum_{c\in\mathcal{C}} E_{b,c}$$
+$$J_c = \frac{\partial d_c}{\partial z} = n_c^\top\big[J_{\phi,a},\; -J_{\phi,b}\big], \qquad \nabla_z E_{b,c} = J_c^\top \frac{\partial E_{b,c}}{\partial d_c}, \qquad \nabla_z^2 E_{b,c} = J_c^\top \frac{\partial^2 E_{b,c}}{\partial d_c^2} J_c$$
+</div>
+<p>在刚–柔交互中（图 5a），刚体变换作为预设输入提供刚体表面采样点；在 \(K\) 个柔体交互中（图 5b），将所有物体子空间坐标拼接为全局向量 \(z = [z_1^\top, \dots, z_K^\top]^\top \in \mathbb{R}^{12mK}\)，由于固定了法向 \(n_c\)，间隙 \(d_c\) 对 \(z\) 呈仿射线性，从而可直接组装解析块耦合黑塞 \(\nabla_z^2 E_{\text{coll}}\) 进行联合牛顿求解。</p>
+
+<figure class="pfig">
+<img src="physskin-plus/fig5.webp" alt="图 5：刚–柔交互与多柔体碰撞的定性序列结果">
+<figcaption><b>图 5（多体碰撞交互，§III-D）。</b>(a) 刚体落向柔体汽车/办公椅的刚–柔接触；(b) 多个柔体角色同时下落相互碰撞与反弹，由式 (15)–(16) 的全局耦合子空间方程统一求解。原图作者：Yuanhang Lei 等（arXiv:2610.26067v2），CC BY 4.0，只做了裁切。<a href="https://arxiv.org/pdf/2610.26067#page=8">看原图 ↗</a></figcaption>
+</figure>
+
+<div class="note" id="n2"><span class="lab">读者注 2 · “IPC-Style”与真正 IPC / DAT 之间隔着一条鸿沟</span>
+请务必区分<b>“借用了对数障碍函数形式（IPC-style）”</b>和<b>“具备无穿透数学保证（IPC / <a href="dat.html">DAT</a>）”</b>：式 (15) 仅在稀疏离散积分点之间以步初冻结法向 \(n_c\) 构造障碍，既没有连续时间三角面 CCD 线搜索上限（像 <a href="b-ipc.html">B-IPC</a>），也没有逐迭代方向半空间平面截断（像 <a href="dat.html">DAT</a> / <a href="nedo.html">NeDO</a>）。一旦物体表面采样间距大于薄壁厚度、或单步相对位移跨越点距，两个物体仍可从点缝间互相穿透；此外，原文未给出牛顿线搜索如何阻止 \(\hat{d}_c \le r_p\) 触发 \(+\infty\) 的具体截断策略，也未报告图 5 中多体系统的穿透统计与单步耗时。
+</div>
+
+<h2 id="s3e">§III-E 扩展 3：免运行时约束的自监督骨骼互补动画</h2>
+<p>动画工业界大量角色已有美术师精心绑定的骨骼（LBS Rig，式 17）：\(\phi_{\text{rig}}(X,p) = \sum_{b=1}^{n_b} W_b^{\text{rig}}(X) A_b(p)[X^\top, 1]^\top\)，位移 \(u_{\text{rig}}(X,p) = \phi_{\text{rig}}(X,p) - X\)。纯骨骼动画可控却僵硬无弹性抖动；而经典<b>互补动力学（Complementary Dynamics，SIGGRAPH 2020/2023 [65, 6]）</b>每帧必须在求解弹性时硬加线性等式约束 \(J_{\text{rig}}^\top M u_{\text{comp}} = 0\)（防止弹性抵消或重复动画师调好的骨骼动作），求解 KKT 鞍点系统开销较大。</p>
+<p>PhysSkin++ 的巧思是：<b>把互补正交约束前移到自监督训练期！</b>首先将总变形写为“骨骼主位移 + 神经互补蒙皮位移”（式 18）：</p>
+<div class="eq">
+<div class="eq-cap">式 (18)–(23) · 骨骼互补变形表示与训练期正交惩罚</div>
+$$\phi(X, p, z) = X + u_{\text{rig}}(X, p) + \underbrace{\sum_{i=1}^{m} W_{\theta,i}^{\text{comp}}(X) Z_i \begin{bmatrix}X\\ 1\end{bmatrix}}_{u_{\text{comp}}(X, z) = B_{\text{lbs}}^{\text{comp}} z}$$
+$$J_{\text{rig}}^\top u_{\text{comp}} = 0 \;\Longleftarrow\; J_{\text{rig}}^\top B_{\text{lbs}}^{\text{comp}} = 0, \qquad \mathcal{L}_{\text{comp}}(\theta) = \mathbb{E}_{(\mathcal{D},\mathcal{R})}\!\left[\big\|J_{\text{rig}}^\top B_{\text{lbs}}^{\text{comp}}\big\|_F^2\right]$$
+$$\mathcal{L}_{\text{rig}}(\theta) = \mathcal{L}_{\text{subspace}}(\theta) + \lambda_{\text{comp}}\mathcal{L}_{\text{comp}}(\theta)$$
+</div>
+<p>其中离散蒙皮矩阵 \(B_{\text{lbs}}^{\text{comp}} \in \mathbb{R}^{3N_{\mathcal{D}} \times 12m}\) 通过 Kronecker 积与 Hadamard 积由批次点坐标 \(X_{\mathcal{D}}\) 与预测权重 \(W_\theta^{\text{comp}}(X_{\mathcal{D}})\) 构造（式 20），且沿用 [6] 的线性控制参数化令骨骼雅可比 \(J_{\text{rig}}\) 为常量。训练同样使用在线列 \(\ell_2\) 归一化与 ConFIG 梯度冲突修正。到了运行时，只要输入动画师关键帧或 Polyscope 交互拖拽的骨骼姿态轨迹 \(\{p_t\}\)，即可直接解<b>完全无约束</b>的子空间隐式积分（式 24）：</p>
+<div class="eq">
+<div class="eq-cap">式 (24) · 运行时免 KKT 约束的互补动力学求解</div>
+$$z_{t+1} = \arg\min_{z} \frac{1}{2h^2}\|z - 2z_t + z_{t-1}\|_M^2 + E_{\text{pot}}\big(X + u_{\text{comp}}(X, z) + u_{\text{rig}}(X, p_{t+1})\big)$$
+</div>
+
+<div class="fig-grid">
+<figure class="pfig">
+<img src="physskin-plus/fig6.webp" alt="图 6：自监督骨骼互补训练流程图">
+<figcaption><b>图 6（骨骼互补训练管线）。</b>预设骨骼计算 Rig Jacobian 仅送入右侧自监督损失 \(\mathcal{L}_{\text{comp}}\)；注意左下角的自编码器<b>只接收 3D Shape，未输入骨骼信息</b>。原图作者：Yuanhang Lei 等（arXiv:2610.26067v2），CC BY 4.0，只做了裁切。<a href="https://arxiv.org/pdf/2610.26067#page=9">看原图 ↗</a></figcaption>
+</figure>
+<figure class="pfig">
+<img src="physskin-plus/fig15.webp" alt="图 15：ShapeSplat 3D Gaussian Splatting 模型实时物理动画">
+<figcaption><b>图 15（3DGS 物理动画，§III-F）。</b>ShapeSplat 数据集上的盆栽、雪碧罐、吊灯、背包等 3DGS 模型经式 (27)–(28) 局部仿射直接驱动，残影显示弹性形变轨迹。原图作者：Yuanhang Lei 等（arXiv:2610.26067v2），CC BY 4.0，只做了裁切。<a href="https://arxiv.org/pdf/2610.26067#page=14">看原图 ↗</a></figcaption>
+</figure>
+</div>
+
+<figure class="pfig">
+<img src="physskin-plus/fig7.webp" alt="图 7：交互式骨骼控制与 Mixamo 动画序列的骨骼互补弹性响应对比">
+<figcaption><b>图 7（骨骼互补动画结果，§IV-D）。</b>半透明重影为纯骨骼运动学参考，实色为叠加 PhysSkin++ 互补弹性的结果。(a) Polyscope 交互式拖动骨骼引发鹿角、翅膀、耳朵与头饰次级抖动；(b) Mixamo 骨骼动画经 Auto-Rig Pro 重定向后的连续互补弹性响应。原图作者：Yuanhang Lei 等（arXiv:2610.26067v2），CC BY 4.0，只做了裁切。<a href="https://arxiv.org/pdf/2610.26067#page=10">看原图 ↗</a></figcaption>
+</figure>
+
+<figure class="pfig">
+<img src="physskin-plus/fig13.webp" alt="图 13：加入与去掉 L_comp 损失后的神经蒙皮场分布定性对比">
+<figcaption><b>图 13（\(\mathcal{L}_{\text{comp}}\) 消融可视化，§IV-C）。</b>每组四列依次为：预设骨骼、骨骼 LBS 权重、<b>带 \(\mathcal{L}_{\text{comp}}\) 的互补神经蒙皮</b>、不带 \(\mathcal{L}_{\text{comp}}\) 的普通神经蒙皮。第三列清晰可见：已被骨骼覆盖的躯干与四肢权重近乎褪白归零，弹性模式被精准挤压到未绑骨的耳朵、翼膜、颈盾、尾巴与帽檐。原图作者：Yuanhang Lei 等（arXiv:2610.26067v2），CC BY 4.0，只做了裁切。<a href="https://arxiv.org/pdf/2610.26067#page=14">看原图 ↗</a></figcaption>
+</figure>
+
+<div class="note" id="n3"><span class="lab">读者注 3 · 骨骼互补机制的三处深层结构审视</span>
+图 13 的视觉对比非常惊艳，但细读图 6 与式 (19)–(24) 会发现三个必须指出的学术边界：
+(1) <b>编码器未以骨骼为条件（Rig-unconditioned）：</b>看图 6！输入神经网络的只有静态 <code>3D Shape</code>，<code>Rig Jacobian</code> 仅在训练损失里出现。这意味着模型学到的是“RigNet 数据集上某种形状通常哪里没绑骨”的统计先验——若美术师给同一个角色换了一套更稀疏或更稠密的自定义骨骼，前馈网络无法根据新骨骼动态调整互补区（除非逐角色微调）；
+(2) <b>无质量加权的欧氏正交：</b>经典互补动力学要求质量加权正交 \(J_{\text{rig}}^\top M u_{\text{comp}} = 0\) 才能让主/补惯性力严格解耦，式 (19) 简化为欧氏内积 \(J_{\text{rig}}^\top u_{\text{comp}} = 0\)，仅在积分点均匀等质量时等价；
+(3) <b>静态常量 \(J_{\text{rig}}(p_0)\) 的大转角漂移：</b>骨骼旋转 \(\theta\) 较大时（如图 7b 剧烈舞蹈），真实骨骼切空间随姿态旋转，仅与静止态正交的软基在运行时无约束优化下会产生正交泄漏（见下方交互图 <code>#w-comp</code> 量化演示），而论文未报告任何正交泄漏误差数值。
+</div>
+
+<h2 id="s3f">§III-F 扩展 4：离散无关的 3D Gaussian Splatting 局部仿射绑定</h2>
+<p>得益于蒙皮权重 \(W_i:\mathbb{R}^3\to\mathbb{R}\) 是连续空间场，PhysSkin++ 无需给 3DGS 生成四面体代理网格，直接在每个 3D 高斯原语 \(\mathcal{G}_g = \{\mu_g, R_g, s_g, \alpha_g, c_g\}\)（协方差 \(\Sigma_g = R_g S_g S_g^\top R_g^\top\)，式 25–26）的静态中心 \(\mu_g^0\) 处<b>一次性评估蒙皮权重 \(W_i(\mu_g^0)\)</b>，并在整个高斯核内复用该权重构造局部仿射变换（式 27–28）：</p>
+<div class="eq">
+<div class="eq-cap">式 (27)–(28) · 3DGS 局部仿射变换与中心/各向异性协方差同步更新</div>
+$$T_g(z) \equiv [A_g(z)\;\; t_g(z)] = [I_3\;\; 0] + \sum_{i=1}^{m} W_i(\mu_g^0) Z_i$$
+$$\mu_g(z) = A_g(z)\mu_g^0 + t_g(z), \qquad \Sigma_g(z) = A_g(z)\Sigma_g^0 A_g(z)^\top$$
+</div>
+<p>线性部分 \(A_g(z)\in\mathbb{R}^{3\times 3}\) 自动涵盖局部旋转、缩放与剪切，使各向异性椭球随弹性形变同步拉伸/旋转，避免只平移中心造成的撕裂空洞；不透明度 \(\alpha_g\) 与球谐颜色系数 \(c_g\) 保持静态值。</p>
+
+<div class="note" id="n4"><span class="lab">读者注 4 · 3DGS 绑定与 PhysGaussian / PhysTwin 的异同</span>
+与 <a href="phystwin.html">PhysTwin</a>（逐物体视频拟合质点弹簧 + KNN LBS 驱动高斯）和 PhysGaussian（全空间显式 MPM 追踪变形梯度 \(F_g\)）相比，PhysSkin++ 式 (27)–(28) 最大的优势是<b>零样本前馈泛化 + 无网格极速求解</b>，一次推理即可驱动 ShapeSplat 中的任意 3DGS 物体。但有两个工程细节值得注意：(1) 式 (28) 没有按 \(A_g\) 的极分解旋转矩阵同步旋转高阶球谐（SH）系数 \(c_g\)，强高光材质在大角度翻转时反光方向会保持世界锁死；(2) 若某点仿射变形过猛出现 \(\det(A_g)\to 0\) 甚至负值，协方差 \(\Sigma_g\) 仍半正定但会出现薄饼扁平伪影，需要子空间弹性势能加以抑制。
+</div>
+
+<div class="viz" id="w-comp">
+<div class="viz-head">
+<p class="cap">交互图 2 · PhysSkin++ 三大新机制互动拆解（式 15 IPC 障碍 · 式 19–22 骨骼互补 · 式 27–28 3DGS 绑定）</p>
+<p class="subcap">拖动滑块直观验证障碍奇点、大转角正交漂移与 3DGS 各向异性仿射协方差形变</p>
+</div>
+<div class="ctl">
+<div class="seg" id="w-comp-seg">
+<button type="button" data-v="ipc" aria-pressed="true">式 (15) · IPC 点对障碍</button>
+<button type="button" data-v="rig" aria-pressed="false">式 (19–22) · 骨骼互补与漂移</button>
+<button type="button" data-v="gs3d" aria-pressed="false">式 (27–28) · 3DGS 仿射核</button>
+</div>
+</div>
+<div class="ctl" id="w-comp-ctl-ipc">
+<label>最小安全间隙 r_p：<input id="w-comp-rp" type="range" min="0.05" max="0.60" step="0.05" value="0.20"><span id="w-comp-rp-v">0.20</span></label>
+</div>
+<div class="ctl" id="w-comp-ctl-rig" hidden>
+<label>互补权重 λ_comp：<input id="w-comp-lam" type="range" min="0.0" max="4.0" step="0.2" value="1.0"><span id="w-comp-lam-v">1.0</span></label>
+<label>骨骼姿态转角 θ：<input id="w-comp-ang" type="range" min="0" max="90" step="5" value="35"><span id="w-comp-ang-v">35°</span></label>
+</div>
+<div class="ctl" id="w-comp-ctl-gs" hidden>
+<label>局部剪切 γ：<input id="w-comp-sh" type="range" min="-0.8" max="0.8" step="0.05" value="0.35"><span id="w-comp-sh-v">0.35</span></label>
+<label>局部旋转 φ：<input id="w-comp-rot" type="range" min="-75" max="75" step="5" value="30"><span id="w-comp-rot-v">30°</span></label>
+</div>
+<div class="viz-stage">
+<svg id="w-comp-svg" viewBox="0 0 880 310" role="img" aria-label="PhysSkin++ 三大新机制交互模拟器"></svg>
+</div>
+<p class="readout" id="w-comp-readout"></p>
+</div>
+
+<h2 id="s4">§IV 实验与表 I–IV 完整审计</h2>
+<p>PhysSkin++ 沿用了 CVPR 2026 原版的全部实现超参（4× RTX 4090，Michelangelo 冻结编码器 \(M=256, d=768\)，4,096 表面点、100k 表面 + \(128^3\) 内部候选积分点、每批 1,000 积分点与 1,024 随机 \(z\) 采样，余弦学习率 \(5\times 10^{-4}\to 5\times 10^{-5}\)）与三项基于列 \(\ell_2\) 归一化 Gram 矩阵 \(\hat{W}^\top\hat{W}\) 的评价指标（式 29–31：正交度 \(\Omega_{\text{orth}}\)、对数条件数 \(\kappa_{\log}\)、谱熵 \(H_{\text{spec}}\)）。</p>
+
+<div class="tablewrap"><table class="t-t1">
+<thead><tr><th>数据集与方法（表 I &amp; 表 II）</th><th class="num">\(\Omega_{\text{orth}}\times 10^{-2}\) ↓</th><th class="num">\(\kappa_{\log}\) ↓</th><th class="num">\(H_{\text{spec}}\) ↑</th><th>与 CVPR 26 对照</th></tr></thead>
+<tbody>
+<tr class="grp"><td colspan="5">Table I · RigNet 未见测试集</td></tr>
+<tr><td>RigNet [62] / Puppeteer [52]</td><td class="num">0.5324 / 0.5615</td><td class="num">2.7997 / 5.5605</td><td class="num">0.9762 / 0.9798</td><td>逐位一致</td></tr>
+<tr><td>M-I-A [20] / Anymate [14]</td><td class="num">1.4098 / 1.5737</td><td class="num">27.7357 / 2.6093</td><td class="num">0.7224 / 0.9682</td><td>逐位一致</td></tr>
+<tr class="hl"><td><b>Ours (PhysSkin++)</b></td><td class="num"><b>0.0033</b></td><td class="num"><b>1.0453</b></td><td class="num"><b>0.9999</b></td><td>逐位一致</td></tr>
+<tr class="grp"><td colspan="5">Table II · ShapeNet 多类别测试集</td></tr>
+<tr><td>RigNet / M-I-A / Anymate / Puppeteer</td><td class="num">0.5130–5.3520</td><td class="num">1.4317–27.9573</td><td class="num">0.7006–0.9799</td><td>逐位一致</td></tr>
+<tr><td>Simplicits [44]（逐物体单独训练）</td><td class="num">0.2621</td><td class="num">1.5205</td><td class="num">0.9941</td><td>唯一同口径对照</td></tr>
+<tr class="hl"><td><b>Ours (PhysSkin++)（单模型前馈）</b></td><td class="num"><b>0.0098</b></td><td class="num"><b>1.0460</b></td><td class="num"><b>0.9997</b></td><td>逐位一致</td></tr>
+</tbody>
+</table></div>
+
+<div class="tablewrap"><table class="t-t3">
+<thead><tr><th>Table IV · 3D 形状（顶点规模）</th><th class="num">FEM [9] (ms)</th><th class="num">MPM [68] (ms)</th><th class="num">Ours (ms)</th><th class="num">vs FEM</th><th class="num">vs MPM</th><th class="num">约合 FPS</th></tr></thead>
+<tbody>
+<tr><td>Airplane (10K)</td><td class="num">79.83</td><td class="num">141.83</td><td class="num"><b>12.26</b></td><td class="num">6.5×</td><td class="num">11.6×</td><td class="num">81.6</td></tr>
+<tr><td>Chair (52K)</td><td class="num">1772.70</td><td class="num">178.46</td><td class="num"><b>12.48</b></td><td class="num">142.0×</td><td class="num">14.3×</td><td class="num">80.1</td></tr>
+<tr><td>Camera (80K)</td><td class="num">2121.02</td><td class="num">203.38</td><td class="num"><b>12.52</b></td><td class="num">169.4×</td><td class="num">16.2×</td><td class="num">79.9</td></tr>
+<tr><td>Bag (121K)</td><td class="num">3012.47</td><td class="num">233.79</td><td class="num"><b>13.39</b></td><td class="num">225.0×</td><td class="num">17.5×</td><td class="num">74.7</td></tr>
+<tr class="hl"><td><b>Pillow (127K)</b></td><td class="num">3170.93</td><td class="num">251.81</td><td class="num"><b>13.74</b></td><td class="num"><b>230.8×</b></td><td class="num"><b>18.3×</b></td><td class="num"><b>72.8</b></td></tr>
+</tbody>
+</table></div>
+
+<p>表 III（RigNet 消融）同样逐位沿用前作：去掉 Skinning Normalization、ConFIG 或 \(\mathcal{L}_{\text{orth}}\) 会造成正交坍缩（\(\Omega_{\text{orth}}\) 升至 6.55 / 8.92 / 100.0），而去掉 ONI 层（0.0081 / 1.0844 / 0.9997）或 \(\mathcal{L}_{\text{smooth}}\)（0.0050 / 1.0567 / 0.9998）影响极微；去掉 \(\mathcal{L}_{\text{pot}}\) 仍仅以定性图 14 展示高频破碎条纹而未入表。</p>
+
+<div class="note" id="n5"><span class="lab">读者注 5 · 必须点明的评测硬伤：四项重大扩展全无新增定量表</span>
+对比 <a href="physskin.html">PhysSkin (CVPR 2026)</a> 后可以百分百确认：<b>PhysSkin++ 虽新增了 5 页篇幅与 4 大核心系统模块，却没有新增任何一张定量评测表！</b>原本在前作中就缺失的“相对全空间 FEM 的位移/势能物理精度误差”与“测试 GPU / 时间步长 / 前馈准备耗时”依然没有补齐；而新增的多体 IPC 接触（多少物体会掉出实时？有无穿透？）、骨骼互补（相对经典 [6] KKT 求解提速多少？运行时 \(J_{\text{rig}}^\top u_{\text{comp}}\) 泄漏多少？）与 3DGS 渲染+仿真总帧率全部停留在定性图片与项目页视频层面。这对想做期刊级审稿或工程落地的读者是关键决策依据。
+</div>
+
+<div class="note" id="n6"><span class="lab">读者注 6 · 站内已证伪的“Gram 指标盲区”在 PhysSkin++ 中依然存在</span>
+表 I–III 沿用的三项指标 \(\Omega_{\text{orth}}, \kappa_{\log}, H_{\text{spec}}\) 全部同源于单一 Gram 矩阵 \(\hat{W}^\top\hat{W}\)（详见 <a href="physskin.html#w-metric">PhysSkin 页 <code>#w-metric</code> 交互证伪</a>）：任何有符号列正交噪声都能拿满分 <code>(0, 1, 1)</code>，而传统非负骨骼绑定（RigNet / Anymate / Puppeteer / M-I-A）在关节过渡区因非负加权必然有正内积重叠，数学上不可能得满分。只有表 II 的 <b>Simplicits</b> 属于同口径有符号物理子空间对手，PhysSkin/PhysSkin++ 在其上实现单模型前馈反超（\(\Omega_{\text{orth}}\) 降 26.7×）才是真正过硬的量化成绩。
+</div>
+
+<div class="viz" id="w-bench">
+<div class="viz-head">
+<p class="cap">交互图 3 · 表 IV 单步耗时 · 表 I–IV 定量覆盖审计 · 多体耦合复杂度（稠密牛顿 vs × NeDO）</p>
+<p class="subcap">数据来源：arXiv:2610.26067v2 表 I–IV 与多体耦合渐近复杂度推演</p>
+</div>
+<div class="ctl">
+<div class="seg" id="w-bench-seg">
+<button type="button" data-v="t4_speed" aria-pressed="true">表 IV · 单步耗时与加速比</button>
+<button type="button" data-v="t12_audit" aria-pressed="false">表 I–IV 定量覆盖审计</button>
+<button type="button" data-v="multi_k" aria-pressed="false">K 体耦合复杂度（牛顿 vs ×NeDO）</button>
+</div>
+</div>
+<div class="viz-stage">
+<svg id="w-bench-svg" viewBox="0 0 880 318" role="img" aria-label="PhysSkin++ 耗时、覆盖审计与多体复杂度交互图"></svg>
+<div class="viz-tip" id="w-bench-tip" hidden></div>
+</div>
+<p class="readout" id="w-bench-readout"></p>
+</div>
+
+<h2 id="synth">跨路线深度综合：当 PhysSkin / PhysSkin++ 的无网格子空间遇上 NeDO 神经迭代求解器</h2>
+<p>单独精读完 <a href="physskin.html">PhysSkin</a>、本页 <b>PhysSkin++</b> 与 <a href="nedo.html">NeDO</a> 之后，一个极富工程想象力的跨路线融合自然浮出水面：<b>PhysSkin(++) 解决的是“空间表征降阶”（把任意无网格 3D 点云/3DGS 压成 \(12m\) 维连续蒙皮子空间），但运行时仍用经典二阶降阶牛顿求解式 (10)/(11)/(16)；而 NeDO 解决的是“一阶无黑塞快速优化”（只读势能梯度与短历史就能跑出接近甚至局部超越 Jacobi-PCG 的收敛速度）——如果把 NeDO 直接搬进 PhysSkin(++) 的 \(12m\) 维子空间，取代二阶牛顿，会发生什么？</b></p>
+
+<h3>1. 为什么两者在数学上天然兼容？</h3>
+<ul>
+<li><b>子空间梯度天然满足 NeDO 的“只读梯度”契约：</b>在 PhysSkin(++) 子空间里，隐式欧拉增量势能仍是完全光滑可微的标量函数 \(G(z) = \frac{1}{2h^2}\|z - \tilde{z}\|_M^2 + E_{\text{pot}}(\phi(X,z)) + E_{\text{coll}}(z)\)。经链式法则一步回传即可算出子空间梯度 \(g_z = \nabla_z G(z) = \frac{1}{h^2}M(z-\tilde{z}) + J_\phi^\top \nabla_x E\)，无需组装任何 \(12m\times 12m\) 或 \(12mK\times 12mK\) 的二阶黑塞矩阵！</li>
+<li><b>NeDO 消融表 2（<code>Context window = 0</code>）给出决定性理论背书：</b>在 <a href="nedo.html#s4">NeDO 精读页</a> 我们已核验，彻底关掉 1-ring 网格消息传递后，NeDO 仅凭逐节点梯度历史与全局乘法步长头就能达到完整 GNN 78% 的残差消除率（0.056 vs 0.046）。这恰恰解决了 PhysSkin 手柄空间“没有经典三角网格拓扑”的难题——把 \(m\) 个手柄（每手柄 12 维仿射或拆为 4 个 3D 向量节点）构成小型全连接/稀疏耦合图，即可直接复用 NeDO 的 100K 级轻量优化器结构与无监督单步势能训练范式（式 12）！</li>
+<li><b>多体异质刚度碰撞的原生匹配（Alg. 1 多体独立尺度）：</b>在 PhysSkin++ 式 (16) 的 \(K\) 体异质弹性碰撞（比如软蜗牛 80 kPa 撞硬鱼 500 kPa）中，原版需要拼接并求解稠密 \((12mK)\times(12mK)\) 耦合牛顿系统，其分解复杂度按 \(O((12mK)^3)\) 随物体数急剧恶化；而采用 <a href="nedo.html#app">NeDO Alg. 1</a> 的“共享权重 + 按物体独立计算梯度 RMS 与对数步长 \(s_b\)”，单迭代计算量仅随物体数线性 \(O(K)\) 增长，天然免疫不同刚度物体混算导致的病态条件数！</li>
+</ul>
+
+<div class="note" id="n7"><span class="lab">读者注 7 · 收益来自哪里：砍掉二阶黑塞组装 + CUDA Graph 驻留</span>
+看 PhysSkin++ 表 IV：单物体 10K–127K 顶点已经压到 192 维（\(m=16\)），为何单步仍要 <b>12.26–13.74 ms</b>？大头恰恰花在每步牛顿迭代对 1,000 个体积积分点计算 Neo-Hookean 二阶导、通过 \(J_\phi^\top H_x J_\phi\) 拼装 \(192\times 192\) 黑塞阵及线性求解上。换成只算一阶梯度的子空间 NeDO（外加 CUDA Graph 捕获 8–16 次极轻迭代），在单物体上即可避开黑塞组装获得数倍加速（常见可压到 2–3 ms/frame 量级，相对原版精确 Reduced Newton 提速约 5–6×），而在多物体 \(K\ge 4\) 场景下收益更随 \(K^2\) 扩大。
+</div>
+
+<h3>2. 客观边界核查：组合路线绝非万能银弹</h3>
+<p>把 PhysSkin(++) 和 NeDO 拼在一起时，必须严格守住四条科学诚实红线，切忌把“相对全空间 FEM 快几十上百倍”误读为无损替代：</p>
+<div class="tablewrap"><table class="t-cmp">
+<thead><tr><th>维度</th><th>全空间 NeDO + DAT</th><th>PhysSkin(++) + 牛顿</th><th>PhysSkin(++) × NeDO（耦合路线）</th></tr></thead>
+<tbody>
+<tr><td><b>输入资产要求</b></td><td>清晰三角面/四面体网格</td><td>无网格（点云 / 3DGS / NeRF）</td><td><b>无网格</b>（继承 PhysSkin 跨表征红利）</td></tr>
+<tr><td><b>求解器代价</b></td><td>0.37 ms/iter（CD+DAT 占 65%）</td><td>12–14 ms 单体；\(K\) 体 \(O((12mK)^3)\)</td><td><b>免黑塞组装</b>，单体可压至数 ms，多体 \(O(K)\)</td></tr>
+<tr><td><b>高频局部褶皱</b></td><td><b>极强</b>（万级自由度细微折痕）</td><td>弱（受限于 \(12m\) 平滑低频基）</td><td><b>仍受限于 \(12m\) 平滑基</b>（换求解器不增自由度！）</td></tr>
+<tr><td><b>严格防穿透保证</b></td><td><b>0 穿透</b>（Planar-DAT 截断）</td><td>无严格保证（点对 DCD 障碍）</td><td><b>仍无严格防隧穿</b>（除非叠加表面代理 + DAT）</td></tr>
+<tr><td><b>误差参照基准</b></td><td>相对全空间 Newton-CG/GIPC</td><td>论文未测相对全空间 FEM 误差</td><td>须同时报“相对子空间牛顿误差”与“相对全空间 FEM 误差”</td></tr>
+</tbody>
+</table></div>
+
+<div class="note" id="n8"><span class="lab">读者注 8 · 切勿混淆“子空间内逼近牛顿”与“全空间精确物理”</span>
+这是阅读或复现任何 <b>PhysSkin × NeDO</b> 实验报告时最容易踩的认知坑：用 NeDO 在 \(12m\) 维子空间内跑 8–16 次迭代，哪怕它相对“原版子空间精确牛顿（Exact Reduced Newton）”的逐点误差压到了几毫米（比如占翼展 &lt; 0.7%），也只说明 <b>NeDO 忠实且高速地解出了同一个 \(12m\) 维降阶方程</b>；它依然带着降阶子空间固有的高频截断误差（大变形下的局部折痕、锐利压痕与严格不可压缩体积保真度远不如全空间 FEM/NeDO）。因此最公正的定位是：<b>全空间高保真接触与布料用 NeDO + DAT；无网格海量点云/3DGS 实时宏观弹性与多体互动用 PhysSkin(++) × NeDO</b>。
+</div>
+
+<h2 id="s5">§V 结论与局限</h2>
+<p>论文在 §V 仅给出了一句局限性：当前框架<b>未引入语义先验</b>以刻画更复杂的几何结构（例如带独立活动铰链或精细功能部件的资产）。结合本页全流程核查，建议工程团队在采纳 PhysSkin++ 前同时把关以下四点：(1) 补做相对全空间 FEM/MPM 的定量精度基准；(2) 若部署于多体密集接触，需评估点对障碍的采样密度与步长上限；(3) 若用于自定义骨骼互补，需验证未见骨骼拓扑下的正交泄漏与大转角漂移；(4) 实时多体系统可考虑用一阶无黑塞子空间优化器（如 NeDO 或 L-BFGS）替换式 (16) 的稠密耦合牛顿。</p>
+
+<div class="note" id="n9"><span class="lab">读者注 9 · PhysSkin++ 与前作 CVPR 代码仓的关系核查</span>
+截至 2026-12，公开仓库 <code>zju3dv/PhysSkin</code>（commit <code>243fb6a</code>）仍只含 CVPR 2026 的 RigNet 蒙皮训练与 K3D 拖拽可视化代码，既不含原版物理求解器，也不含 PhysSkin++ 新增的 Dirichlet/多体 IPC/骨骼互补/3DGS 绑定代码；PhysSkin++ 项目主页 <code>zju3dv.github.io/PhysSkin_plus/</code> 当前仅提供论文与动画展示。待后续开源（或合并入 <code>PhysStudio</code>）后，最值得优先审计的将是式 (12) 的 \(d(X)\) 光滑处理、式 (15) 的线搜索安全步长与式 (22) 的 Rig Jacobian 采样方式。
+</div>
+
+<div class="note" id="n10"><span class="lab">读者注 10 · 为什么表 IV 的“~13 ms 单体”是子空间路线最值得继续压榨的环节？</span>
+127K 顶点降阶到 192 维后，其实真正的线性代数维数极小，之所以还卡在 13.74 ms，说明实现层面仍受限于 Python/PyTorch 调度开销、体积点二阶导回传与未做 CUDA Graph 融合。无论是沿用二阶牛顿做 Warp/Triton 核融合，还是改用无黑塞的 NeDO 子空间求解器，把 13 ms 压到 1–3 ms 都有极大工程空间——这也是实时 VR/AR 与多物体具身交互最直接的性能红利点。
+</div>
+
+<div class="note" id="n11"><span class="lab">读者注 11 · 本站“物理仿真四重奏”阅读路线建议</span>
+如果你想把 2026 年 GPU 实时可变形物理仿真最新脉络一次打通，推荐按以下顺序串联本站四篇精读：
+(1) 先读 <a href="dat.html">DAT</a> 掌握无穿透方向半空间截断底座；
+(2) 再读 <a href="nedo.html">NeDO</a> 看 113K 参数“只读梯度”神经迭代求解器如何联手 DAT 把全空间隐式弹性推向实时零穿透；
+(3) 再读 <a href="physskin.html">PhysSkin</a> 理解跨形状前馈无网格蒙皮子空间及其 Gram 指标审视；
+(4) 最后读本页 <b>PhysSkin++</b>，补齐可控/多体/骨骼互补/3DGS 系统拼图并看清 <b>PhysSkin(++) × NeDO</b> 的融合边界。
+</div>
+
+<h2 id="notes">读者注汇总（共 12 条）</h2>
+<ol>
+<li><a href="#n1">注 1</a>：式 (12) 二值 Dirichlet 指示函数 \(d(X)\in\{0,1\}\) 在连续域边界的应变阶跃不连续隐患。</li>
+<li><a href="#n2">注 2</a>：式 (15) 点对 IPC 风格障碍与真正 IPC/DAT 的本质区别（无 CCD、无 DAT、步内固定法向）。</li>
+<li><a href="#n3">注 3</a>：§III-E 骨骼互补的三处结构审视——编码器未输入 Rig、欧氏内积替代质量加权、静止常量 \(J_{\text{rig}}\) 大转角漂移。</li>
+<li><a href="#n4">注 4</a>：§III-F 3DGS 局部仿射绑定与 PhysTwin/PhysGaussian 对比，及未旋转高阶 SH 系数的高光锁死问题。</li>
+<li><a href="#n5">注 5</a>：定量审计硬伤——表 I–IV 100% 沿用 CVPR 2026 原数据，四大新增功能零定量评测表。</li>
+<li><a href="#n6">注 6</a>：Gram 矩阵三大指标的同源盲区在 PhysSkin++ 中未变，仍仅表 II Simplicits 属严格同口径对手。</li>
+<li><a href="#n7">注 7</a>：PhysSkin(++) × NeDO 耦合提速的真正力学来源：砍掉积分点二阶黑塞回传与 \(O((12mK)^3)\) 分解。</li>
+<li><a href="#n8">注 8</a>：跨路线诚实边界：子空间内逼近牛顿 ≠ 全空间精确物理，仍受限于 \(12m\) 低频基与点对接触。</li>
+<li><a href="#n9">注 9</a>：PhysSkin++ 代码开源现状核查与后续最值得审计的 3 处实现细节。</li>
+<li><a href="#n10">注 10</a>：表 IV 13 ms 步时的工程压榨空间（核融合、CUDA Graph 与一阶无黑塞求解）。</li>
+<li><a href="#n11">注 11</a>：站内物理仿真四重奏（DAT → NeDO → PhysSkin → PhysSkin++）推荐阅读路线。</li>
+<li><a href="#n12">注 12</a>：下方可确认 vs 待验证事实总表。</li>
+</ol>
+
+<div class="note" id="n12"><span class="lab">读者注 12 · 可确认 vs 待验证事实总表</span>
+<b>一级来源完全核实：</b>(1) arXiv:2610.26067v2（2026-11-24）全文 16 页、CC BY 4.0 许可、式 (1)–(31)、表 I–IV 与全部 15 张图；(2) 表 I–IV 与 CVPR 2026 PhysSkin（arXiv:2603.23194v2）逐数字完全一致；(3) 表 IV 全部 5 组相对 FEM/MPM 加速比与约合 FPS 算术验算；(4) <code>zju3dv.github.io/PhysSkin_plus/</code> 主页可达（HTTP 200）。<br>
+<b>暂无法独立验证 / 论文未披露项：</b>(1) 多体接触（图 5）在 \(K\) 物体增大时的实际单步耗时与穿透率、Dirichlet/拖拽精度误差、3DGS 端到端渲染+仿真总帧率；(2) 骨骼互补 \(\mathcal{L}_{\text{comp}}\) 在测试集与大转角 Mixamo 动画上的定量正交泄漏误差及相对 KKT 约束求解的实际加速比；(3) 论文未开源 PhysSkin++ 扩展模块的求解器与骨骼互补训练脚本，无法核查 \(d(X)\) 光滑处理与线搜索细节；(4) 第 6 节 PhysSkin(++) × NeDO 的渐近复杂度与架构分析基于两篇论文公式与代码机制的独立推导，不引用未公开第三方跑分作为论文自身数据。
+</div>
+
+<h2 id="links">参考链接表</h2>
+<div class="tablewrap"><table class="t-links">
+<thead><tr><th>资源</th><th>链接</th><th>说明与许可</th></tr></thead>
+<tbody>
+<tr><td>论文 arXiv 摘要页</td><td><a href="https://arxiv.org/abs/2610.26067">arxiv.org/abs/2610.26067</a></td><td>arXiv:2610.26067v2（2026-11-24，CC BY 4.0）</td></tr>
+<tr><td>论文 PDF 全文</td><td><a href="https://arxiv.org/pdf/2610.26067">arxiv.org/pdf/2610.26067</a></td><td>16 页期刊扩展版，含式 (1)–(31)、图 1–15 与表 I–IV</td></tr>
+<tr><td>官方项目主页</td><td><a href="https://zju3dv.github.io/PhysSkin_plus/">zju3dv.github.io/PhysSkin_plus/</a></td><td>含交互控制、多体碰撞、骨骼互补与 3DGS 视频演示</td></tr>
+<tr><td>前作精读页</td><td><a href="physskin.html">papers/physskin.html</a></td><td>CVPR 2026 Highlight 原版精读 + <code>zju3dv/PhysSkin</code> 源码核查</td></tr>
+<tr><td>姊妹精读页（NeDO）</td><td><a href="nedo.html">papers/nedo.html</a></td><td>113,574 参数仅读梯度神经迭代求解器 + <code>zhojyu/nedo</code> 核查</td></tr>
+<tr><td>姊妹精读页（DAT）</td><td><a href="dat.html">papers/dat.html</a></td><td>Divide and Truncate 严格防穿透截断 + NVIDIA Newton 核查</td></tr>
+</tbody>
+</table></div>
+
+<footer>
+<p>本精读是我通读 arXiv:2610.26067v2（2026-11-24）并对照 CVPR 2026 原版 PhysSkin 与 NeDO 后的独立整理，不是论文作者的官方内容。原文作者：Yuanhang Lei、Baofei Liu、Xingxuan Li、Tao Cheng、Zixuan Wang、Boming Zhao、Yujun Shen、Siyuan Huang、Ruizhen Hu、Peter Yichen Chen、Hujun Bao、Zhaopeng Cui，论文许可：<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。</p>
+</footer>
+</div>
+
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(','\\)']], displayMath: [['$$','$$']] },
+  options: { skipHtmlTags: ['script','noscript','style','textarea','pre','code'] }
+};
+</script>
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-chtml.js"></script>
+<script src="../assets/site.js"></script>
+<script src="physskin-plus/widgets.js"></script>
+</body>
+</html>

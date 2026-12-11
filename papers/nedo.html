@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NeDO（Neural Deformable Optimizer）论文精读 · Paper Reading Lab</title>
+<meta name="description" content="Neural Deformable Optimizer (NeDO, Zhou et al. 2026-12) 中文逐节精读：仅读势能梯度与短历史的 113,574 参数神经迭代求解器，融合 DAT 零穿透截断与 CUDA Graph 条件节点；含式 (1)–(16)、算法 1、表 1–5、§5 涌现 PCG 机制剖析、三组交互图、zhojyu/nedo (50b39c7) 源码核查及 12 条独立读者注。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+.t-sm{min-width:480px}.t-t1{min-width:600px}.t-t2{min-width:540px}.t-t3{min-width:520px}.t-t4{min-width:860px}.t-cmp{min-width:680px}.t-code{min-width:680px}.t-links{min-width:620px}
+.arch-detail{margin-top:10px;padding:10px 13px;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:3px;background:var(--bg2);font-size:12.5px;line-height:1.68;color:var(--fg)}
+.arch-detail[hidden]{display:none}
+td.num,th.num{text-align:right;font-family:var(--font-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.grp td{background:var(--bg2);font-weight:700;color:var(--fg);font-size:12px;letter-spacing:.02em}
+tr.hl td{background:rgba(15,118,110,0.08);font-weight:600}
+tr.warn td{background:rgba(220,38,38,0.06)}
+.authors{font-size:14.5px;color:var(--fg);margin:0 0 8px;line-height:1.7}
+.eq{margin:14px 0;padding:10px 14px;border-left:2px solid var(--line-strong);background:var(--bg2);overflow-x:auto}
+.eq .eq-cap{font-family:var(--font-mono);font-size:11.5px;color:var(--muted);margin:0 0 4px}
+.eq mjx-container{max-width:100%;overflow-x:auto;overflow-y:hidden}
+.alg-box{margin:14px 0;padding:12px 15px;border:1px solid var(--line-strong);border-radius:4px;background:var(--bg2);font-size:13px;line-height:1.72}
+.alg-box .alg-hd{font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--fg);padding-bottom:6px;margin-bottom:8px;border-bottom:1px solid var(--line)}
+.alg-box ol{margin:4px 0 0;padding-left:22px}
+.alg-box li{margin:2px 0}
+.fig-card{margin:14px 0;padding:11px 14px;border:1px solid var(--line);border-left:3px solid var(--line-strong);border-radius:3px;background:var(--bg2);font-size:13px;line-height:1.68}
+.fig-card b{color:var(--fg)}
+.viz-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 14px;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+.viz .cap{margin:0}
+.viz .subcap{font-family:var(--font-mono);font-size:11.5px;color:var(--muted);margin:0}
+.viz-stage{position:relative;margin:8px 0 4px}
+.viz svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.viz-grid{stroke:var(--line);stroke-width:1;opacity:.85}
+.viz-tick{fill:var(--muted);font:11.5px var(--font-mono)}
+.viz-lab{fill:var(--fg);font:12px var(--font-body);font-weight:600}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:13px;color:var(--muted);margin:8px 0}
+.ctl[hidden],.ctl [hidden]{display:none}
+.ctl label{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.ctl input[type=range]{width:150px;accent-color:var(--accent)}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line-strong);border-radius:3px;overflow:hidden}
+.seg button{background:none;border:0;border-right:1px solid var(--line);color:var(--muted);font:inherit;font-size:12.5px;padding:3px 11px;cursor:pointer;transition:background .15s ease,color .15s ease}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--bg2);color:var(--fg);font-weight:600}
+.readout{font-family:var(--font-mono);font-size:12px;color:var(--muted);margin:8px 0 0;max-width:none;line-height:1.65}
+.viz-tip{position:absolute;z-index:20;pointer-events:none;background:var(--surface);border:1px solid var(--line-strong);border-radius:3px;padding:8px 11px;min-width:210px;max-width:360px;box-shadow:var(--shadow);font-size:12px;line-height:1.55;color:var(--fg)}
+.viz-tip .tip-title{font-weight:600;display:flex;align-items:center;gap:6px;margin-bottom:2px}
+.viz-tip .tip-title i{display:inline-block;width:9px;height:9px;border-radius:1.5px;flex:none}
+.viz-tip .tip-val{font-family:var(--font-mono);font-size:12px}
+.viz-tip .tip-sub{font-size:11px;color:var(--muted);margin-top:1px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><a class="brand" href="../index.html">Paper Reading Lab</a>
+<nav><a href="../index.html#list">论文列表</a><a href="dat.html">DAT</a><a href="physskin.html">PhysSkin</a><a href="physskin-plus.html">PhysSkin++</a><a href="b-ipc.html">B-IPC</a><a href="https://github.com/haoxiangNtu/paper-reading-lab">GitHub</a></nav></header>
+
+<p class="eyebrow">Preprint · 2026-12-02 · 22 页 · 官方代码 Apache-2.0 · 论文精读</p>
+<h1>NeDO：仅读梯度与短历史的 11 万参数神经迭代求解器，让隐式弹性仿真实时且零穿透</h1>
+<p class="orig">Neural Deformable Optimizer</p>
+<p class="authors">Jingyu Zhou¹*、Chenyang Zhou¹*、Junjie Cao¹†、Miles Macklin²、Anka He Chen²†（¹ 大连理工大学、² NVIDIA；* 共同一作，† 共同通讯）。</p>
+<div class="meta">
+<a href="https://zhoujingyu.com/nedo/">项目主页</a>
+<a href="https://zhoujingyu.com/nedo.pdf">PDF 全文（22 页）</a>
+<a href="https://github.com/zhojyu/nedo">官方仓库（Apache-2.0 · 50b39c7）</a>
+<a href="https://github.com/newton-physics/newton-neural">Newton SolverNeDO 集成</a>
+</div>
+
+<div class="callout">
+<p><b>许可与插图说明。</b>论文 PDF（<code>zhoujingyu.com/nedo.pdf</code>，22 页，2026-12-02）未标注开放重分发许可，按本站版权边界，本页<b>不裁切、不收录任何 PDF 原图</b>；文中对关键插图以文字精炼转述并附原文页码直链（<code>看原图 ↗</code>），同时以 <code>papers/nedo/widgets.js</code> 自绘三组基于原文实验数据与官方源码的交互图表。</p>
+<p><b>官方仓库深度核查。</b>通读官方仓库 <a href="https://github.com/zhojyu/nedo"><code>zhojyu/nedo</code></a>（Apache-2.0，commit <code>50b39c7</code>，2026-12-10），完整核验 <code>nedo/nn/network.py</code>、4 阶段手写 FP16 Triton 核 <code>nedo/nn/fused.py</code>、CUDA Graph 条件节点管线 <code>nedo/solver/graph.py</code>、<code>nedo/collision/dat.py</code>、<code>nedo/solver/joint_body.py</code> 与训练入口 <code>nedo/train/runner.py</code>。另注：若想看 NeDO 如何与无网格降阶子空间耦合，可同步延伸阅读站内 <a href="physskin.html">PhysSkin</a> 与 <a href="physskin-plus.html#synth">PhysSkin++ × NeDO 耦合解析</a>。</p>
+</div>
+
+<nav class="toc" id="toc" aria-label="目录">
+<a href="#tldr">摘要与速览</a>
+<a href="#rel">站内物理仿真对照</a>
+<a href="#s1">1–2 动机与相关工作</a>
+<a href="#s3">3 方法：只读梯度的迭代优化器</a>
+<a href="#w-arch">交互 · 架构与 CUDA Graph</a>
+<a href="#s4">4 实验、表 1/2/4/5 与鲁棒性</a>
+<a href="#w-bench">交互 · 表 1 与表 4 性能全景</a>
+<a href="#s5">5 机制解剖：为何逼近且超越 PCG</a>
+<a href="#w-mech">交互 · 六频段消除与预条件</a>
+<a href="#app">附录 A–D：训练、摩擦与算法 1</a>
+<a href="#code">仓库 50b39c7 深度核查</a>
+<a href="#s6">6 局限与边界</a>
+<a href="#notes" class="rn">读者注汇总（12）</a>
+<a href="#links">链接表</a>
+</nav>
+
+<h2 id="tldr">摘要与速览</h2>
+<p>神经物理仿真长期面临两难困境：一端是 <b>ContourCraft / SENC / ClothTransformer</b> 等单步神经代理模型，推理快但<b>无法继续迭代收敛</b>，剧烈运动下每帧累积数百至数万对穿透且外推即崩；另一端是 <b>GIPC / Newton-CG / VBD</b> 等经典物理求解器，要么靠黑塞阵分解慢到每帧数秒，要么对高分辨率、大刚度比与大质量比极度敏感。<b>NeDO（Neural Deformable Optimizer）</b>由大连理工大学与 NVIDIA（DAT 与 VBD 原班核心作者 Anka He Chen、Miles Macklin）联合提出，用极其克制的范式一刀劈开这个僵局：<b>不学物理代理，只学隐式欧拉增量势能的“单步迭代更新规则”</b>。</p>
+<ul>
+<li><b>极简输入契约（§3.1.1）：</b>仅 <b>113,574 参数</b>的 1 层 96 维图神经网络，<b>只读取当前势能梯度 \(\nabla_X G\) 与短窗口内的历史梯度/历史真实位移</b>——不输入顶点坐标、质量、材料参数、碰撞法向或黑塞矩阵。由此单次无监督训练（15 件单层服装 + 56 段 AMASS 人体动作）即零样本泛化至多层服饰、未见缝合能量、弹塑性金属冲压/揉皱、布料撕裂、玻璃碎裂（400 MPa）、181K 四面体体弹性以及 Franka 机械臂叠衣。</li>
+<li><b>方向–尺度解耦 + 交错 DAT 零穿透（§3.1.2 &amp; §3.2）：</b>逐点预测方向 \(d_i^{(k)}\)，经全局均值池化预测乘法递推步长 \(s^{(k)} = s^{(k-1)}\exp(l^{(k)})\)；训练期用有限三次接触势免 DAT 训练，推理期在<b>每次迭代后交错执行 <a href="dat.html">DAT</a> 平面半空间截断</b>并把真实截断位移写回历史，保证全流程 0 穿透。</li>
+<li><b>压倒性速度与鲁棒性（§4，单卡 RTX 4090）：</b>单迭代仅 <b>0.37 ms</b>（比 VBD 的 2.43 ms 快 <b>6.6×</b>），等壁钟时间下残差比 VBD 低 2 个量级、比 L-BFGS 低 3 个量级、比 Newton-CG 低 4 个量级。Two layers（45.4K 三角面）5 迭代达 <b>64.98 Eff. FPS</b> 且 0 穿透（比 GIPC 0.282 FPS 快 <b>230×</b>）；极限 Breakdancing 20 迭代达 <b>21.55 Eff. FPS</b> 且 0 穿透（比 GIPC 0.134 FPS 快 <b>161×</b>，VBD 5i/20i 全军覆没 NaN）；501K 顶点悬梁伸长仅 12%（VBD 160%），100× 刚度比误差 1.0 mm（VBD 110 mm），100× 质量比误差 0.5 mm（XPBD 57 mm）。</li>
+<li><b>§5 机理实证：无黑塞却自发学会 PCG 三要素并超越 PCG：</b>作者通过探针实验证实，NeDO 仅凭观察梯度变化自发涌现出：(1) 对角曲率预条件（式 13 指数 \(q \approx 1\)）；(2) 共轭梯度级动量（与 CG 差距在 1.5× 内）；(3) 隐式精确线搜索（最优步长比中位数 0.97）。更惊人的是，单步 NeDO 消除 <b>34%</b> 剩余能量（高于 Jacobi-PCG 的 32%），在占总剩余能量 78% 的最柔三频段最高领先 PCG <b>1.3×</b>！</li>
+<li><b>本页源码核查（<code>zhojyu/nedo</code> <code>50b39c7</code>）揭开的 5 项硬核真相：</b>
+  (1) <b>113,574 参数量之谜数学证毕：</b>论文正文写 \(k_{\text{his}}=3\) 且式 (8) 写标量尺度，但精确参数账本证明 <b>113,574</b> 恰等于源码 <code>network.py</code> 的 <b>\(k_{\text{his}}=1\)（9 通道）+ 三轴独立对数步长（<code>scale_head → 3</code>）</b>（差值精确为 0；若 \(k_{\text{his}}=3\) 则是 114,726，恰多 1.01%）；
+  (2) <b>动态 DCD 与 CUDA Graph 矛盾的真正解法：</b><code>graph.py</code> 借助 Warp 的 <b>CUDA Graph 条件节点</b>（<code>wp.capture_while</code> + <code>wp.capture_if</code>），把动态锚点重检直接塞进 GPU 驻留图内，仅接触对缓冲区溢出时才退回 CPU；
+  (3) <b>4 阶段手写 FP16 Triton 融合核 + 训练提速一倍：</b><code>fused.py</code> 把 LayerNorm 参数折入线性层并用 <code>2³²</code> 定点 <code>int64 atomic_add</code> 池化；仓库训练靠 CUDA-graphed Muon+AdamW 把 RTX 4090 训练时间从论文的 <b>98 分钟砍半至 48 分 47 秒</b>（约 9–10 GB 显存）；
+  (4) <b>\(\Pi_s\) 尺度修正的真实代码实现：</b><code>solver.py:95</code> 并非复杂比例映射，而是将 <code>log_scale</code> 硬上限锁在 <code>log(0.5·γ·r_q)</code>（DAT 安全半径）；
+  (5) <b>极限场景隐藏开关与瓶颈：</b>碰撞检测 + DAT 占单步 <b>64.9%</b>（网络前向仅 15.8%），且 <code>breakdancing.yaml</code> 开了 <code>exclude_hand_contact: true</code>，同时动态人体通过 <code>JointBody</code> 变软体牵引以防穿透，卡死时会偏离预设动作。</li>
+</ul>
+
+<h2 id="rel">站内物理仿真页面对照</h2>
+<div class="tablewrap"><table class="t-cmp">
+<thead><tr><th>站内页面</th><th>核心角色与求解空间</th><th>防穿透机制与接触规模</th><th>与 NeDO 的本质关系</th></tr></thead>
+<tbody>
+<tr class="hl"><td><b>NeDO（本页）</b></td><td>全空间隐式弹性<b>神经迭代求解器</b>（113K GNN，只读梯度与历史）</td><td>每次迭代后交错 Planar-DAT 截断，多体联合 0 穿透</td><td>替代 VBD / Newton-CG / PCG 的内层优化引擎，等时间残差低 2–4 个量级，但不改变物理势能定义。</td></tr>
+<tr><td><a href="dat.html">DAT</a></td><td>多物理耦合<b>安全投影滤波层</b>（与 VBD 结合达 4M 顶点 12.6 ms）</td><td>方向分隔半空间 Planar-DAT + 反转截断</td><td><b>NeDO 的直接组件与亲兄弟</b>（共同作者 Anka He Chen、Miles Macklin），<code>nedo/collision/dat.py</code> 直接改自 Newton DAT。</td></tr>
+<tr><td><a href="physskin.html">PhysSkin</a> / <a href="physskin-plus.html">PhysSkin++</a></td><td>无网格<b>神经蒙皮降阶子空间</b>（\(12m\) 维手柄仿射坐标）</td><td>PhysSkin++ 用点对 IPC 势 + 边界罚函数（无严格 CCD/DAT）</td><td><b>正交且可组合：</b>PhysSkin 压缩状态维度（\(3n \to 12m\)），NeDO 加速势能迭代（去掉黑塞阵）；详见 <a href="physskin-plus.html#synth">PhysSkin++ × NeDO 耦合解析</a>。</td></tr>
+<tr><td><a href="b-ipc.html">B-IPC</a></td><td>千环境批量全空间牛顿 + CCD 线搜索（面向 RL 并行训练）</td><td>严格光滑对数障碍 + CCD 上界</td><td>B-IPC 是严格二阶经典求精路线；NeDO 以一阶无黑塞神经网络换取单场景 161–230× 加速（对比 GIPC）。</td></tr>
+<tr><td><a href="crashtral.html">Crashtral</a></td><td>1.48B Transformer 全车碰撞端到端神经代理</td><td>依赖 5.5 万场显式 FEM 轨迹监督</td><td>典型大数据代理范式对照：Crashtral 拟合轨迹，NeDO 0 轨迹自监督、靠显式物理梯度驱动迭代。</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="s1">1–2 动机、隐式欧拉底座与相关工作</h2>
+<p>布料与软体仿真的物理时间积分常写作隐式后向欧拉的增量势能最小化问题（§3，式 1）：</p>
+<div class="eq">
+<div class="eq-cap">式 (1) · 隐式欧拉增量势能（Incremental Potential）</div>
+$$X^{t+1} = \arg\min_{X} G(X) = \arg\min_{X} \left[\frac{1}{2h^2}\|X - Y\|_M^2 + E(X)\right], \qquad Y = X^t + hV^t + h^2 a_g$$
+</div>
+<p>其中 \(h\) 为时间步长（默认 \(1/300\text{ s}\)），\(M\) 为质量阵，势能 \(E(X)\) 在训练服装场景中包含：去掉对数项的稳定 Neo-Hookean 三角面弹性势（避免翻转奇异）、铰链二面角弯曲势，以及三次接触势 \(E_c\) 与光滑库仑摩擦势 \(E_f\)。完成优化后更新速度 \(V^{t+1} = (X^{t+1} - X^t)/h\)。</p>
+<p>作者在 §2 将现有路线归为三类并精准点出盲区：(1) <b>经典隐式求解器</b>（Newton-CG、IPC/GIPC、PD、VBD、JGS2）：精确但受限于全局线性系统求逆或局部信息传播慢，对高网格密度与高刚度/质量比极度敏感；(2) <b>神经代理仿真器</b>（HOOD、ContourCraft、SENC、ClothTransformer、MeshGraphNets 等）：把整个时间步打包成单次前向映射，无法按需追加迭代降残差，且一旦脱离训练分布或遇到严苛接触便迅速累积数百上千穿透；(3) <b>学习优化器（Learned Optimizers）</b>（Metamizer、FNOPT 等）：此前仅在规则网格上的光滑无接触 PDE 势能上验证，从未在不规则三角/四面体网格上与严格防穿透接触结合。</p>
+
+<div class="note" id="n1"><span class="lab">读者注 1 · 为什么“学更新规则”比“学轨迹代理”拥有天然的外推护城河？</span>
+把物理势能的真实解析梯度 \(g = \nabla_X G(X)\) 留在神经网络外部、由精确 GPU 物理核函数每步重算，相当于给神经网络装上了<b>永不漂移的物理指南针</b>：无论测试时换成完全没见过的 181K 四面体、多裁片缝合弹簧、400 MPa 脆性断裂还是弹塑性金属屈服，只要物理引擎能算出 \(g\)，网络面临的数学问题就始终是同一个——“给定当前局部梯度与上一步梯度变化，怎么迈出最省能量的一步”。这解释了为什么 113K 参数单训 15 件衣服能横扫所有异构物理场景。
+</div>
+
+<h2 id="s3">3 方法：只读梯度的迭代优化器与 DAT 交错截断</h2>
+
+<h3>3.1 仅靠梯度与短历史的图神经网络（§3.1.1–3.1.2）</h3>
+<p>将网格 \(\mathcal{M}=(\mathcal{V}, \mathcal{E})\) 视为图。在第 \(t\) 时间步的第 \(k\) 次迭代，节点 \(i\) 的原始输入仅由当前势能梯度与过去 \(k_{\text{his}}\) 步的梯度、真实应用位移拼接而成（式 3）：</p>
+<div class="eq">
+<div class="eq-cap">式 (3)–(4) · 梯度-历史节点特征与编码</div>
+$$f_i^{t,(k)} = \Big(g_i^{t,(k)},\; \underbrace{g_i^{t,(k-1)},\dots,g_i^{t,(k-k_{\text{his}})}}_{\text{历史梯度}},\; \underbrace{\Delta x_i^{t,(k-1)},\dots,\Delta x_i^{t,(k-k_{\text{his}})}}_{\text{历史真实位移}}\Big), \qquad v_i^{t,(k)} = \mathrm{MLP}_{f\to v}(f_i^{t,(k)})$$
+</div>
+<p><b>最关键的尺度不变归一化：</b>窗口内所有梯度统一除以<b>当前全网格梯度的全局 RMS</b>（保留相邻迭代间梯度的相对幅值变化——这是网络反推局部曲率的唯一线索！），所有历史位移统一除以<b>上一步全局尺度 \(s^{t,(k-1)}\)</b>（而非各自 RMS；表 5 证实若除以位移 RMS 会直接发散）。</p>
+<p>随后仅做<b>单层 1-ring 均值消息传递</b> + LayerNorm + 4× 展开 FFN（式 5–6）：</p>
+<div class="eq">
+<div class="eq-cap">式 (5)–(6) · 单层 1-ring 均值聚合块（MeanGraphBlock）</div>
+$$m_i^{t,(k)} = \frac{1}{|\mathcal{N}(i)|}\sum_{j\in\mathcal{N}(i)} \mathrm{LayerNorm}(v_j^{t,(k)}), \qquad \tilde{v}_i^{t,(k)} = v_i^{t,(k)} + W_m m_i^{t,(k)}, \qquad v_i^{t,(k)} \leftarrow \tilde{v}_i^{t,(k)} + \mathrm{FFN}(\mathrm{LayerNorm}(\tilde{v}_i^{t,(k)}))$$
+</div>
+<p><b>方向与全局步长解耦（式 7–9）：</b>不同场景物理尺度跨度极大（如布料微振 \(10^{-5}\text{ m}\) 与剧烈冲击 \(10^{-2}\text{ m}\)），直接回归绝对位移极难泛化。NeDO 将更新拆成逐点无量纲方向 \(d_i^{t,(k)}\) 与全局乘法递推尺度 \(s^{t,(k)}\)：</p>
+<div class="eq">
+<div class="eq-cap">式 (7)–(9) · 方向头、乘法递推尺度头与候选位移</div>
+$$d_i^{t,(k)} = \mathrm{MLP}_{v\to d}\big(\mathrm{LayerNorm}(v_i^{t,(k)})\big), \qquad l^{t,(k)} = \mathrm{MLP}_{v\to l}\!\left(\frac{1}{|\mathcal{V}|}\sum_{i\in\mathcal{V}} v_i^{t,(k)}\right)$$
+$$s^{t,(k)} = s^{t,(k-1)}\exp\!\big(l^{t,(k)}\big), \qquad \Delta X^{t,(k)} = s^{t,(k)} d^{t,(k)}$$
+</div>
+<p>首步初始尺度 \(s^{0,(-1)} = 10^{-4}\)，历史项置零；后续时间步则<b>直接跨帧继承</b>上一时间步末端的 \(s\) 与历史，避免每帧重新热身。</p>
+
+<div class="note" id="n2"><span class="lab">读者注 2 · 尺度解耦的本质与源码三轴步长秘密</span>
+仔细看式 (8) 与表 2/表 5 的对比：去掉全局尺度（残差比 0.046→0.155）、每步重新预测不跨步递推（→0.314）、以及逐节点/局部 \(k\)-ring 预测尺度（全部直接 <code>Failed</code> 发散！）都灾难性退化。为什么？因为全局乘法递推 \(s^{(k)} = s^{(k-1)}\exp(l^{(k)})\) 构成了一个<b>跨越数量级的对数域自动增益控制器</b>，使网络能在 \(10^{-9}\text{ m}\) 到 \(10^{-1}\text{ m}\) 任意量级无缝伸缩；而逐点独立放大步长会破坏相邻顶点的相对步调并放大高频数值震荡。更有趣的是，核查 <code>nedo/nn/network.py:133</code> 发现官方代码实际输出的是 <b>3 维（\(x, y, z\) 三轴独立）</b>全局对数步长，且调整量用 \(2\tanh(z/2)-1 \in (-3,+1)\) 限幅——这同时精准解释了 <b>113,574</b> 参数的来历（见 <a href="#code">源码核查节</a>）。
+</div>
+
+<h3>3.2 碰撞能量、DAT 交错截断与动态人体耦合（§3.2）</h3>
+<p>接触势采用有限三次惩罚（式 10），对顶点–三角面（VT）与边–边（EE）碰撞对均统一定义：</p>
+<div class="eq">
+<div class="eq-cap">式 (10)–(11) · 三次接触势能与 DAT 迭代截断</div>
+$$E_p = k_c\big(\max(r_c - d_p, 0)\big)^3, \qquad X^{t,(k+1)} = X^{t,(k)} + \mathcal{T}\big(\Delta X^{t,(k)}\big)$$
+</div>
+<p>其中 \(d_p\) 为图元间距，\(r_c\) 为接触激活半径，摩擦力以法向载荷 \(N_p = |\partial E_p / \partial d_p|\) 构造光滑库仑势 \(E_{f,p}\)（附录 B 式 14–15）。为何不用 IPC 的对数障碍？<b>因为训练期不启用 DAT！</b>三次势在发生穿透（\(d_p \le 0\)）时依然处处有限且平滑可微，允许训练初期初始穿着或快速动作中出现穿透而不会立刻 NaN 爆炸。</p>
+<p>到了推理期，只要初始状态无穿透，每次 NeDO 输出候选步 \(\Delta X^{t,(k)}\) 后立刻经 <b>Planar-DAT</b>（<a href="dat.html">站内 DAT 精读</a>）做方向半空间平面截断 \(\mathcal{T}(\cdot)\)，确保每步严格无穿透；随后以 \(\Pi_s\) 修正步长尺度，并把<b>截断后的真实位移</b> \(\delta X = X^{t,(k+1)} - X^{t,(k)}\) 写回历史缓冲。</p>
+<p><b>高速运动人体（Animated Body）的特殊处理：</b>仅截断布料无法阻止运动学刚体直接“穿墙”切入布料。为此论文在高速/紧身场景下将人体网格临时建模为<b>受弹簧拉向预设动画目标的柔体表面</b>，与布料拼成联合网格共同接受 DAT 截断——代价是当布料卡死时，该步人体会暂时偏离预设动画轨迹（§6 局限与 <code>JointBody</code> 实测指标）。</p>
+
+<h3>3.3 无监督单步反传训练与课程学习（§3.3 &amp; 附录 A）</h3>
+<p>训练零轨迹监督、零标注、且<b>全程不开 DAT</b>，仅维护一个大小为 \(P=12\) 的仿真实例池，每步随机抽 \(B=8\) 个实例各向前推 1 次优化迭代，直接最小化更新后位形的增量势能（式 12）：</p>
+<div class="eq">
+<div class="eq-cap">式 (12) · 单迭代无监督势能损失（不跨迭代 BPTT）</div>
+$$\mathcal{L}(\theta) = \frac{1}{B}\sum_{b=1}^{B} G_b\!\big(X_b + \Delta X_b(\theta)\big)$$
+</div>
+<p>关键训练稳态技巧包括：(1) <b>仅通过当前单次迭代反向传播</b>，历史与前序位形均 detach，避免长时展开梯度爆炸；(2) <b>逐实例反向梯度归一化</b>（源码 <code>NormalizeBackward</code> / <code>NormalizePackedBackward</code>），平衡处于不同收敛阶段与不同材质刚度的样本权重；(3) <b>滚动时域课程（Rollout Horizon Curriculum）</b>：重置前模拟的时间步数从 \(\{1,2,4,8,16,32,64,128\}\) 中抽取，初始仅开 1 步，每 5,000 步解锁下一档并保持最多 6 档滑窗；(4) <b>接触刚度线性预热</b>（源码 <code>train.yaml</code> 披露：前 100K 步从 \(1/300\) 线性爬坡至 1.0）。全部 50 万步使用 <b>Muon</b> 优化器（余弦退火 \(10^{-4}\to 10^{-7}\)），单卡 RTX 4090 论文版耗时 <b>98 分钟</b>（官方开源优化版仅 <b>48 分 47 秒</b>）。</p>
+
+<div class="viz" id="w-arch">
+<div class="viz-head">
+<p class="cap">交互图 1 · NeDO 113,574 参数架构、CUDA Graph 条件节点管线与图 32 耗时拆解</p>
+<p class="subcap">数据来源：nedo.pdf §3.1/Fig. 32/Alg. 1 与 zhojyu/nedo (50b39c7) 源码实测</p>
+</div>
+<div class="ctl">
+<div class="seg" id="w-arch-seg">
+<button type="button" data-v="pipeline" aria-pressed="true">迭代管线与源码核查（可点击模块）</button>
+<button type="button" data-v="profile" aria-pressed="false">图 32 单步耗时占比 &amp; 113,574 参数账本</button>
+</div>
+</div>
+<div class="viz-stage">
+<svg id="w-arch-svg" viewBox="0 0 880 318" role="img" aria-label="NeDO 迭代管线与耗时参数分布交互图"></svg>
+<div class="viz-tip" id="w-arch-tip" hidden></div>
+</div>
+<div class="arch-detail" id="w-arch-detail"></div>
+<p class="readout" id="w-arch-readout"></p>
+</div>
+
+<h2 id="s4">4 实验评估：对比表 1、全场景表 4、鲁棒性与消融表 2/5</h2>
+<p>所有实验在单张 NVIDIA RTX 4090 上运行，且<b>全部共享唯一一套单次自监督权重</b>（15 件单层服装 + 56 段 AMASS 动作，零微调）。有效帧率（Eff. FPS）以 60 Hz 渲染目标定义：在默认 \(h = 1/300\text{ s}\)（每 60 Hz 帧含 5 个物理子步）下，\(\text{Eff. FPS} = 1000 / (5 \times t_{\text{avg,ms}}) = 200 / t_{\text{avg,ms}}\)。</p>
+
+<div class="fig-card">
+<b>原文视觉结果导览（因 PDF 无开放许可，不嵌原图，附直链）：</b>
+多层服饰序列（Two layers、Breakdancing、Dance、Ballet、Basketball、Hanging、Cartwheel、Jump）展示 NeDO 在倒立、高踢腿与多件套叠下持续保持零穿透与干爽摩擦折痕（<a href="https://zhoujingyu.com/nedo.pdf#page=1">图 1–5 ↗</a>、<a href="https://zhoujingyu.com/nedo.pdf#page=19">图 33–42 ↗</a>）；零样本跨物理演示覆盖多裁片未见缝合能量（Rumba/Kick）、5 层叠布旋转球、Franka 机械臂折叠 T 恤、弹塑性金属杯冲压与揉皱、181K 四面体软球、完全压扁退化茶壶/犰狳（100 kPa）复原，以及布料撕裂与 400 MPa 玻璃碎裂（<a href="https://zhoujingyu.com/nedo.pdf#page=6">图 11–20 ↗</a>）。
+</div>
+
+<h3>4.1 表 1：与单步神经代理、VBD 及 GIPC 的正面交锋（§4.3）</h3>
+<div class="tablewrap"><table class="t-t1">
+<thead><tr><th>方法与步长/迭代设置</th><th class="num">\(I_{\text{self}}\) ↓</th><th class="num">\(I_{\text{layer}}\) ↓</th><th class="num">\(I_{\text{body}}\) ↓</th><th class="num">Eff. FPS ↑</th><th>关键状态（图 21）</th></tr></thead>
+<tbody>
+<tr class="grp"><td colspan="6">Two layers（外套 + 连衣裙，23.1K 顶点 / 45.4K 三角面）</td></tr>
+<tr><td>ContourCraft (\(1/300\text{ s}\))</td><td class="num">1343.35</td><td class="num">1.18</td><td class="num">7.51</td><td class="num">0.252</td><td>极慢且大量自穿透</td></tr>
+<tr><td>ContourCraft (\(1/30\text{ s}\))</td><td class="num">0.78</td><td class="num">0.12</td><td class="num">4.54</td><td class="num">11.648</td><td>\(t = 1.13\text{ s}\) 后衣物滑落</td></tr>
+<tr><td>SENC (\(1/300\text{ s}\))</td><td class="num">4284.11</td><td class="num">75.69</td><td class="num">187.84</td><td class="num">1.594</td><td>每帧超 4,500 对穿透</td></tr>
+<tr><td>SENC (\(1/30\text{ s}\))</td><td class="num">1218.14</td><td class="num">309.18</td><td class="num">47.92</td><td class="num">12.620</td><td>\(t = 8.90\text{ s}\) 后衣物滑落</td></tr>
+<tr class="warn"><td>ClothTransformer (\(1/60\text{ s}\))</td><td class="num">20091.10</td><td class="num">23946.45</td><td class="num">171.82</td><td class="num">53.58</td><td>单帧 4.4 万穿透，\(t = 0.73\text{ s}\) 崩坏</td></tr>
+<tr><td>VBD (\(1/300\text{ s}\); 5 iter.)</td><td class="num">0</td><td class="num">0</td><td class="num">294.18</td><td class="num">12.12</td><td>人体大量穿透，\(t = 8.83\text{ s}\) 滑落</td></tr>
+<tr><td>VBD (\(1/300\text{ s}\); 20 iter.)</td><td class="num">0</td><td class="num">0</td><td class="num">2.28</td><td class="num">4.67</td><td>仍有布–身穿透，慢 NeDO 20i 6.1×</td></tr>
+<tr><td>GIPC (\(1/300\text{ s}\))</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0.282</td><td>零穿透金标准，但慢 NeDO 5i 230×</td></tr>
+<tr class="hl"><td><b>NeDO (ours) (\(1/300\text{ s}\); 5 iter.)</b></td><td class="num"><b>0</b></td><td class="num"><b>0</b></td><td class="num"><b>0</b></td><td class="num"><b>64.98</b></td><td><b>严格 0 穿透 + 实时超 60 FPS</b></td></tr>
+<tr class="hl"><td><b>NeDO (ours) (\(1/300\text{ s}\); 20 iter.)</b></td><td class="num"><b>0</b></td><td class="num"><b>0</b></td><td class="num"><b>0</b></td><td class="num"><b>28.40</b></td><td>高收敛零穿透，比 GIPC 快 101×</td></tr>
+<tr class="grp"><td colspan="6">Breakdancing（三层服饰极限街舞，14.0K 顶点 / 27.4K 三角面，全长 26.33 s）</td></tr>
+<tr><td>ContourCraft (\(1/300\text{ s}\))</td><td class="num">544.17</td><td class="num">317.50</td><td class="num">728.20</td><td class="num">0.288</td><td>每帧 1,590 对穿透</td></tr>
+<tr><td>ContourCraft (\(1/30\text{ s}\))</td><td class="num">1712.97</td><td class="num">332.97</td><td class="num">1573.95</td><td class="num">1.070</td><td>每帧 3,620 对穿透</td></tr>
+<tr><td>SENC (\(1/300\text{ s}\))</td><td class="num">4600.44</td><td class="num">978.39</td><td class="num">894.31</td><td class="num">2.220</td><td>每帧 6,473 对穿透</td></tr>
+<tr><td>SENC (\(1/30\text{ s}\))</td><td class="num">1460.06</td><td class="num">1223.63</td><td class="num">868.79</td><td class="num">19.546</td><td>每帧 3,552 对穿透</td></tr>
+<tr class="warn"><td>ClothTransformer (\(1/60\text{ s}\))</td><td class="num">Failed</td><td class="num">Failed</td><td class="num">Failed</td><td class="num">Failed</td><td>\(t = 13.02\text{ s}\) 显存溢出 OOM</td></tr>
+<tr class="warn"><td>VBD (\(1/300\text{ s}\); 5 / 20 iter.)</td><td class="num">Failed</td><td class="num">Failed</td><td class="num">Failed</td><td class="num">Failed</td><td>5i 于 \(7.10\text{ s}\)、20i 于 \(11.60\text{ s}\) NaN</td></tr>
+<tr><td>GIPC (\(1/300\text{ s}\))</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0.134</td><td>唯一同样 0 穿透基线，慢 161×</td></tr>
+<tr class="warn"><td>NeDO (ours) (\(1/300\text{ s}\); 5 iter.)</td><td class="num">Failed</td><td class="num">Failed</td><td class="num">Failed</td><td class="num">Failed</td><td>\(t = 11.63\text{ s}\) NaN（预算不足）</td></tr>
+<tr class="hl"><td><b>NeDO (ours) (\(1/300\text{ s}\); 20 iter.)</b></td><td class="num"><b>0</b></td><td class="num"><b>0</b></td><td class="num"><b>0</b></td><td class="num"><b>21.55</b></td><td><b>全程 0 穿透，比 GIPC 快 161×</b></td></tr>
+</tbody>
+</table></div>
+
+<div class="note" id="n3"><span class="lab">读者注 3 · Breakdancing 5 迭代发散与“预算买精度”的真实含义</span>
+表 1 与图 21 很诚实地暴露了一件事：<b>DAT 保零穿透 ≠ 自动保数值不发散</b>！在 Breakdancing 这样剧烈倒立撞击的场景里，5 迭代时 NeDO（11.63 s NaN）和 VBD 5i/20i（7.10 s / 11.60 s NaN）全都会因为残余梯度过大、动量累积而数值爆炸；表 4 也记录了 NeDO 5i 在发散前的单步峰值耗时飙到了 <code>70.93 ms</code>。不同之处在于，当把预算提到 20 迭代时，VBD 依然 NaN，而 NeDO 因为每步收敛率远高于 VBD，顺利压住能量峰值并全程零穿透跑完 26.33 s。这也提醒工程使用者：极端场景仍需根据碰撞烈度动态调高迭代数（表 4 的 Crumple drop 甚至用到 <code>10~75</code> 次自适应迭代）。
+</div>
+
+<h3>4.2 收敛速度与极端病态鲁棒性（§4.4–4.5）</h3>
+<ul>
+<li><b>迭代收敛与耗时（§4.4，图 24–25，<a href="https://zhoujingyu.com/nedo.pdf#page=10">看原图 ↗</a>）：</b>单次迭代上，NeDO 的残差下降斜率与 <b>Newton-CG</b> 相当，但每迭代仅 <b>0.37 ms</b>（VBD 需 2.43 ms，慢 6.6×）。等壁钟时间下，NeDO 残差比 VBD 低 2 个量级、比 L-BFGS 低 3 个量级、比 Newton-CG 低 4 个量级。Two layers 上迭代数从 4 扫至 32，有效帧率从 <b>71.25 FPS</b> 平滑降至 <b>20.63 FPS</b>，形成直观的算力–保真度旋钮。</li>
+<li><b>高网格分辨率（图 26，<a href="https://zhoujingyu.com/nedo.pdf#page=10">看原图 ↗</a>）：</b>重力下垂悬梁从 225 顶点细化至 <b>501K 顶点</b>，固定 10 迭代时 VBD 伸长误差高达 <b>160%</b>，而同样只读 1-ring 邻居（加全局步长）的 NeDO 仅 <b>12%</b>。</li>
+<li><b>100× 刚度比与 100× 质量比（图 27，<a href="https://zhoujingyu.com/nedo.pdf#page=11">看原图 ↗</a>）：</b>(a) 10 kPa 与 1 MPa 交替悬臂梁，15 迭代下 NeDO 距收敛解仅 <b>1.0 mm</b>，VBD 仍偏 <b>110 mm</b>；(b) 10 与 1,000 kg/m³ 交替悬吊梁，5 迭代下 NeDO 误差 <b>0.5 mm</b>，XPBD 偏 <b>57 mm</b>。</li>
+<li><b>极端退化几何复原（图 18 &amp; 图 28，<a href="https://zhoujingyu.com/nedo.pdf#page=11">看原图 ↗</a>）：</b>将 100 kPa 体积四面体犰狳或茶壶完全压扁到单一平面（所有四面体体积为 0 退化），标准牛顿法因黑塞奇异直接失败，NeDO 以 30 迭代从纯梯度稳健恢复原状。</li>
+</ul>
+
+<h3>4.3 表 4：全部 18 组实验配置与性能总表（附录 C，全部 \(h = 1/300\text{ s}\)）</h3>
+<div class="tablewrap"><table class="t-t4">
+<thead><tr><th>实验场景</th><th class="num">顶点数</th><th class="num">面/四面体</th><th class="num">\(\lambda / \mu\)</th><th class="num">Iter.</th><th class="num">\(r_q\) (mm)</th><th class="num">单步均/峰 (ms)</th><th class="num">Eff. FPS ↑</th></tr></thead>
+<tbody>
+<tr class="hl"><td>Two layers (Fig. 21)</td><td class="num">23.1K</td><td class="num">45.4K</td><td class="num">25 / 15</td><td class="num">5</td><td class="num">7</td><td class="num">3.08 / 4.74</td><td class="num"><b>64.98</b></td></tr>
+<tr><td>Two layers (Fig. 21)</td><td class="num">23.1K</td><td class="num">45.4K</td><td class="num">25 / 15</td><td class="num">20</td><td class="num">7</td><td class="num">7.04 / 10.81</td><td class="num">28.40</td></tr>
+<tr class="warn"><td>Breakdancing (Fig. 21)</td><td class="num">14.0K</td><td class="num">27.4K</td><td class="num">20 / 10</td><td class="num">5</td><td class="num">7</td><td class="num">4.80 / 70.93</td><td class="num">– (NaN)</td></tr>
+<tr class="hl"><td>Breakdancing (Fig. 21)</td><td class="num">14.0K</td><td class="num">27.4K</td><td class="num">20 / 10</td><td class="num">20</td><td class="num">7</td><td class="num">9.28 / 17.22</td><td class="num"><b>21.55</b></td></tr>
+<tr><td>Dance (Fig. 5a)</td><td class="num">16.3K</td><td class="num">31.7K</td><td class="num">21 / 11</td><td class="num">10</td><td class="num">8</td><td class="num">3.57 / 8.94</td><td class="num">55.94</td></tr>
+<tr><td>Basketball (Fig. 33)</td><td class="num">21.0K</td><td class="num">41.1K</td><td class="num">20 / 10</td><td class="num">15</td><td class="num">7</td><td class="num">10.36 / 16.53</td><td class="num">19.30</td></tr>
+<tr><td>Hanging (Fig. 37)</td><td class="num">38.2K</td><td class="num">75.4K</td><td class="num">100 / 60</td><td class="num">8</td><td class="num">7</td><td class="num">7.02 / 31.67</td><td class="num">28.47</td></tr>
+<tr><td>Cartwheel (Fig. 35)</td><td class="num">7.8K</td><td class="num">15.5K</td><td class="num">30 / 20</td><td class="num">5</td><td class="num">7</td><td class="num">1.63 / 3.11</td><td class="num">122.90</td></tr>
+<tr><td>Ballet (Fig. 3)</td><td class="num">20.8K</td><td class="num">40.9K</td><td class="num">22 / 12</td><td class="num">5</td><td class="num">7</td><td class="num">3.41 / 13.19</td><td class="num">58.67</td></tr>
+<tr><td>Jump (Fig. 38)</td><td class="num">8.4K</td><td class="num">16.5K</td><td class="num">20 / 12</td><td class="num">5</td><td class="num">10</td><td class="num">1.53 / 3.92</td><td class="num">130.78</td></tr>
+<tr class="hl"><td>Franka 叠衣 (Fig. 15)</td><td class="num">6.4K</td><td class="num">12.7K</td><td class="num">40 / 25</td><td class="num">5</td><td class="num">7</td><td class="num">1.49 / 4.70</td><td class="num"><b>134.04</b></td></tr>
+<tr><td>Kick 缝合裙 (Fig. 5b)</td><td class="num">30.5K</td><td class="num">58.7K</td><td class="num">42 / 22</td><td class="num">15</td><td class="num">10</td><td class="num">14.68 / 30.43</td><td class="num">13.62</td></tr>
+<tr><td>Rumba 缝合裙 (Fig. 41)</td><td class="num">15.7K</td><td class="num">29.5K</td><td class="num">25 / 12</td><td class="num">5</td><td class="num">6</td><td class="num">2.61 / 5.44</td><td class="num">76.68</td></tr>
+<tr><td>Twist 扭布 (Fig. 13)</td><td class="num">2.5K</td><td class="num">4.8K</td><td class="num">50 / 50</td><td class="num">5</td><td class="num">2</td><td class="num">1.39 / 2.72</td><td class="num">143.96</td></tr>
+<tr><td>Sphere 五层布 (Fig. 14)</td><td class="num">13.0K</td><td class="num">25.0K</td><td class="num">40 / 20</td><td class="num">15</td><td class="num">12</td><td class="num">2.99 / 5.46</td><td class="num">66.81</td></tr>
+<tr><td>Cup forming 弹塑 (Fig. 16)</td><td class="num">1.7K</td><td class="num">3.2K</td><td class="num">60 / 30</td><td class="num">25</td><td class="num">6</td><td class="num">3.48 / 34.54</td><td class="num">57.54</td></tr>
+<tr><td>Crumple drop 弹塑 (Fig. 16)</td><td class="num">3.7K</td><td class="num">7.2K</td><td class="num">60 / 30</td><td class="num">10∼75</td><td class="num">6</td><td class="num">6.31 / 87.14</td><td class="num">31.70</td></tr>
+<tr><td>Squishy ball 体弹性 (Fig. 17)</td><td class="num">76.3K</td><td class="num">181.0K tet</td><td class="num">143 / 36</td><td class="num">15∼30</td><td class="num">3.5</td><td class="num">28.00 / 137.67</td><td class="num">7.14</td></tr>
+</tbody>
+</table></div>
+
+<div class="note" id="n4"><span class="lab">读者注 4 · 表 4 算术验算与长尾峰值（max ms）的警示</span>
+经 Python 逐行验算，表 4 全部 17 个收敛场景严格满足 \(\text{Eff. FPS} = 200 / t_{\text{avg,ms}}\)（误差 &lt; 0.3%，仅因均值四舍五入到两位小数），口径完全诚实无水分。但请重点盯住倒数第二列 <code>avg / max</code>：在复杂接触与弹塑性冲击下，单步峰值耗时可达均值的 <b>5×–14×</b>（例如 Cup forming 3.48→34.54 ms、Crumple drop 6.31→87.14 ms、Squishy ball 28.0→137.67 ms），主因是剧烈碰撞引发多次图内 DCD 刷新与自适应放大迭代预算（10∼75）。另注：正文第 5 页图 5a 处存在一处 LaTeX 宏漏编印误 <code>( hesubfigure) Dance</code>（实为 <code>\thesubfigure</code> 被吃掉反斜杠 t）。
+</div>
+
+<div class="viz" id="w-bench">
+<div class="viz-head">
+<p class="cap">交互图 2 · 表 1 穿透与帧率对比 &amp; 表 4 全部 17 收敛场景有效帧率全景</p>
+<p class="subcap">数据来源：nedo.pdf 表 1（p. 9）与表 4（p. 18），单卡 RTX 4090，60 Hz 目标</p>
+</div>
+<div class="ctl">
+<div class="seg" id="w-bench-seg">
+<button type="button" data-v="t1_two" aria-pressed="true">表 1 · Two layers</button>
+<button type="button" data-v="t1_break" aria-pressed="false">表 1 · Breakdancing</button>
+<button type="button" data-v="t4_all" aria-pressed="false">表 4 · 全 17 场景 FPS</button>
+</div>
+</div>
+<div class="viz-stage">
+<svg id="w-bench-svg" viewBox="0 0 880 318" role="img" aria-label="NeDO 表 1 与表 4 性能对比交互图"></svg>
+<div class="viz-tip" id="w-bench-tip" hidden></div>
+</div>
+<p class="readout" id="w-bench-readout"></p>
+</div>
+
+<h3>4.4 表 2 &amp; 表 5：消融实验揭示“什么真正重要”（§4.6 &amp; 附录 D）</h3>
+<p>表 2 与表 5 在四条验证序列上评估了最终增量势能 \(G\)、梯度范数 \(\|\nabla_X G\|_2\) 与相对残差比 \(\|\nabla_X G^{(K)}\|_2 / \|\nabla_X G^{(0)}\|_2\)（除历史长度行外，其余变体均在 \(k_{\text{his}}=1\) 基准上训练）：</p>
+<div class="tablewrap"><table class="t-t2">
+<thead><tr><th>消融变体（表 2 &amp; 表 5 精选）</th><th class="num">\(G\) ↓</th><th class="num">\(\|\nabla_X G\|_2\) ↓</th><th class="num">残差比 ↓</th><th>核心启示</th></tr></thead>
+<tbody>
+<tr class="hl"><td><b>Our Selection (\(k_{\text{his}}=1\) 基准)</b></td><td class="num"><b>3.284</b></td><td class="num"><b>0.658</b></td><td class="num"><b>0.046</b></td><td>默认极简架构，精确 113,574 参数</td></tr>
+<tr><td>History length \(k_{\text{his}} = 3\)（正文选用）</td><td class="num">3.293</td><td class="num">0.607</td><td class="num">0.044</td><td>+1% 参数再微降 4%；\(k=2/5\) 无一致增益</td></tr>
+<tr class="warn"><td>w/o iteration（单步前馈）</td><td class="num">4.258</td><td class="num">25.652</td><td class="num">0.634</td><td>退化为代理模型，梯度范数恶化 39×</td></tr>
+<tr class="warn"><td>w/o current grad / \(k_{\text{his}}=0\) / Per-node scale / RMS disp norm</td><td class="num">Failed</td><td class="num">Failed</td><td class="num">Failed</td><td>四项核心缺失全部直接数值发散</td></tr>
+<tr><td>w/o previous gradient / w/o previous disp</td><td class="num">3.282 / 3.315</td><td class="num">1.447 / 1.702</td><td class="num">0.091 / 0.198</td><td>无上步梯度失曲率；无上步位移失动量</td></tr>
+<tr><td>w/o scale / Global scale (不递推)</td><td class="num">3.398 / 3.282</td><td class="num">1.914 / 2.782</td><td class="num">0.155 / 0.314</td><td>全局乘法递推尺度不可或缺</td></tr>
+<tr class="hl"><td><b>Context window (0)（零图消息传递！）</b></td><td class="num">3.291</td><td class="num">0.728</td><td class="num"><b>0.056</b></td><td><b>彻底去掉邻居聚合仅劣 22%！</b></td></tr>
+<tr><td>w/ edge（边特征消息传递） / Attention</td><td class="num">3.289 / 3.301</td><td class="num">0.564 / 0.699</td><td class="num">0.036 / 0.043</td><td>边消息传递略优但慢 3×；注意力无显著收益</td></tr>
+<tr><td>+ contact force / + pos / Material FiLM / + cloth state / + \(\|g\|\)</td><td class="num">3.283–3.298</td><td class="num">0.631–1.419</td><td class="num">0.043–0.069</td><td>加额外物理/位置/材质输入均无益甚至倒退</td></tr>
+</tbody>
+</table></div>
+
+<div class="note" id="n5"><span class="lab">读者注 5 · Context window (0) 仅劣 22%：最值得划重点的深层洞见</span>
+表 2 中 <code>Context window (0)</code>（把 1-ring 图消息传递完全关掉，退化为<b>纯逐点 MLP + 全局池化步长头</b>）居然跑出 <code>0.056</code> 残差比（距完整 GNN 的 <code>0.046</code> 仅差 22%），而加 3-ring / 5-ring 消息传递或图注意力几乎不涨点！这直接印证了 §5 的发现：NeDO 的核心数学超能力并非“用 GNN 传长程几何信息”，而是<b>在每个顶点独立通过历史梯度变化在线估计局部曲率（对角预条件）与共轭动量，再靠全局均值池化协调最优步长</b>。这也解释了为什么 NeDO 能如此自然地迁移到无网格降阶子空间（例如把每个蒙皮手柄当作节点，详见 <a href="physskin-plus.html#synth">PhysSkin++ × NeDO</a>）！
+</div>
+
+<h2 id="s5">5 机制解剖：NeDO 为何逼近且局部超越 Jacobi-PCG？</h2>
+<p>这是整篇论文最精彩、学术含金量最高的一节（§5，图 29–30 &amp; 表 3，<a href="https://zhoujingyu.com/nedo.pdf#page=13">看原图 ↗</a>）。作者在一张 1,024 顶点悬挂布片（黑塞条件数 \(\kappa = 709\)）上对比 NeDO 与使用<b>黑塞–向量积 + 精确线搜索</b>的经典基线：30 步后，NeDO 剩余能量比为 <b>\(9.7\times 10^{-6}\)</b>，几乎追平 Jacobi-PCG（\(8.0\times 10^{-6}\)），远超普通 CG（\(7.1\times 10^{-5}\)）与梯度下降 GD（\(0.14\)）。随后作者逐一拆解了 NeDO 在训练中自发涌现的四项优化器能力：</p>
+<ol>
+<li><b>自发学会对角曲率预条件（式 13，图 29c）：</b>以幂律拟合每点步长与真实 \(3\times 3\) 块黑塞曲率 \(c_i\) 的关系：
+<div class="eq">
+<div class="eq-cap">式 (13) · 曲率预条件指数探针（\(q=0\) 为 GD，\(q=1\) 为精确 Jacobi 预条件）</div>
+$$\|\Delta x_i\| = a\,\frac{\|g_i\|}{c_i^q}$$
+</div>
+尽管网络从未见过黑塞阵，但仅需 <b>4 次迭代</b>，拟合指数 \(q\) 就迅速收敛到 <b>\(q \approx 1\)</b>（悬挂布片 0.7–1.1，23,059 顶点人体服装约 1.0）。探针进一步发现：当某顶点梯度反向时，NeDO 自动将该点步长收缩为 <b>0.73×</b>；当梯度保持同向时，自动放大至 <b>1.14×–1.23×</b>——这正是经典 Rprop / 对角拟牛顿法的割线曲率估计！</li>
+<li><b>自发学会共轭梯度级动量（图 29d）：</b>在均匀曲率二次能量 \(H = I + kL\)（所有内点曲率相同，Jacobi 预条件失效）上测试条件数 \(\kappa \in [10^2, 10^4]\)：NeDO 与 CG 的 30 步剩余能量始终在 <b>1.5×</b> 之内，领先 GD 超 <b>3 个数量级</b>。</li>
+<li><b>自发学会隐式精确线搜索（图 29e &amp; 图 30）：</b>从第 4 步起，沿更新方向的最优步长与 NeDO 实际步长之比中位数在布片上达 <b>0.97</b>（带人体接触服饰上为 <b>0.71</b>），根源在于单步损失式 (12) 对步长的导数恰在沿线极小处为零。更有意思的是，<b>图 30 表明强行给 NeDO 加上显式精确线搜索反而帮倒忙</b>——虽在最初几步避免残差小幅反弹，但约 25 步后陷入停滞，最终残差比裸跑 NeDO <b>差约 3×</b>！</li>
+<li><b>超越 PCG 的非单调谱均衡更新（表 3）：</b>在相同中间状态比较单步表现：NeDO 消除 <b>34%</b> 剩余能量（高于 PCG 的 32% 与精确线搜索 GD 的 20%），且更新方向与 PCG 的黑塞度量余弦相似度仅 <b>0.75</b>（夹角约 <b>41°</b>，其中 <b>28%</b> 落在 Jacobi 方向与历史步张成子空间之外，PCG 数学上不可能产生）。按收敛处黑塞特征值将模态分为 6 个刚度频段（表 3）：</li>
+</ol>
+
+<div class="tablewrap"><table class="t-t3">
+<thead><tr><th>刚度频段（Band 1 最柔 → Band 6 最刚）</th><th class="num">Band 1</th><th class="num">Band 2</th><th class="num">Band 3</th><th class="num">Band 4</th><th class="num">Band 5</th><th class="num">Band 6</th></tr></thead>
+<tbody>
+<tr><td>占总剩余能量比例（合计 99%，系舍入）</td><td class="num">6%</td><td class="num"><b>58%</b></td><td class="num">14%</td><td class="num">7%</td><td class="num">9%</td><td class="num">5%</td></tr>
+<tr class="hl"><td><b>NeDO 单步消除比例 ↑</b></td><td class="num"><b>0.26</b></td><td class="num"><b>0.32</b></td><td class="num"><b>0.36</b></td><td class="num"><b>0.36</b></td><td class="num">0.35</td><td class="num"><b>0.33</b></td></tr>
+<tr><td>Jacobi-PCG 单步消除比例 ↑</td><td class="num">0.25</td><td class="num">0.27</td><td class="num">0.28</td><td class="num">0.32</td><td class="num"><b>0.39</b></td><td class="num">0.22</td></tr>
+</tbody>
+</table></div>
+<p>表 3 给出两条深刻结论：(1) NeDO 在从最柔到最刚全部 6 个频段都极其均匀地每步削去约 <b>1/3</b> 能量；(2) 在占总剩余能量 <b>78%</b> 的最柔三频段（Band 1–3）中，NeDO 最高领先 PCG <b>1.3×</b>，同时最终与 PCG 走向同一物理解（10 步总位移余弦 0.984，20 步达 <b>0.9996</b>）。</p>
+
+<div class="note" id="n6"><span class="lab">读者注 6 · 为什么“外挂显式线搜索反而让残差差 3×”？</span>
+图 30 这个现象非常经典，与优化理论里的 <b>Barzilai–Borwein / 非单调谱梯度法</b>一脉相承：NeDO 之所以能在全频段均匀削减能量、并绕过 PCG 的局部短视，恰恰依赖其允许个别迭代步长略微“过冲”高频模态以换取低频模态的更大进展（非单调下降）；一旦强加严格的 Armijo / 精确线搜索，就会把步长锁死在当前刚度最大的局部方向上，破坏了网络用多步历史建立的谱均衡节奏，导致 25 步后提前卡顿。
+</div>
+
+<div class="viz" id="w-mech">
+<div class="viz-head">
+<p class="cap">交互图 3 · §5 机制解剖：表 3 六频段能量消除 · 式 (13) 曲率预条件模拟器 · 表 2/5 消融对比</p>
+<p class="subcap">数据来源：nedo.pdf §4.6/§5/App. D（表 2、表 3、表 5、式 13）</p>
+</div>
+<div class="ctl">
+<div class="seg" id="w-mech-seg">
+<button type="button" data-v="bands" aria-pressed="true">表 3 · 六频段能量消除 (NeDO vs PCG)</button>
+<button type="button" data-v="precond" aria-pressed="false">式 (13) · 曲率指数 q 交互模拟器</button>
+<button type="button" data-v="ablation" aria-pressed="false">表 2/5 · 关键消融残差比</button>
+</div>
+</div>
+<div class="ctl" id="w-mech-ctl" hidden>
+<label>预条件指数 q：<input id="w-mech-q" type="range" min="0" max="1.3" step="0.05" value="1.0"><span id="w-mech-q-v">1.00</span></label>
+<label>双模态刚度比 κ：<input id="w-mech-k" type="range" min="10" max="1000" step="10" value="100"><span id="w-mech-k-v">100×</span></label>
+</div>
+<div class="viz-stage">
+<svg id="w-mech-svg" viewBox="0 0 880 326" role="img" aria-label="NeDO 机制与消融交互图"></svg>
+<div class="viz-tip" id="w-mech-tip" hidden></div>
+</div>
+<p class="readout" id="w-mech-readout"></p>
+</div>
+
+<h2 id="app">附录 A–D：摩擦、弹塑性、推理算法 1 与耗时剖析</h2>
+<ul>
+<li><b>光滑库仑摩擦（附录 B，式 14–15）：</b>对每个接触对 \(p\)，法向力 \(N_p = |\partial E_p/\partial d_p|\)，相对切向位移 \(u_p\)，摩擦势 \(E_{f,p} = \mu_f N_p \psi(\|u_p\|)\)，其中光滑范数在 \(0 \le s &lt; \epsilon\) 段取 \(s^2/\epsilon - s^3/(3\epsilon^2)\)，\(s \ge \epsilon\) 段取 \(s - \epsilon/3\)（\(\epsilon = h v_\epsilon\)）。</li>
+<li><b>未见弹塑性弯曲（附录 B，式 16）：</b>对铰链二面角 \(\theta\)，增量弹塑性势为 \(\Phi = \min_{\Delta p}\left[\frac{k_\theta}{2}(\theta - p_n - \Delta p)^2 + \frac{k_\theta H}{2}(\alpha_n + |\Delta p|)^2 + k_\theta \theta_y |\Delta p|\right]\)（弹性弯曲 + 线性各向同性硬化 + 塑性耗散），NeDO 零重训即可驱动冲压与揉皱。</li>
+<li><b>多体联合推理管线（算法 1，p. 22）：</b>将 \(M\) 个可变形体拼接为联合网格做全局碰撞检测与联合 DAT 截断，同时<b>按物体独立计算全局尺度 \(s_b^{t,(k)}\)</b> 与维护历史（共享同一份 \(\theta\) 权重）：</li>
+</ul>
+
+<div class="alg-box">
+<div class="alg-hd">Algorithm 1 · 多交互柔体单时间步推理（NeDO + 动态 DCD + DAT）</div>
+<ol>
+<li>拼接所有物体状态 \(X^t, V^t\)，以 VBD 式自适应重力构造惯性预测 \(Y = X^t + hV^t + \text{adaptive}(h^2 a_g)\)，设锚点 \(X_{\text{anchor}} \leftarrow X^t\)。</li>
+<li>对 \(X_{\text{anchor}}\) 执行碰撞检测得 \((C_{vt}, C_{ee})\)，用 <code>DATProject</code> 截断初始预测得严格无穿透起点 \(X^{t,(0)}\)。</li>
+<li>对每次迭代 \(k = 0, \dots, K-1\)：
+  <ul>
+  <li><b>动态 DCD 触发：</b>若 \(\max_i \|X_i^{t,(k)} - X_{\text{anchor},i}\|_2 \ge r_q \gamma / 2\)（默认 \(\gamma=0.85\)），更新锚点并重跑碰撞检测。</li>
+  <li>在联合网格上算耦合梯度 \(g^{t,(k)} = \nabla_X G(X^{t,(k)})\)；<b>逐物体独立</b>运行共享权重的 \(\mathrm{NeDO}_\theta\) 得 \((\Delta X_b, s_b)\)。</li>
+  <li>拼接位移 \(\Delta X^{t,(k)}\) 后执行联合 <code>DATProject</code> 截断得 \(X^{t,(k+1)}\)，切回真实步长 \(\delta X_b = \text{Slice}_b(X^{t,(k+1)} - X^{t,(k)})\)，做尺度修正 \(s_b \leftarrow \Pi_s(s_b, \Delta X_b, \delta X_b)\) 并写入历史 \(H_b\)。</li>
+  </ul>
+</li>
+<li>提交 \(X^{t+1} \leftarrow X^{t,(K)}\)，更新速度 \(V_b^{t+1} = (X_b^{t+1} - X_b^t)/h\)。</li>
+</ol>
+</div>
+
+<div class="note" id="n7"><span class="lab">读者注 7 · 图 32 Profiling 揭示的真正天花板</span>
+在 Two layers（10 迭代）上，图 32 的单步耗时占比为：<b>碰撞检测 53.5%</b>、<b>网络前向 15.8%</b>、<b>DAT 截断 11.4%</b>、<b>其他 10.7%</b>、<b>物理梯度 8.5%</b>。也就是说，神经网络自身早已不是瓶颈——碰撞检测与防穿透截断合占 <b>64.9%</b>！这一结论与 <a href="dat.html">DAT 论文</a> 的性能剖析完全呼应，意味着下一代百帧级全空间弹性仿真的提速重心不在把 GNN 再缩小，而在更稀疏的增量广相检测或更大安全半径（与 NeDO 训练期解耦/联合 DAT 协同）。
+</div>
+
+<h2 id="code">官方仓库 <code>zhojyu/nedo</code>（<code>50b39c7</code>）深度核查</h2>
+<p>官方仓库采用 <b>Apache-2.0</b> 开源协议，包含完整训练代码、推理代码、15 个场景 YAML 配置、两个预训练权重（<code>2026-12-05.pt</code> 与 <code>2026-12-08.pt</code>）及手写 Triton/Warp 高性能核函数。逐文件核读发现 <b>7 处极具价值的实现真相与论文出入</b>：</p>
+<div class="tablewrap"><table class="t-code">
+<thead><tr><th>核查维度</th><th>论文表述（nedo.pdf）</th><th>官方源码实测（<code>50b39c7</code>）</th><th>技术影响</th></tr></thead>
+<tbody>
+<tr class="hl"><td><b>参数量与历史窗口 \(k_{\text{his}}\)</b></td><td>p. 4/5/11 称采用 \(k_{\text{his}}=3\)（21 通道），但 p. 1/5/17 报 <b>113,574</b> 参数</td><td><code>nedo/nn/network.py:129,133</code> 为 <b>\(k_{\text{his}}=1\)（9 通道）+ 三轴 <code>scale_head→3</code></b>，精确合计 <b>113,574</b></td><td>数学证毕 113,574 源自源码的 \(k_{\text{his}}=1\) 三轴架构（若 \(k_{\text{his}}=3\) 则为 114,726，恰合 §4.6 所说 +1%）。</td></tr>
+<tr><td><b>尺度头维度与限幅</b></td><td>式 (8) 写作全局标量 \(s^{(k)} \in \mathbb{R}\)，无显式上限公式</td><td><code>network.py:133,174</code> 输出 3 维对数步长，增量经 <code>2·tanh(z/2)−1</code> 限幅，下限 <code>-20.0</code></td><td>允许 \(x,y,z\) 各向异性步长微调，防止重力方向与水平方向尺度冲突。</td></tr>
+<tr><td><b>尺度修正算子 \(\Pi_s\)</b></td><td>Alg. 1 L20 抽象写作 \(\Pi_s(s, \Delta X, \delta X)\)</td><td><code>solver.py:95,100</code>：硬上限 <code>max_log_scale = log(0.5·γ·r_q)</code>，叠加历史记录真实步长 <code>proposal−current</code></td><td>实现极简却关键：把尺度死死锁在 DAT 单步安全半径内，杜绝截断–放大正反馈。</td></tr>
+<tr class="hl"><td><b>动态 DCD × CUDA Graph</b></td><td>App. B 既称动态触发 DCD 又称捕获入 CUDA Graph，未解释控制流</td><td><code>nedo/solver/graph.py:309–551</code>：用 Warp <b>CUDA Graph 条件节点</b>（<code>wp.capture_if</code> / <code>wp.capture_while</code>）</td><td>真·全 GPU 驻留循环（<code>run_resident_batch</code>），无需 CPU 同步即可在图内重跑空间哈希，仅缓冲溢出才回退主机。</td></tr>
+<tr><td><b>手写 FP16 Triton 核</b></td><td>App. B 仅称用 <code>torch.compile</code> + FP16 加速</td><td><code>nedo/nn/fused.py</code>（302 行）：4 阶段融合 Triton 核（<code>reduce→encode→update→finish</code>）</td><td>预折叠 LayerNorm 参数、SoA 邻居表按块最大度数跳空槽、<code>2³²</code> 定点 <code>int64 atomic_add</code> 保确定性池化。</td></tr>
+<tr><td><b>训练耗时与双优化器</b></td><td>§4 / App. B 称 Muon 单卡 RTX 4090 训练 <b>98 分钟</b></td><td><code>README.md</code> &amp; <code>runner.py:33–116</code>：<b>48 分 47 秒</b>（~9–10 GB 显存），<code>GraphedOptimizers</code> 合并 compiled Muon + fused AdamW</td><td>Muon 仅作用于隐层 2D 权重，偏置/LN/输出头走 AdamW；另有 100K 步接触刚度预热（<code>1/300→1.0</code>）。</td></tr>
+<tr><td><b>极限场景与人体偏离</b></td><td>表 1/4 报告 Breakdancing 20i 零穿透，§6 定性提人体偏离</td><td><code>breakdancing.yaml</code> 设 <code>iterations: 15</code> 且开启 <b><code>exclude_hand_contact: true</code></b>；<code>joint_body.py:106–113</code> 统计 <code>body_target_rms/p99/max_mm</code></td><td>披露手部接触剔除工程技巧，并给出量化人体偏离目标位移的实测诊断钩子。</td></tr>
+</tbody>
+</table></div>
+
+<div class="note" id="n8"><span class="lab">读者注 8 · CUDA Graph 条件节点与 Triton 融合核的含金量</span>
+很多论文的“实时帧率”靠纯 Python 推理循环根本跑不出来，而 <code>zhojyu/nedo</code> 是近期少见的<b>工业级 GPU 仿真工程范本</b>：<code>IterationGraph</code> 利用 CUDA 12.4+ 条件节点把整个物理时间步（BVH refit → 条件 prepare → while 迭代循环 → 条件图内 DCD 刷新 → 条件 finish）封进同一张 CUDA Graph，把 Python 调度延迟压近于零；再加上 <code>fused.py</code> 专门为 <code>width=96, depth=1</code> 定制的 4 阶段 FP16 Triton 核，才把单迭代压到 <b>0.37 ms</b>。值得注意：<code>fused.py</code> 硬编码了 <code>WIDTH=96, depth=1, in=9</code>，若用户改宽/加深或改 \(k_{\text{his}}=3\) 会自动回退到未融合 PyTorch 路径。
+</div>
+
+<div class="note" id="n9"><span class="lab">读者注 9 · Newton 生态的下一步：从 Deformable 走向 Dynamics（SolverNeDO）</span>
+<code>README.md</code> 透露了一个重磅动向：作者团队正将 NeDO 作为 <code>SolverNeDO</code> 集成进 NVIDIA/Linux Foundation 旗下的 <b>Newton</b> 物理引擎（<a href="https://github.com/newton-physics/newton-neural"><code>newton-physics/newton-neural</code></a> PR #8），把缩写里的 “D” 从 <em>Deformable</em> 扩展为 <em>Dynamics</em>，开始试验性支持刚体与关节体（articulations）。一旦刚体、关节体与柔体都能共用“梯度→神经更新→DAT 截断”同一求解内核，NeDO 将真正成为通用 GPU 物理引擎的核心求解器之一。
+</div>
+
+<h2 id="s6">6 局限性、未解边界与工程选型建议</h2>
+<ul>
+<li><b>碰撞与截断主导开销：</b>64.9% 耗时花在碰撞检测与 DAT 上；同时 <code>Crumple drop</code> 与 <code>Squishy ball</code> 的长尾峰值（87–138 ms）说明在密集接触爆发帧仍会出现明显掉帧。</li>
+<li><b>训练–推理脱节（Training without DAT）：</b>NeDO 在训练期完全没见过 DAT 截断，因此当接触极密、DAT 频繁砍掉候选位移时，网络并未学会“主动绕开截断平面走切向滑移”；作者在 §6 也明确指出“把 DAT 放进训练闭环”是自然的下一步。</li>
+<li><b>高速动态人体的动作偏离：</b>采用 <code>JointBody</code> 将运动学人体变软体以防穿透虽保住了 0 穿透，但一旦布料在腋下或跨部卡死，人体网格会被拉离原始 MoCap 姿态（这在要求严格运动学精度的人体姿态追踪或机器人位控中不可忽视）。</li>
+<li><b>迭代预算仍需经验设定：</b>表 1 证明 5 迭代在 Two layers 上惊艳（65 FPS），但在 Breakdancing 上会 NaN 崩溃；目前缺乏基于残差自动早停/加步的理论保障，且在 400 MPa 玻璃碎裂中仍需微秒级步长（\(h = 25\,\mu\text{s}\)，表 4 未收录的极端场景）。</li>
+</ul>
+
+<div class="note" id="n10"><span class="lab">读者注 10 · 什么时候选 NeDO，什么时候选 PhysSkin / DAT-VBD / B-IPC？</span>
+<ul>
+<li><b>高保真布料/多层服饰/异构能量全空间实时仿真：</b>首选 <b>NeDO + DAT</b>（零重训支持缝合/弹塑/四面体，等时间收敛远甩 VBD 两个量级）。</li>
+<li><b>超大规模百万级顶点软刚耦合且不能承受神经网络集成风险：</b>选 <a href="dat.html">DAT + VBD</a>（已原生进 Newton 生产主干，4M 顶点 12.6 ms）。</li>
+<li><b>无网格资产（3DGS / 点云 / NeRF）或只需低频宏观弹性、要求毫秒级端到端吞吐：</b>选 <a href="physskin-plus.html">PhysSkin / PhysSkin++</a> 子空间——或者把 <b>NeDO 搬进 PhysSkin 的 \(12m\) 维子空间</b>替代牛顿黑塞求逆（详见 <a href="physskin-plus.html#synth">PhysSkin++ × NeDO 耦合路线分析</a>）。</li>
+<li><b>千环境并行 RL 训练且要求严格物理契约：</b>选 <a href="b-ipc.html">B-IPC</a>。</li>
+</ul>
+</div>
+
+<div class="note" id="n11"><span class="lab">读者注 11 · 训练数据极简带来的反直觉启示</span>
+NeDO 的全部训练集只有 <b>15 件单层服装（平均 5,185 顶点）+ 56 段总长约 4 分钟的 AMASS 动作</b>，无任何多层服饰、无任何仿真轨迹、无任何四面体或弹塑性样本，单卡 RTX 4090 不到 49 分钟就训完。与动辄数万场离线 FEM 轨迹、数十亿参数的代理模型形成极致反差——当归纳偏置放在“优化器动力学（梯度→更新）”而非“状态映射（初态→终态）”时，数据效率可以高出几个数量级。
+</div>
+
+<h2 id="notes">读者注汇总（共 12 条）</h2>
+<ol>
+<li><a href="#n1">注 1</a>：把解析梯度留在网络外部是 NeDO 零样本跨物理泛化的核心护城河。</li>
+<li><a href="#n2">注 2</a>：全局乘法递推尺度（对数域自动增益）为何不可替代，及源码三轴步长实现。</li>
+<li><a href="#n3">注 3</a>：Breakdancing 5 迭代 NaN 警示：DAT 保零穿透 ≠ 保数值不发散，迭代预算仍决定生死线。</li>
+<li><a href="#n4">注 4</a>：表 4 全部 17 场景 <code>Eff. FPS = 200 / avg_ms</code> 验算吻合、长尾峰值（max ms）剖析与第 5 页 LaTeX 印误。</li>
+<li><a href="#n5">注 5</a>：<code>Context window (0)</code> 零消息传递仅劣 22%，揭示 NeDO 核心威力来自逐点历史曲率估计与全局尺度头。</li>
+<li><a href="#n6">注 6</a>：图 30“外挂显式线搜索反而让最终残差差 3×”背后的非单调谱均衡机理。</li>
+<li><a href="#n7">注 7</a>：图 32 耗时剖析：碰撞检测 + DAT 占 64.9%，神经前向仅 15.8% 已非瓶颈。</li>
+<li><a href="#n8">注 8</a>：源码 <code>graph.py</code> CUDA Graph 条件节点与 <code>fused.py</code> 4 阶段 FP16 Triton 核工程核查。</li>
+<li><a href="#n9">注 9</a>：Newton 物理引擎 <code>SolverNeDO</code> 集成动向（从 Deformable 扩展到 Dynamics）。</li>
+<li><a href="#n10">注 10</a>：NeDO 与 DAT-VBD、PhysSkin/PhysSkin++、B-IPC 的工程选型坐标。</li>
+<li><a href="#n11">注 11</a>：15 件单层服装 + 4 分钟动作 + 49 分钟训练反衬“学优化器 vs 学代理”的数据效率差距。</li>
+<li><a href="#n12">注 12</a>：下方可确认 vs 待验证事实总表。</li>
+</ol>
+
+<div class="note" id="n12"><span class="lab">读者注 12 · 可确认 vs 待验证事实总表</span>
+<b>一级来源完全核实：</b>(1) <code>zhoujingyu.com/nedo.pdf</code> 全文 22 页（§§1–6、附录 A–D、式 1–16、算法 1、表 1–5）；(2) 官方开源仓库 <code>zhojyu/nedo</code>（Apache-2.0，commit <code>50b39c7</code>）核心网络、Triton 融合核、CUDA Graph 条件节点、DAT 截断、JointBody 与训练配置，精确验证 113,574 参数与 <code>k_his=1, scale_out=3</code> 差值为 0；(3) 表 4 全部 18 行算术验算与表 3 六频段求和（99% 舍入）。<br>
+<b>暂无法独立验证 / 论文未披露项：</b>(1) 本机未下载 Dropbox <code>nedo-examples.zip</code> 及 AMASS/HOOD/SMPL 原始数据，未在本地 GPU 复跑表 1/表 4 帧率与 48 分钟训练曲线；(2) 玻璃碎裂（400 MPa，\(h=25\,\mu\text{s}\)）与布料撕裂实验未列入表 4，其单步耗时与有效帧率未公开；(3) <code>JointBody</code> 在 Breakdancing 等剧烈场景下人体网格偏离原始 MoCap 姿态的实际毫米误差（<code>body_target_rms_mm</code> / <code>max_mm</code>）论文未给定量统计。
+</div>
+
+<h2 id="links">参考链接表</h2>
+<div class="tablewrap"><table class="t-links">
+<thead><tr><th>资源</th><th>链接</th><th>说明与许可</th></tr></thead>
+<tbody>
+<tr><td>官方项目主页</td><td><a href="https://zhoujingyu.com/nedo/">zhoujingyu.com/nedo/</a></td><td>含视频演示、动图对比与总览</td></tr>
+<tr><td>论文 PDF 全文</td><td><a href="https://zhoujingyu.com/nedo.pdf">zhoujingyu.com/nedo.pdf</a></td><td>22 页全文（2026-12-02，无开放重分发许可，本页未裁图）</td></tr>
+<tr><td>官方 GitHub 仓库</td><td><a href="https://github.com/zhojyu/nedo">github.com/zhojyu/nedo</a></td><td>核读 commit <code>50b39c7</code>（Apache-2.0，含训练+推理+权重）</td></tr>
+<tr><td>核心网络定义</td><td><a href="https://github.com/zhojyu/nedo/blob/50b39c7/nedo/nn/network.py">nedo/nn/network.py</a></td><td><code>LearnedOptimizer</code> 精确 113,574 参数（9 通道 + 三轴尺度）</td></tr>
+<tr><td>4 阶段 Triton 融合核</td><td><a href="https://github.com/zhojyu/nedo/blob/50b39c7/nedo/nn/fused.py">nedo/nn/fused.py</a></td><td>302 行 FP16 融合推理管线与定点原子池化</td></tr>
+<tr><td>CUDA Graph 条件管线</td><td><a href="https://github.com/zhojyu/nedo/blob/50b39c7/nedo/solver/graph.py">nedo/solver/graph.py</a></td><td><code>IterationGraph</code>（<code>wp.capture_if</code> / <code>wp.capture_while</code>）</td></tr>
+<tr><td>DAT 截断与动态人体</td><td><a href="https://github.com/zhojyu/nedo/blob/50b39c7/nedo/collision/dat.py">nedo/collision/dat.py</a></td><td>改自 NVIDIA Newton 的 Planar-DAT 核函数</td></tr>
+<tr><td>Newton 引擎集成</td><td><a href="https://github.com/newton-physics/newton-neural">newton-physics/newton-neural</a></td><td><code>SolverNeDO</code> PR #8（扩展至刚体与关节体）</td></tr>
+</tbody>
+</table></div>
+
+<footer>
+<p>本精读是我通读 <code>zhoujingyu.com/nedo.pdf</code>（2026-12-02）与官方仓库 <code>zhojyu/nedo</code>（Apache-2.0，<code>50b39c7</code>）后的独立整理，不是论文作者的官方内容。原文作者：Jingyu Zhou、Chenyang Zhou、Junjie Cao、Miles Macklin、Anka He Chen。</p>
+</footer>
+</div>
+
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(','\\)']], displayMath: [['$$','$$']] },
+  options: { skipHtmlTags: ['script','noscript','style','textarea','pre','code'] }
+};
+</script>
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-chtml.js"></script>
+<script src="../assets/site.js"></script>
+<script src="nedo/widgets.js"></script>
+</body>
+</html>

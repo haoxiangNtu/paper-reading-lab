@@ -20,6 +20,22 @@
 <h2 id="list">逐节精读</h2>
 <div class="papers">
 <article class="paper">
+<p class="t"><a href="papers/physskin-plus.html">PhysSkin++：面向可控交互、多体接触、骨骼互补与 3DGS 的通用自监督神经蒙皮实时物理动画</a></p>
+<p class="en">PhysSkin++: Generalizable Self-Supervised Neural Skinning for Real-Time Interactive Physics-Based Animation</p>
+<div class="meta"><span>arXiv 2610.26067v2 · 16 页期刊扩展版</span><span>浙江大学 · 蚂蚁集团 · BIGAI · 深圳大学 · UBC</span><span>2026-12-12 读</span></div>
+<p class="d">在 CVPR 2026 Highlight 原版 PhysSkin 的冻结 Michelangelo + 交叉注意力蒙皮自编码器与 PISSL 自监督底座之上，系统补齐四大工程拼图：(1) 边界兼容 Dirichlet 映射 φ_D、高斯核交互拖拽 f_z=J_φᵀf_x 与平面二次罚势（式 11–14，图 4）；(2) 采样积分点对上的 IPC 风格对数障碍与 K 体拼接块耦合梯度/黑塞，支持刚–柔与柔–柔多体交互（式 15–16，图 5）；(3) 免运行时 KKT 约束的自监督骨骼互补动画，训练期加入 ℒ_comp = ‖J_rigᵀ B_lbs^comp‖_F² 使弹性自动避开已绑骨躯干、集中到耳/翼/尾等软部（式 17–24，图 6/7/13）；(4) 3DGS 局部仿射核绑定，单次查询静态中心权重同步更新中心与各向异性协方差 Σ_g = A_g Σ_g⁰ A_gᵀ（式 25–28，图 15）。独立审计发现：四张定量表（表 I–IV）每一个数字均与 CVPR 2026 原版逐位一致，四大新增模块零新增定量评测表；点对障碍无三角面 CCD 或 DAT 严格防穿透；骨骼互补编码器未输入 Rig 且静止常量 J_rig 在大关节转角下存在正交漂移。页内另设跨路线综合节，从数学与复杂度层面拆解“PhysSkin(++) × NeDO”无网格子空间结合无黑塞迭代求解器的红利与物理上限。</p>
+<div class="tags"><span class="pill">神经蒙皮 · 多体接触 · 骨骼互补 · ×NeDO</span><span class="pill">CC BY 4.0 · 放原图</span><span class="pill rn">12 条读者注</span></div>
+<div class="links"><a class="go" href="papers/physskin-plus.html">读精读 →</a><a href="papers/physskin-plus.html#w-diff">四大扩展 &amp; ×NeDO 耦合</a><a href="papers/physskin-plus.html#w-comp">IPC / 骨骼互补 / 3DGS</a><a href="papers/physskin-plus.html#w-bench">表 IV 审计与多体复杂度</a><a href="https://zju3dv.github.io/PhysSkin_plus/">项目主页</a></div>
+</article>
+<article class="paper">
+<p class="t"><a href="papers/nedo.html">NeDO：仅读梯度与短历史的 11 万参数神经迭代求解器，让隐式弹性仿真实时且零穿透</a></p>
+<p class="en">Neural Deformable Optimizer</p>
+<div class="meta"><span>Preprint · 2026-12-02 · 22 页</span><span>大连理工大学 · NVIDIA</span><span>2026-12-12 读</span></div>
+<p class="d">不做单步物理代理，只用 113,574 参数的 1 层 96 维图神经网络学习隐式欧拉增量势能的单步迭代更新：网络只读取当前势能梯度（全局 RMS 归一）与短窗口历史梯度/真实位移，不看坐标、质量、材料参数或黑塞阵，以逐点方向乘全局乘法递推步长输出候选位移，并在推理期每次迭代后交错执行 Planar-DAT 平面半空间截断保严格 0 穿透。仅用 15 件单层服装 + 56 段 AMASS 动作无监督单步势能自训（不带 DAT），零样本泛化至多层服饰、未见缝合能量、弹塑性冲压/揉皱、181K 四面体、布料撕裂与 400 MPa 玻璃碎裂。单卡 RTX 4090 单迭代 0.37 ms（快 VBD 6.6×），Two layers 5 迭代 64.98 Eff. FPS 且 0 穿透（快 GIPC 230×），Breakdancing 20 迭代 21.55 FPS 且 0 穿透（快 GIPC 161×，VBD 全发散 NaN），501K 梁伸长 12%（VBD 160%），100× 刚度/质量比误差 1.0/0.5 mm。§5 探针证实其无黑塞却自发学会 Jacobi 预条件（q≈1）、CG 动量与隐式线搜索，单步消除 34% 能量超 PCG（32%），且 Context=0 无消息传递仅劣 22%。深度核查 Apache-2.0 官方仓 zhojyu/nedo（50b39c7）：精确证毕 113,574 参数实为源码 k_his=1（9 通道）+ 三轴尺度头（论文正文写 k_his=3 与标量尺度）；揭露 CUDA Graph 条件节点（wp.capture_if/while）实现图内动态 DCD、4 阶段 FP16 Triton 融合核、Π_s=log(0.5γr_q) 上限、48 分 47 秒训练提速、breakdancing.yaml 的 exclude_hand_contact 开关及 Newton SolverNeDO 集成。PDF 无开放许可不嵌图，三组交互图全自绘。</p>
+<div class="tags"><span class="pill">神经迭代求解器 · DAT 零穿透 · 涌现 PCG</span><span class="pill">PDF 无开放许可不放图 · Apache-2.0 源码核查</span><span class="pill rn">12 条读者注</span></div>
+<div class="links"><a class="go" href="papers/nedo.html">读精读 →</a><a href="papers/nedo.html#w-arch">113K 架构与 CUDA Graph</a><a href="papers/nedo.html#w-bench">表 1 &amp; 表 4 全景</a><a href="papers/nedo.html#w-mech">§5 六频段与预条件</a><a href="https://github.com/zhojyu/nedo">官方仓库</a></div>
+</article>
+<article class="paper">
 <p class="t"><a href="papers/physskin.html">PhysSkin：无标注自监督神经蒙皮场自编码器，让任意 3D 几何前馈获得实时物理动画子空间</a></p>
 <p class="en">PhysSkin: Real-Time and Generalizable Physics-Based Animation via Self-Supervised Neural Skinning</p>
 <div class="meta"><span>arXiv 2603.23194v2 · CVPR 2026 Highlight</span><span>浙江大学 · BIGAI · 深圳大学 · UBC</span><span>2026-12-11 读</span></div>
